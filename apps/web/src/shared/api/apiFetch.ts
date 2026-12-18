@@ -63,6 +63,8 @@ export async function apiFetch<S extends z.ZodType>(
       cache: "no-store",
     });
   } catch (error) {
+    // 취소·타임아웃은 NETWORK로 감싸지 않고 signal의 reason(AbortError·TimeoutError)을 그대로 던져요
+    if (signal?.aborted) throw signal.reason;
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     throw new ApiError({
       code: "NETWORK",
@@ -72,6 +74,19 @@ export async function apiFetch<S extends z.ZodType>(
   }
 
   if (!response.ok) throw await toApiError(response);
-  const data: unknown = response.status === 204 ? undefined : await response.json();
-  return schema.parse(data);
+  try {
+    const data: unknown = response.status === 204 ? undefined : await response.json();
+    return schema.parse(data);
+  } catch (error) {
+    // 본문이 JSON이 아니거나 스키마와 다르면 서버(계약) 문제예요. 개발 중에는 원인을 콘솔에 남겨요
+    if (signal?.aborted) throw signal.reason;
+    if (process.env.NODE_ENV !== "production") {
+      console.warn(`[apiFetch] ${method} ${path} 응답을 해석하지 못했어요`, error);
+    }
+    throw new ApiError({
+      code: "INTERNAL",
+      message: "서버 응답을 이해하지 못했어요",
+      status: response.status,
+    });
+  }
 }

@@ -52,6 +52,11 @@ export function createMockServer(handlers: RequestHandler[]): Server {
         await writeResponse(res, response);
       } catch (error) {
         console.error("[mock-api]", error);
+        // 이미 응답을 보내기 시작했으면 오류 본문을 덧붙일 수 없어서 연결을 끊어요
+        if (res.headersSent) {
+          res.destroy();
+          return;
+        }
         const body: ApiErrorBody = {
           error: { code: "INTERNAL", message: "목업 서버에서 문제가 생겼어요" },
         };
@@ -59,6 +64,10 @@ export function createMockServer(handlers: RequestHandler[]): Server {
         res.setHeader("content-type", "application/json");
         res.end(JSON.stringify(body));
       }
-    })();
+    })().catch((error: unknown) => {
+      // 오류 처리 중에 난 오류도 프로세스를 죽이지 않게 해요
+      console.error("[mock-api]", error);
+      res.destroy();
+    });
   });
 }

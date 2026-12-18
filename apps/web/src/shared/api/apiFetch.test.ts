@@ -114,12 +114,48 @@ describe("apiFetch", () => {
     });
   });
 
-  it("취소는 AbortError 그대로 던져요", async () => {
+  it("취소는 signal.reason 그대로 던져요", async () => {
     server.use(http.get("*/api/v1/x", () => HttpResponse.json(health)));
     const controller = new AbortController();
-    controller.abort();
-    await expect(apiFetch("/x", HealthSchema, { signal: controller.signal })).rejects.toMatchObject(
-      { name: "AbortError" },
+    const reason = new Error("그만뒀어요");
+    controller.abort(reason);
+    await expect(apiFetch("/x", HealthSchema, { signal: controller.signal })).rejects.toBe(reason);
+  });
+
+  it("타임아웃도 NETWORK로 감싸지 않아요", async () => {
+    server.use(
+      http.get("*/api/v1/x", async () => {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        return HttpResponse.json(health);
+      }),
     );
+    const error = await apiFetch("/x", HealthSchema, { signal: AbortSignal.timeout(20) }).catch(
+      (e: unknown) => e,
+    );
+    expect(error).not.toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ name: "TimeoutError" });
+  });
+
+  it("JSON이 아닌 2xx 본문은 INTERNAL ApiError예요", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    server.use(http.get("*/api/v1/x", () => new HttpResponse("<html>", { status: 200 })));
+    await expect(apiFetch("/x", HealthSchema)).rejects.toMatchObject({
+      name: "ApiError",
+      code: "INTERNAL",
+      status: 200,
+      message: "서버 응답을 이해하지 못했어요",
+    });
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("스키마와 다른 2xx 본문은 INTERNAL ApiError예요", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    server.use(http.get("*/api/v1/x", () => HttpResponse.json({ ok: false })));
+    await expect(apiFetch("/x", HealthSchema)).rejects.toMatchObject({
+      code: "INTERNAL",
+      status: 200,
+    });
+    warn.mockRestore();
   });
 });

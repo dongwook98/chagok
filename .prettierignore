@@ -6,6 +6,5 @@ dist
 coverage
 *.tsbuildinfo
 next-env.d.ts
-apps/web/public/mockServiceWorker.js
 apps/web/public/brand
 docs/design/explorations

@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { QueryClient, QueryClientProvider, useSuspenseQuery } from "@tanstack/react-query";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
-import { Amount, Button, EmptyState, LoadingState } from ".";
+import { Amount, AsyncBoundary, Button, EmptyState, ErrorState, LoadingState } from ".";
 
 describe("Button", () => {
   it("variant 글자 색과 size 글자 크기를 둘 다 가져요", () => {
@@ -50,5 +51,56 @@ describe("EmptyState / LoadingState", () => {
   it("LoadingState는 status 역할과 라벨을 가져요", () => {
     render(<LoadingState />);
     expect(screen.getByRole("status")).toHaveTextContent("불러오고 있어요");
+  });
+});
+
+describe("ErrorState", () => {
+  it("role=alert로 제목·기본 설명·다시 시도 버튼을 보여줘요", async () => {
+    const onRetry = vi.fn();
+    render(<ErrorState title="매출을 불러오지 못했어요" onRetry={onRetry} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("매출을 불러오지 못했어요");
+    expect(screen.getByText("잠시 뒤에 다시 시도해 주세요")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+});
+
+function Value({ fn }: { fn: () => Promise<string> }) {
+  const { data } = useSuspenseQuery({ queryKey: ["v"], queryFn: fn, retry: false });
+  return <p>{data}</p>;
+}
+
+describe("AsyncBoundary", () => {
+  it("로딩 → 성공이면 내용을 보여줘요", async () => {
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <AsyncBoundary>
+          <Value fn={async () => "안녕"} />
+        </AsyncBoundary>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(await screen.findByText("안녕")).toBeInTheDocument();
+  });
+
+  it("실패하면 ErrorState를 보여주고 다시 시도하면 쿼리를 다시 불러와요", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const fn = vi
+      .fn<() => Promise<string>>()
+      .mockRejectedValueOnce(new Error("x"))
+      .mockResolvedValue("복구");
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <AsyncBoundary errorTitle="불러오지 못했어요">
+          <Value fn={fn} />
+        </AsyncBoundary>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("불러오지 못했어요");
+    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    expect(await screen.findByText("복구")).toBeInTheDocument();
+    expect(fn).toHaveBeenCalledTimes(2);
+    error.mockRestore();
   });
 });

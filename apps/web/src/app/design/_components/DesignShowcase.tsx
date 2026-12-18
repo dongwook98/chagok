@@ -1,9 +1,10 @@
-import { type ReactNode, Suspense } from "react";
+import type { ReactNode } from "react";
 
 import { LIGHT_TOKENS, type TokenName } from "@/shared/config";
 import { contrastRatio } from "@/shared/lib";
 import {
   Amount,
+  AsyncBoundary,
   Button,
   type ButtonSize,
   type ButtonVariant,
@@ -51,9 +52,9 @@ export function DesignShowcase() {
       <h1 className="text-title-1">차곡 디자인 시스템</h1>
 
       <Section title="API 연결 (서버 prefetch)">
-        <Suspense fallback={<LoadingState />}>
+        <AsyncBoundary errorTitle="목업 API에 연결하지 못했어요">
           <ApiHealthCard />
-        </Suspense>
+        </AsyncBoundary>
       </Section>
 
       <Section title="색 (라이트)">

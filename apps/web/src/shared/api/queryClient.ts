@@ -48,7 +48,8 @@ let browserQueryClient: QueryClient | undefined;
 
 /** 서버는 요청마다 새로, 브라우저는 하나를 계속 써요 (TanStack advanced SSR 패턴) */
 export function getQueryClient(): QueryClient {
-  if (isServer) return makeQueryClient();
+  // 서버 렌더 중 실패한 쿼리를 재시도하며 응답을 붙잡지 않게 해요 (브라우저가 다시 불러와요)
+  if (isServer) return makeQueryClient({ isServerPrefetch: true });
   browserQueryClient ??= makeQueryClient();
   return browserQueryClient;
 }

@@ -3,6 +3,7 @@ export { apiFetch, type ApiFetchOptions } from "./apiFetch";
 export { healthQueries } from "./health";
 export {
   type ForwardHeaders,
+  getForwardHeaders,
   getQueryClient,
   makeQueryClient,
   shouldRetryQuery,
