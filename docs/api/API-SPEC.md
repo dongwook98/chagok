@@ -1,0 +1,274 @@
+# 차곡 API 명세
+
+> 기준: [DECISIONS.md](../design/DECISIONS.md) · 데이터: [DATA-MODEL](../architecture/DATA-MODEL.md) · 구조: [ARCHITECTURE](../architecture/ARCHITECTURE.md)
+> M1은 MSW가, M2는 NestJS가 이 명세를 구현해요. 스키마 파일은 `packages/contracts/src/*.contract.ts`이고 4단계에서 만들어요 (예: `sales.contract.ts`).
+
+## 1. 공통
+
+| 항목 | 규칙 |
+|---|---|
+| Base URL | `/api/v1` |
+| 형식 | JSON, camelCase |
+| 인증 | 세션 쿠키 (M2). 모든 리소스는 현재 사용자의 매장 범위 (URL에 storeId 없음) |
+| 날짜 | `YYYY-MM-DD` (KST 영업일). 타임스탬프는 ISO-8601 UTC |
+| 금액 | 정수 원 (최대 9,999,999,999) |
+| 목록 정렬 | 최신순 |
+| 기간 필터 | `from`, `to` (양 끝 포함, 최대 92일) |
+| 페이지네이션 | activities만 `?limit=20&cursor=` |
+
+### 오류 envelope
+
+```json
+{ "error": { "code": "VALIDATION_ERROR", "message": "금액은 0보다 커야 해요", "details": [{ "path": ["amount"], "message": "금액은 0보다 커야 해요" }] } }
+```
+
+| code | HTTP | 의미 |
+|---|---|---|
+| `VALIDATION_ERROR` | 400 | 입력 검증 실패 (`details`에 필드별 사유) |
+| `UNAUTHORIZED` | 401 | 로그인 필요 / 인증 실패 |
+| `FORBIDDEN` | 403 | 권한 없음 |
+| `NOT_FOUND` | 404 | 리소스 없음 |
+| `CONFLICT` | 409 | 중복 등 충돌 (예: 카테고리 이름 중복, 마지막 카테고리 보관) |
+| `DAY_CLOSED` | 409 | 마감된 날짜의 매출·지출 변경 |
+| `INSUFFICIENT_STOCK` | 409 | 재고가 0 미만이 되는 조정 |
+| `INTERNAL` | 500 | 서버 오류 |
+
+`message`는 사람이 읽는 해요체 문구예요. 예) `DAY_CLOSED` → "마감된 날은 수정할 수 없어요. 마감을 다시 열어주세요".
+
+## 2. 엔드포인트 요약
+
+| 영역 | 메서드·경로 |
+|---|---|
+| Auth | `POST /auth/signup` `POST /auth/login` `POST /auth/logout` `GET /auth/me` |
+| Store | `GET /store` `PATCH /store` |
+| Dashboard | `GET /dashboard` |
+| Sales | `GET /sales` `POST /sales` `PATCH /sales/:id` `DELETE /sales/:id` `GET /sales/summary` |
+| Expenses | `GET /expenses` `POST /expenses` `PATCH /expenses/:id` `DELETE /expenses/:id` |
+| Categories | `GET /expense-categories` `POST` `PATCH /:id` `DELETE /:id` |
+| Inventory | `GET /inventory-items` `POST` `PATCH /:id` `DELETE /:id` `POST /inventory-items/:id/adjustments` |
+| Closings | `GET /closings/:date` `POST /closings/:date` `POST /closings/:date/reopen` |
+| Activities | `GET /activities` |
+
+## 3. Auth
+
+| 엔드포인트 | contracts 스키마 |
+|---|---|
+| `POST /auth/signup` | `SignupInputSchema` → `SessionSchema` |
+| `POST /auth/login` | `LoginInputSchema` → `SessionSchema` |
+| `POST /auth/logout` | - (204) |
+| `GET /auth/me` | `SessionSchema` |
+
+`POST /auth/signup` (201, 세션 쿠키 설정, 기본 카테고리 6개 생성)
+
+```json
+// 요청
+{ "email": "owner@example.com", "password": "pass1234!", "storeName": "민지네 카페", "businessType": "cafe" }
+// 응답
+{ "user": { "id": "u_1", "email": "owner@example.com" }, "store": { "id": "s_1", "name": "민지네 카페", "businessType": "cafe" } }
+```
+
+`POST /auth/login` (200)
+
+```json
+// 요청
+{ "email": "owner@example.com", "password": "pass1234!" }
+// 응답: signup 응답과 같은 SessionSchema
+```
+
+오류: 이메일 중복 `CONFLICT`, 로그인 실패 `UNAUTHORIZED`("이메일 또는 비밀번호를 확인해 주세요"). `GET /auth/me`는 세션이 없으면 `UNAUTHORIZED`. M1 mock은 항상 성공해요.
+
+## 4. Store
+
+`GET /store` → `StoreSchema` · `PATCH /store` `UpdateStoreInputSchema` → `StoreSchema`
+
+```json
+// PATCH 요청 (모든 필드 선택, 일부만 보내도 돼요)
+{ "name": "민지네 베이커리", "businessType": "bakery", "defaultStartingCash": 50000 }
+// 응답
+{ "id": "s_1", "name": "민지네 베이커리", "businessType": "bakery", "defaultStartingCash": 50000 }
+```
+
+## 5. Dashboard
+
+`GET /dashboard?date=2026-12-18&range=7` → `DashboardSchema` (`dashboard.contract.ts`)
+`date` 생략 시 KST 오늘, `range`는 `7`(기본) 또는 `30`.
+
+```json
+{
+  "date": "2026-12-18",
+  "today": {
+    "sales": 482000,
+    "expenses": 120000,
+    "salesByMethod": { "card": 300000, "cash": 82000, "transfer": 0, "delivery": 100000 }
+  },
+  "compareYesterday": { "salesDiff": 52000 },
+  "monthToDate": { "sales": 8420000, "expenses": 3150000 },
+  "closing": { "status": "open" },
+  "salesTrend": [{ "date": "2026-12-12", "total": 410000 }, { "date": "2026-12-13", "total": 530000 }],
+  "expenseByCategory": [{ "categoryId": "c_1", "name": "재료비", "amount": 1800000 }],
+  "lowStock": [{ "id": "i_1", "name": "우유", "unit": "L", "quantity": 2, "minQuantity": 5 }],
+  "recentActivities": [
+    { "id": "a_1", "type": "sale.created", "summary": "카드 매출 120,000원을 입력했어요", "refId": "sl_1", "createdAt": "2026-12-18T05:12:00Z" }
+  ]
+}
+```
+
+| 필드 | 설명 |
+|---|---|
+| `compareYesterday.salesDiff` | 오늘 − 어제 매출 (음수 가능) |
+| `closing.status` | `open` \| `closed` \| `reopened` (기록 없음 = `open`) |
+| `salesTrend` | `range`일 동안 날짜 오름차순, 매출 없는 날은 `total: 0` |
+| `expenseByCategory` | 월 누적, 금액 내림차순 |
+| `recentActivities` | 최근 5건 |
+
+## 6. Sales
+
+| 엔드포인트 | contracts 스키마 |
+|---|---|
+| `GET /sales?from&to` | `SalesEntrySchema[]` |
+| `POST /sales` | `CreateSalesEntryInputSchema` → `SalesEntrySchema` (201) |
+| `PATCH /sales/:id` | `UpdateSalesEntryInputSchema` → `SalesEntrySchema` |
+| `DELETE /sales/:id` | 204 |
+| `GET /sales/summary?date=` | `SalesSummarySchema` |
+
+```json
+// POST /sales 요청
+{ "businessDate": "2026-12-18", "card": 120000, "cash": 30000, "transfer": 0, "delivery": 0, "memo": "점심" }
+// 응답
+{ "id": "sl_1", "businessDate": "2026-12-18", "card": 120000, "cash": 30000, "transfer": 0, "delivery": 0, "total": 150000, "memo": "점심", "createdAt": "2026-12-18T03:00:00Z", "updatedAt": "2026-12-18T03:00:00Z" }
+```
+
+`GET /sales?from=2026-12-01&to=2026-12-18` → `{ "items": [SalesEntry, ...] }` (최신순). 오류: 모든 금액이 0이면 `VALIDATION_ERROR`, 마감된 날이면 `DAY_CLOSED`, 기간이 92일 초과면 `VALIDATION_ERROR`.
+
+`GET /sales/summary?date=2026-12-18`
+
+```json
+{ "date": "2026-12-18", "total": 482000, "byMethod": { "card": 300000, "cash": 82000, "transfer": 0, "delivery": 100000 } }
+```
+
+## 7. Expenses
+
+| 엔드포인트 | contracts 스키마 |
+|---|---|
+| `GET /expenses?from&to&categoryId` | `ExpenseSchema[]` |
+| `POST /expenses` | `CreateExpenseInputSchema` → `ExpenseSchema` (201) |
+| `PATCH /expenses/:id` | `UpdateExpenseInputSchema` → `ExpenseSchema` |
+| `DELETE /expenses/:id` | 204 |
+
+```json
+// POST /expenses 요청
+{ "businessDate": "2026-12-18", "categoryId": "c_1", "amount": 85000, "memo": "원두" }
+// 응답
+{ "id": "ex_1", "businessDate": "2026-12-18", "categoryId": "c_1", "categoryName": "재료비", "amount": 85000, "memo": "원두", "createdAt": "2026-12-18T02:00:00Z", "updatedAt": "2026-12-18T02:00:00Z" }
+```
+
+목록 응답은 `{ "items": [...] }`. `categoryName`은 보관된 카테고리여도 내려가요. 오류: `amount ≤ 0` → `VALIDATION_ERROR`, 마감된 날 → `DAY_CLOSED`, 보관된 카테고리로 새 지출 → `VALIDATION_ERROR`.
+
+## 8. Expense categories
+
+| 엔드포인트 | contracts 스키마 |
+|---|---|
+| `GET /expense-categories` | `ExpenseCategoryEntitySchema[]` (보관 제외, `sortOrder` 순) |
+| `POST /expense-categories` | `CreateExpenseCategoryInputSchema` → 201 |
+| `PATCH /expense-categories/:id` | `UpdateExpenseCategoryInputSchema` (이름 변경·`sortOrder`) |
+| `DELETE /expense-categories/:id` | 보관, 204 |
+
+```json
+// POST 요청
+{ "name": "포장재" }
+// 응답
+{ "id": "c_7", "name": "포장재", "sortOrder": 6, "isDefault": false }
+```
+
+오류: 이름 중복 → `CONFLICT`, 마지막 남은 카테고리 보관 → `CONFLICT` ("카테고리는 하나 이상 있어야 해요"). 과거 지출 조회는 `categoryName`으로 보관된 이름을 유지해요.
+
+## 9. Inventory
+
+| 엔드포인트 | contracts 스키마 |
+|---|---|
+| `GET /inventory-items?lowStock=true` | `InventoryItemSchema[]` (보관 제외) |
+| `POST /inventory-items` | `CreateInventoryItemInputSchema` → 201 |
+| `PATCH /inventory-items/:id` | `UpdateInventoryItemInputSchema` |
+| `DELETE /inventory-items/:id` | 보관, 204 |
+| `POST /inventory-items/:id/adjustments` | `CreateStockAdjustmentInputSchema` → `InventoryItemSchema` |
+
+```json
+// POST /inventory-items 요청
+{ "name": "우유", "unit": "L", "quantity": 10, "minQuantity": 5 }
+// 응답
+{ "id": "i_1", "name": "우유", "unit": "L", "quantity": 10, "minQuantity": 5, "isLow": false, "updatedAt": "2026-12-18T01:00:00Z" }
+```
+
+```json
+// POST /inventory-items/i_1/adjustments 요청
+{ "delta": -3 }
+// 응답 (갱신된 품목)
+{ "id": "i_1", "name": "우유", "unit": "L", "quantity": 7, "minQuantity": 5, "isLow": false, "updatedAt": "2026-12-18T06:00:00Z" }
+```
+
+`isLow` = `quantity < minQuantity` (파생). `delta`가 0이면 `VALIDATION_ERROR`, 결과가 0 미만이면 `INSUFFICIENT_STOCK`("재고가 부족해서 줄일 수 없어요").
+
+## 10. Closings
+
+| 엔드포인트 | contracts 스키마 |
+|---|---|
+| `GET /closings/:date` | `ClosingSchema` |
+| `POST /closings/:date` | `CloseDayInputSchema` → `ClosingSchema` |
+| `POST /closings/:date/reopen` | → `ClosingSchema` |
+
+`GET /closings/2026-12-18`: 마감 전이면 계산된 미리보기를 줘요. `startingCash`는 `Store.defaultStartingCash`로 채우고, `cashExpected = startingCash + 현금 매출`이에요.
+
+```json
+{
+  "date": "2026-12-18",
+  "status": "open",
+  "salesByMethod": { "card": 300000, "cash": 82000, "transfer": 0, "delivery": 100000 },
+  "expenseTotal": 120000,
+  "startingCash": 50000,
+  "cashExpected": 132000,
+  "cashCounted": null,
+  "cashDiff": null,
+  "memo": null,
+  "closedAt": null,
+  "reopenedAt": null
+}
+```
+
+`POST /closings/2026-12-18`
+
+```json
+// 요청
+{ "startingCash": 50000, "cashCounted": 130000, "memo": "동전 부족" }
+// 응답
+{ "date": "2026-12-18", "status": "closed", "salesByMethod": { "card": 300000, "cash": 82000, "transfer": 0, "delivery": 100000 }, "expenseTotal": 120000, "startingCash": 50000, "cashExpected": 132000, "cashCounted": 130000, "cashDiff": -2000, "memo": "동전 부족", "closedAt": "2026-12-18T14:00:00Z", "reopenedAt": null }
+```
+
+`POST /closings/2026-12-18/reopen` → `status: "reopened"`, `reopenedAt` 채움. 다시 마감하면 스냅샷을 덮어써요. `cashExpected = startingCash + 현금 매출`, `cashDiff = cashCounted − cashExpected`. `startingCash`·`cashCounted`는 0 이상 정수, `memo`는 선택(200자). 이미 마감된 날 재마감 → `CONFLICT`, 마감 안 된 날 재오픈 → `CONFLICT`.
+
+## 11. Activities
+
+`GET /activities?limit=20&cursor=` → `ActivityPageSchema`
+
+```json
+{
+  "items": [
+    { "id": "a_9", "type": "day.closed", "summary": "12월 17일을 마감했어요", "refId": "2026-12-17", "createdAt": "2026-12-17T14:00:00Z" }
+  ],
+  "nextCursor": "eyJpZCI6ImFfOCJ9"
+}
+```
+
+`limit`은 1~50(기본 20), 최신순. 마지막 페이지는 `nextCursor: null`. type 목록은 [DATA-MODEL](../architecture/DATA-MODEL.md#39-activity-append-only)을 따라요.
+
+## M1 MSW 구현 메모
+
+| 항목 | 내용 |
+|---|---|
+| 구현 위치 | `apps/web/src/shared/mocks` |
+| 핸들러 | 이 명세와 같은 경로·응답·오류 envelope. 요청은 contracts 스키마로 검증 |
+| 데이터 | 메모리 DB, 약 30일치 카페 시드. 새로고침하면 초기화 |
+| 지연 | 응답마다 300~600ms 무작위 |
+| 오류 시뮬레이션 | 쿼리 `?__error=1`(또는 `__error=<CODE>`) 또는 개발용 토글로 해당 요청을 `INTERNAL` 등 오류로 응답해 에러 상태를 테스트해요 |
+| 세션 | 로그인·가입은 입력과 관계없이 성공, 쿠키 플래그로 로그인 상태 표시 |
+| 규칙 | `DAY_CLOSED`, `INSUFFICIENT_STOCK`, 카테고리 중복·마지막 보관 등 도메인 규칙도 mock에서 똑같이 적용해요 |
+| 전환 | M2: MSW 비활성화 + `NEXT_PUBLIC_API_BASE_URL` 설정 |
