@@ -1,7 +1,7 @@
 # 차곡 API 명세
 
 > 기준: [DECISIONS.md](../design/DECISIONS.md) · 데이터: [DATA-MODEL](../architecture/DATA-MODEL.md) · 구조: [ARCHITECTURE](../architecture/ARCHITECTURE.md)
-> M1은 MSW가, M2는 NestJS가 이 명세를 구현해요. 스키마 파일은 `packages/contracts/src/*.contract.ts`이고 4단계에서 만들어요 (예: `sales.contract.ts`).
+> M1은 목업 API 서버(MSW 핸들러)가, M2는 NestJS가 이 명세를 구현해요. 스키마 파일은 `packages/contracts/src/*.contract.ts`이고 4단계에서 만들어요 (예: `sales.contract.ts`).
 
 ## 1. 공통
 
@@ -287,13 +287,14 @@
 
 ## M1 MSW 구현 메모
 
-| 항목            | 내용                                                                                                                       |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| 구현 위치       | `apps/web/src/shared/mocks`                                                                                                |
-| 핸들러          | 이 명세와 같은 경로·응답·오류 envelope. 요청은 contracts 스키마로 검증                                                     |
-| 데이터          | 메모리 DB, 약 30일치 카페 시드. 새로고침하면 초기화                                                                        |
-| 지연            | 응답마다 300~600ms 무작위                                                                                                  |
-| 오류 시뮬레이션 | 쿼리 `?__error=1`(또는 `__error=<CODE>`) 또는 개발용 토글로 해당 요청을 `INTERNAL` 등 오류로 응답해 에러 상태를 테스트해요 |
-| 세션            | 로그인·가입은 입력과 관계없이 성공, 쿠키 플래그로 로그인 상태 표시                                                         |
-| 규칙            | `DAY_CLOSED`, `INSUFFICIENT_STOCK`, 카테고리 중복·마지막 보관 등 도메인 규칙도 mock에서 똑같이 적용해요                    |
-| 전환            | M2: MSW 비활성화 + `NEXT_PUBLIC_API_BASE_URL` 설정                                                                         |
+| 항목                 | 내용                                                                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 구현 위치            | 목업 API 서버: `apps/web/src/shared/mocks` (`http-server.ts`) + 실행기 `apps/web/scripts/mock-api.ts` (포트 `MOCK_API_PORT`, 기본 4000) |
+| 핸들러               | 이 명세와 같은 경로·응답·오류 envelope. 요청은 contracts 스키마로 검증                                                                  |
+| 데이터               | 메모리 DB, 약 30일치 카페 시드. 새로고침하면 초기화                                                                                     |
+| 지연                 | 응답마다 300~600ms 무작위                                                                                                               |
+| 오류 시뮬레이션      | 쿼리 `?__error=1`(또는 `__error=<CODE>`) 또는 개발용 토글로 해당 요청을 `INTERNAL` 등 오류로 응답해 에러 상태를 테스트해요              |
+| 세션                 | 로그인·가입은 입력과 관계없이 성공, 쿠키 플래그로 로그인 상태 표시                                                                      |
+| 규칙                 | `DAY_CLOSED`, `INSUFFICIENT_STOCK`, 카테고리 중복·마지막 보관 등 도메인 규칙도 mock에서 똑같이 적용해요                                 |
+| 전환                 | M2: Next rewrites 대상(`API_ORIGIN`)을 NestJS로. UI 코드 변경 없음                                                                      |
+| 개발용 `GET /health` | `{ ok: true, serverTime }` (`HealthSchema`). 서버 prefetch·hydrate 경로 확인용이라 M2에는 없어도 돼요                                   |

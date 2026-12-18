@@ -6,7 +6,7 @@
 
 - 검증: `pnpm verify` (format:check + typecheck + lint + test, 전체 워크스페이스), 빌드까지 `pnpm verify:full`, 커밋 전 빠른 검사 `pnpm check`
 - 포맷: `pnpm format` (Prettier로 전체 정리), 확인만 `pnpm format:check`
-- 개발 서버: `pnpm dev` (http://localhost:3000)
+- 개발 서버: `pnpm dev` (Next http://localhost:3000 + 목업 API http://localhost:4000, 같이 떠요)
 - 빌드: `pnpm --filter @chagok/web build`
 
 ## 모노레포 지도
