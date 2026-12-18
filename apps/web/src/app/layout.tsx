@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#F3F4F2",
+  viewportFit: "cover",
 };
 
 const PRETENDARD_CSS =

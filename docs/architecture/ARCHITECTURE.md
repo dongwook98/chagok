@@ -75,17 +75,17 @@ apps/web/src/
 
 현재 코드가 있는 도메인은 `app`, `shared`뿐이고, 아래 도메인은 해당 수직 슬라이스를 구현할 때 만들어요.
 
-| 도메인      | 책임                                        | 주요 컴포넌트 / 훅 / 쿼리                                                                                                                           | 사용하는 다른 도메인                          |
-| ----------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `auth`      | 로그인·가입 (M1 mock)                       | `LoginScreen` `SignupScreen` `LoginForm` `SignupForm`, `useLogin` `useSignup`, `['auth','me']`                                                      | -                                             |
-| `store`     | 매장 정보·설정 (`defaultStartingCash` 포함) | `SettingsScreen` `StoreForm`, `useStore` `useUpdateStore`, `['store']`                                                                              | expenses (카테고리 관리 UI)                   |
-| `sales`     | 매출 조회·입력·수정·삭제                    | `SalesScreen` `SalesList` `AddSaleForm` `EditSaleForm`, `useSales` `useAddSale`, `['sales', …]`                                                     | closing (마감 여부 확인)                      |
-| `expenses`  | 지출·지출 카테고리                          | `ExpensesScreen` `ExpenseList` `AddExpenseForm` `ExpenseCategoryManager`, `useExpenses` `useAddExpense`, `['expenses', …]` `['expense-categories']` | closing (마감 여부 확인)                      |
-| `inventory` | 품목·재고 조정·재고 부족 판정               | `InventoryScreen` `InventoryList` `LowStockList` `AdjustStockForm`, `useInventoryItems` `useAdjustStock`, `['inventory-items', …]`                  | -                                             |
-| `closing`   | 일일 마감·재오픈, 마감 상태                 | `ClosingScreen` `ClosingPanel`, `useClosing` `useCloseDay` `useReopenDay`, `['closings', date]`                                                     | -                                             |
-| `activity`  | 최근 운영 기록                              | `RecentActivity`, `useActivities`, `['activities', …]`                                                                                              | -                                             |
-| `dashboard` | 대시보드 조합 화면                          | `DashboardScreen` `DashboardSummary` `SalesTrendChart` `ExpenseCategoryChart`, `useDashboard`, `['dashboard', …]`                                   | sales, expenses, inventory, closing, activity |
-| `app-shell` | 사이드바·하단 탭·헤더, ＋입력 바텀시트      | `AppShell` `QuickEntrySheet`, `useQuickEntryStore` (zustand)                                                                                        | sales, expenses, inventory, store             |
+| 도메인      | 책임                                        | 주요 컴포넌트 / 훅 / 쿼리                                                                                                                           | 사용하는 다른 도메인                                                                             |
+| ----------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `auth`      | 로그인·가입 (M1 mock)                       | `LoginScreen` `SignupScreen` `LoginForm` `SignupForm`, `useLogin` `useSignup`, `['auth','me']`                                                      | -                                                                                                |
+| `store`     | 매장 정보·설정 (`defaultStartingCash` 포함) | `SettingsScreen` `StoreForm`, `useStore` `useUpdateStore`, `['store']`                                                                              | expenses (카테고리 관리 UI)                                                                      |
+| `sales`     | 매출 조회·입력·수정·삭제                    | `SalesScreen` `SalesList` `AddSaleForm` `EditSaleForm`, `useSales` `useAddSale`, `['sales', …]`                                                     | closing (마감 여부 확인)                                                                         |
+| `expenses`  | 지출·지출 카테고리                          | `ExpensesScreen` `ExpenseList` `AddExpenseForm` `ExpenseCategoryManager`, `useExpenses` `useAddExpense`, `['expenses', …]` `['expense-categories']` | closing (마감 여부 확인)                                                                         |
+| `inventory` | 품목·재고 조정·재고 부족 판정               | `InventoryScreen` `InventoryList` `LowStockList` `AdjustStockForm`, `useInventoryItems` `useAdjustStock`, `['inventory-items', …]`                  | -                                                                                                |
+| `closing`   | 일일 마감·재오픈, 마감 상태                 | `ClosingScreen` `ClosingPanel`, `useClosing` `useCloseDay` `useReopenDay`, `['closings', date]`                                                     | -                                                                                                |
+| `activity`  | 최근 운영 기록                              | `RecentActivity`, `useActivities`, `['activities', …]`                                                                                              | -                                                                                                |
+| `dashboard` | 대시보드 조합 화면                          | `DashboardScreen` `DashboardSummary` `SalesTrendChart` `ExpenseCategoryChart`, `useDashboard`, `['dashboard', …]`                                   | sales, expenses, inventory, closing, activity, app-shell (＋입력 시트 열기 `useQuickEntryStore`) |
+| `app-shell` | 사이드바·하단 탭·헤더, ＋입력 바텀시트      | `AppShell` `QuickEntrySheet`, `useQuickEntryStore` (zustand)                                                                                        | sales, expenses, inventory, store                                                                |
 
 ### 3.3 도메인 의존 그래프
 
@@ -96,6 +96,7 @@ flowchart TD
   dashboard --> inventory
   dashboard --> closing
   dashboard --> activity
+  dashboard --> app-shell
   app-shell --> sales
   app-shell --> expenses
   app-shell --> inventory

@@ -4,6 +4,8 @@ import { QueryErrorResetBoundary } from "@tanstack/react-query";
 import { type ReactNode, Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 
+import { ApiError } from "../api";
+import { ERR } from "../config";
 import { ErrorState } from "./ErrorState";
 import { LoadingState } from "./LoadingState";
 
@@ -27,8 +29,14 @@ export function AsyncBoundary({
       {({ reset }) => (
         <ErrorBoundary
           onReset={reset}
-          fallbackRender={({ resetErrorBoundary }) => (
-            <ErrorState title={errorTitle} onRetry={resetErrorBoundary} />
+          fallbackRender={({ error, resetErrorBoundary }) => (
+            <ErrorState
+              title={errorTitle}
+              description={
+                error instanceof ApiError && error.code === "NETWORK" ? ERR.NETWORK : ERR.INTERNAL
+              }
+              onRetry={resetErrorBoundary}
+            />
           )}
         >
           <Suspense fallback={loading}>{children}</Suspense>

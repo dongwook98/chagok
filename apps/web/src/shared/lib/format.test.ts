@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatManWon, formatSignedWon, formatWon } from "./format";
+import { formatManWon, formatQuantity, formatSignedWon, formatWon } from "./format";
 
 describe("formatWon", () => {
   it("천 단위로 끊고 '원'을 붙여요", () => {
@@ -34,5 +34,15 @@ describe("formatManWon", () => {
   it("반올림해요", () => {
     expect(formatManWon(484999)).toBe("48만");
     expect(formatManWon(485000)).toBe("49만");
+  });
+});
+
+describe("formatQuantity", () => {
+  it("단위를 붙이고 소수는 필요한 자리까지만 보여줘요", () => {
+    expect(formatQuantity(2, "L")).toBe("2L");
+    expect(formatQuantity(1.5, "kg")).toBe("1.5kg");
+    expect(formatQuantity(1.25, "kg")).toBe("1.25kg");
+    expect(formatQuantity(0, "개")).toBe("0개");
+    expect(formatQuantity(1000, "개")).toBe("1,000개");
   });
 });

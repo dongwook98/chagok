@@ -97,3 +97,14 @@ export function formatRelativeTime(isoTimestamp: string, now: Date): string {
   if (day === addDays(today, -1)) return `어제 ${formatKstClock(kst)}`;
   return `${kst.getUTCMonth() + 1}월 ${kst.getUTCDate()}일`;
 }
+
+/** "2026-12-18" → "12월 18일" (기간 표기 "12월 1일 ~ 12월 18일"에 써요) */
+export function formatMonthDay(iso: IsoDate): string {
+  const date = parseIsoDate(iso);
+  return `${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일`;
+}
+
+/** 다음 KST 자정까지 남은 ms (KST는 일광절약이 없어요). `useBusinessDate`의 자정 타이머가 써요 */
+export function msUntilKstMidnight(now: Date = new Date()): number {
+  return DAY_MS - ((now.getTime() + KST_OFFSET_MS) % DAY_MS);
+}

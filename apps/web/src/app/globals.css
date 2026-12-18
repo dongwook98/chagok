@@ -125,6 +125,8 @@
   --radius-control: 14px;
   --radius-sheet: 24px;
 
+  --breakpoint-xs: 24rem;
+
   --duration-fast: 150ms;
   --duration-base: 250ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -186,6 +188,18 @@
     background-color: var(--primary-tint);
     color: var(--text);
   }
+}
+
+/* 안전 영역 (viewport-fit=cover일 때만 값이 생겨요, RESPONSIVE-GUIDE) */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+/* 하단 탭(56px) + safe-area + 여백만큼 본문 아래를 비워요. 데스크탑에는 탭이 없어요 */
+@utility pb-tabbar {
+  padding-bottom: calc(3.5rem + env(safe-area-inset-bottom) + 1.5rem);
 }
 
 /* 금액·수치는 자릿수가 맞도록 tabular-nums */

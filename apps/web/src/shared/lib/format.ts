@@ -21,3 +21,10 @@ export function formatManWon(n: number): string {
   if (Math.abs(n) < 10_000) return formatWon(n);
   return `${n < 0 ? "-" : ""}${nf.format(Math.round(Math.abs(n) / 10_000))}만`;
 }
+
+const quantityFormat = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 2 });
+
+/** 수량 + 단위 라벨, 소수는 필요한 자리까지만 (UX-WRITING 2): (1.5, "kg") → "1.5kg", (2, "개") → "2개" */
+export function formatQuantity(quantity: number, unitLabel: string): string {
+  return `${quantityFormat.format(quantity)}${unitLabel}`;
+}

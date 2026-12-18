@@ -4,9 +4,11 @@ import {
   addDays,
   dayOfWeek,
   formatKoreanDate,
+  formatMonthDay,
   formatRelativeTime,
   formatShortDate,
   monthStart,
+  msUntilKstMidnight,
   todayKst,
 } from "./date";
 
@@ -92,5 +94,19 @@ describe("formatRelativeTime", () => {
     const afterMidnight = new Date("2026-12-17T15:10:00Z"); // KST 12-18 00:10
     expect(formatRelativeTime("2026-12-17T14:50:00Z", afterMidnight)).toBe("20분 전");
     expect(formatRelativeTime("2026-12-17T13:50:00Z", afterMidnight)).toBe("어제 오후 10:50");
+  });
+});
+
+describe("formatMonthDay", () => {
+  it("요일 없이 M월 D일이에요", () => {
+    expect(formatMonthDay("2026-12-01")).toBe("12월 1일");
+    expect(formatMonthDay("2026-12-18")).toBe("12월 18일");
+  });
+});
+
+describe("msUntilKstMidnight", () => {
+  it("다음 KST 자정까지 남은 시간이에요", () => {
+    expect(msUntilKstMidnight(new Date("2026-12-18T14:59:00Z"))).toBe(60_000);
+    expect(msUntilKstMidnight(new Date("2026-12-17T15:00:00Z"))).toBe(86_400_000);
   });
 });
