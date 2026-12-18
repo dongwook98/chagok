@@ -1,0 +1,49 @@
+import { dehydrate } from "@tanstack/react-query";
+import { describe, expect, it } from "vitest";
+
+import { ApiError } from "./ApiError";
+import { getForwardHeaders, makeQueryClient, shouldRetryQuery } from "./queryClient";
+
+const apiError = (status: number) => new ApiError({ code: "INTERNAL", message: "x", status });
+
+describe("makeQueryClient", () => {
+  it("4xx는 재시도하지 않고, 5xx·네트워크 오류는 최대 2번 재시도해요", () => {
+    expect(shouldRetryQuery(0, apiError(404))).toBe(false);
+    expect(shouldRetryQuery(0, apiError(409))).toBe(false);
+    expect(shouldRetryQuery(0, apiError(500))).toBe(true);
+    expect(shouldRetryQuery(1, apiError(500))).toBe(true);
+    expect(shouldRetryQuery(2, apiError(500))).toBe(false);
+    expect(shouldRetryQuery(0, new ApiError({ code: "NETWORK", message: "x", status: 0 }))).toBe(
+      true,
+    );
+    expect(shouldRetryQuery(0, new Error("x"))).toBe(true);
+  });
+
+  it("기본값: staleTime 30초, mutation 재시도 없음", () => {
+    const options = makeQueryClient().getDefaultOptions();
+    expect(options.queries?.staleTime).toBe(30_000);
+    expect(options.queries?.retry).toBe(shouldRetryQuery);
+    expect(options.mutations?.retry).toBe(0);
+  });
+
+  it("forwardHeaders는 queryFn의 ctx.client로 읽혀요", async () => {
+    const client = makeQueryClient({ forwardHeaders: { cookie: "sid=1" } });
+    const headers = await client.fetchQuery({
+      queryKey: ["h"],
+      queryFn: (ctx) => getForwardHeaders(ctx.client) ?? null,
+    });
+    expect(headers).toEqual({ cookie: "sid=1" });
+    expect(
+      await makeQueryClient().fetchQuery({
+        queryKey: ["h"],
+        queryFn: (ctx) => getForwardHeaders(ctx.client) ?? null,
+      }),
+    ).toBeNull();
+  });
+
+  it("forwardHeaders는 dehydrate 결과(HTML에 실리는 값)에 들어가지 않아요", async () => {
+    const client = makeQueryClient({ forwardHeaders: { cookie: "sid=SECRET" } });
+    await client.prefetchQuery({ queryKey: ["h"], queryFn: () => 1 });
+    expect(JSON.stringify(dehydrate(client))).not.toContain("SECRET");
+  });
+});

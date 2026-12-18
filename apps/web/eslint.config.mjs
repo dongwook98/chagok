@@ -154,7 +154,7 @@ const conventionRules = {
 };
 
 const eslintConfig = [
-  { ignores: [".next/**", "node_modules/**", "public/mockServiceWorker.js", "next-env.d.ts"] },
+  { ignores: [".next/**", "node_modules/**", "next-env.d.ts"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...nextCoreWebVitals,

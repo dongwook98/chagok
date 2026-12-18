@@ -25,17 +25,18 @@
   - `"use client"`는 `app/providers.tsx`와 상호작용이 있는 **리프**(폼, 시트, 차트, 스토어를 읽는 컴포넌트)에만 붙여요. `page.tsx`·`layout.tsx`는 서버 컴포넌트로 둬요.
   - 서버 컴포넌트가 클라이언트 컴포넌트에 넘기는 props는 직렬화되는 값만이에요 (함수 금지). 콜백이 필요하면 그 컴포넌트를 통째로 클라이언트로 만들어요.
   - TanStack Query·Zustand·RHF 훅은 클라이언트 파일에서만 써요. `domains/*/api`의 `queryOptions`(순수 객체)는 어디서든 import해도 돼요.
-  - 데이터는 M1에서 모두 클라이언트(Query)로 가져와요. 서버 컴포넌트에서 `/api/v1`을 `fetch`하지 않아요 (서버에는 MSW가 없어요).
+  - 서버 컴포넌트는 `fetch`를 직접 부르지 않아요. `page.tsx`에서 `getServerQueryClient()`로 prefetch하고 `HydrationBoundary`로 넘겨요 ([RENDERING 1](RENDERING.md#1-라우트별-방식)). API는 목업 서버가 응답해서 서버에서도 닿아요.
 
 ## 4. TanStack Query 기본값은 차곡에 맞지 않아요
 
 - **증상** 404·409 응답을 3번(1초→2초→4초 간격) 재시도해서 오류 화면이 7초 뒤에 떠요. 입력 직후 대시보드가 이전 값을 보여줘요.
 - **원인** 5.108의 기본 `retry`는 브라우저에서 3, `staleTime`은 0, `gcTime`은 5분이에요 (`retryer.js`, `removable.js`로 확인). mutation의 기본은 재시도 없음이에요.
-- **규칙** 기본값은 `app/providers.tsx`의 `QueryClient` **한 곳**에서 정하고, 리소스별 예외만 `queryOptions`에 이유와 함께 적어요 (첫 화면을 구현할 때 같이 만들어요).
+- **규칙** 기본값은 `shared/api`의 `makeQueryClient` **한 곳**(브라우저는 `app/providers.tsx`가 `getQueryClient()`로, 서버는 `getServerQueryClient()`로 사용)에서 정하고, 리소스별 예외만 `queryOptions`에 이유와 함께 적어요 (첫 화면을 구현할 때 같이 만들어요).
 
 | 항목                                                     | 값                                                                            | 이유                                                                                  |
 | -------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `retry`                                                  | `(count, err) => !(err instanceof ApiError && err.status < 500) && count < 2` | 4xx는 다시 해도 같아요. 네트워크·5xx만 2번                                            |
+| `staleTime` (기본)                                       | `30_000`                                                                      | 서버에서 hydrate한 데이터를 바로 다시 받지 않아요                                     |
 | mutation `retry`                                         | `0`                                                                           | 매출·지출 POST를 자동 재시도하면 **중복 저장**돼요                                    |
 | `['dashboard', date, …]`                                 | `staleTime: 0`, `refetchOnWindowFocus: true`                                  | 탭에 돌아오면 최신 숫자를 봐야 해요                                                   |
 | 목록 (`sales` `expenses` `inventory-items` `activities`) | `staleTime: 30_000`                                                           | 화면 전환마다 재요청하지 않되, 입력 후엔 invalidate가 갱신                            |
@@ -43,6 +44,7 @@
 | `['expense-categories']`, `['store']`                    | `staleTime: 300_000`                                                          | 설정에서만 바뀌고, 바꾸면 invalidate해요                                              |
 
 - invalidate는 `xxxKeys.all` prefix 단위로 해요. 어떤 mutation이 무엇을 비우는지는 [ARCHITECTURE 5.2](../architecture/ARCHITECTURE.md#52-mutation--무효화)가 기준이에요.
+- **`staleTime`이 0이면 hydrate한 데이터를 클라이언트가 마운트 직후 다시 받아요.** 서버 prefetch를 쓰니 기본 `staleTime`은 0보다 커야 해요 (위 30초). `staleTime: 0`인 쿼리(`dashboard`, `closings`)는 hydrate 직후 한 번 더 요청하는 걸 감수해요.
 - 낙관적 업데이트는 써도 돼요 (정책은 [QUERY](QUERY.md)의 "낙관적 업데이트"). 단 서버가 계산하는 집계(대시보드 합계, 월 누적, 마감 `cashExpected`·차액)는 낙관적으로 바꾸지 않고 invalidate해요.
 
 ## 5. Next 16은 알던 것과 달라요
@@ -67,10 +69,11 @@
 
 ## 7. MSW
 
-- **증상 1: 첫 요청이 mock 없이 나가요.** `worker.start()`는 비동기라서 끝나기 전에 렌더하면 첫 쿼리가 실제 네트워크로 가요. `app/providers.tsx`가 `ready` 전에는 `null`을 렌더하는 게이트를 지금 갖고 있어요. 이 게이트를 없애지 않아요.
+- **증상 1: 요청이 mock 없이 나가요.** 목업은 브라우저 서비스 워커가 아니라 별도 서버(`pnpm dev`가 같이 띄워요)라서 브라우저·서버 어디서 부르든 같은 응답을 받아요. 기다리는 게이트는 없어요. 목업 서버가 꺼져 있으면 `NETWORK` 오류예요.
+- **핸들러 경로는 `*/api/v1/...`예요.** Node에서는 상대 경로 `/api/v1/...`가 매칭되지 않아요 (테스트의 `msw/node`도 같아요).
 - **증상 2: 로딩 상태를 한 번도 못 봐요.** 즉시 응답하면 스켈레톤·`aria-busy` 버그가 가려져요. 핸들러는 항상 `await delay(300~600)` (API-SPEC). 테스트에서만 0으로 줄여요.
 - **규칙** 핸들러는 contracts 스키마로 요청을 `safeParse`하고, 실패하면 API-SPEC의 오류 envelope(`{ error: { code, message, details } }`)을 400으로 돌려줘요. `DAY_CLOSED`·`INSUFFICIENT_STOCK` 같은 **도메인 규칙도 똑같이 구현**해서, MSW에서만 되는 동작이 UI에 새지 않게 해요. mock에서 편하자고 contracts에 없는 필드를 응답에 넣지 않아요.
-- `onUnhandledRequest`는 개발에선 `"bypass"`, 테스트에선 `"error"`예요.
+- 목업 서버는 핸들러 없는 요청에 `NOT_FOUND` envelope(404)를 줘요. 테스트의 `setupServer`는 `onUnhandledRequest: "error"`예요.
 
 ## 8. React 19
 

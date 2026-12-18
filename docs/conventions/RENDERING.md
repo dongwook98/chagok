@@ -10,7 +10,7 @@ Next 16.5 App Router 기준이에요. 코드를 쓰기 전에 `apps/web/node_mod
 | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------- |
 | `/login` `/signup`                                                    | 정적(SSG) + 클라이언트 폼                                                                          | 사용자별 데이터 없음                          |
 | `/dashboard` `/sales` `/expenses` `/inventory` `/closing` `/settings` | **동적 SSR**: `page.tsx`가 서버에서 prefetch → `HydrationBoundary` → 클라이언트 `useSuspenseQuery` | 사용자별 데이터, 첫 화면에 숫자가 바로 보여요 |
-| `/design` (개발 전용)                                                 | 정적, 프로덕션은 `notFound()`                                                                      |                                               |
+| `/design` (개발 전용)                                                 | 동적 SSR(health prefetch 예시), 프로덕션은 `notFound()`                                            |                                               |
 | `not-found`                                                           | 정적                                                                                               |                                               |
 
 - **화면의 Suspense 쿼리는 `page.tsx`에서 모두 prefetch해요.** prefetch하지 않은 쿼리는 서버 렌더 중에 쿠키 없이 실행돼 실패하고, 그 영역은 브라우저에서 다시 그려져요 (동작은 하지만 낭비예요).
@@ -19,9 +19,9 @@ Next 16.5 App Router 기준이에요. 코드를 쓰기 전에 `apps/web/node_mod
 - `export const revalidate`·`generateStaticParams`는 쓰지 않아요.
 
 ```tsx
-// app/(app)/sales/page.tsx — 서버 컴포넌트
+// app/(app)/sales/page.tsx — 서버 컴포넌트 (실제 예: app/design/page.tsx)
 export default async function SalesPage() {
-  const queryClient = getServerQueryClient();
+  const queryClient = await getServerQueryClient(); // @/shared/server
   await queryClient.prefetchQuery(salesQueries.list(todayRange()));
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
@@ -31,11 +31,11 @@ export default async function SalesPage() {
 }
 ```
 
-> 서버 fetch의 쿠키 전달 방식, `getServerQueryClient` 위치는 [#17](https://github.com/dongwook98/chagok/issues/17)에서 정하고 이 예시를 고쳐요.
+**쿠키 전달 방식**: `getServerQueryClient()`(`@/shared/server`, 서버 전용, 요청마다 하나)가 `cookies()`를 읽어 요청 쿠키를 QueryClient에 담아 둬요. queryFn은 `apiFetch(path, schema, { signal, headers: getForwardHeaders(client) })`로 그 쿠키를 API 서버에 넘겨요. 쿠키를 query `meta`에 넣지 않아요. `dehydrate`가 `meta`를 HTML에 그대로 실어 쿠키가 브라우저로 새요. `@/shared/server`는 클라이언트 컴포넌트에서 import하지 않아요 (`server-only`가 빌드에서 막아요).
 
 ### 1.1 목업 API 서버 (2026-12-18 결정)
 
-M1 목업 API는 브라우저 MSW(서비스 워커)가 아니라 **별도 목업 API 서버**예요. MSW 핸들러(`shared/mocks`)를 Node HTTP 서버로 띄워요. 전환 작업은 [#17](https://github.com/dongwook98/chagok/issues/17)이고, 끝나기 전까지는 브라우저 MSW + 세션 확인 뒤 렌더링([4](#4-인증-가드))으로 버텨요.
+M1 목업 API는 브라우저 MSW(서비스 워커)가 아니라 **별도 목업 API 서버**예요. MSW 핸들러(`shared/mocks`)를 Node HTTP 서버로 띄워요. 구현은 `shared/mocks/http-server.ts`(`createMockServer`)와 실행기 `apps/web/scripts/mock-api.ts`예요 (`pnpm dev`가 Next 3000과 목업 서버 4000을 같이 띄워요).
 
 검토한 방법:
 
@@ -68,10 +68,9 @@ M1 목업 API는 브라우저 MSW(서비스 워커)가 아니라 **별도 목업
 
 ## 4. 인증 가드
 
-| 단계           | 방식                                                                                                                                                                                      |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| M1 (#17 전)    | 브라우저 MSW 세션. `(app)` 레이아웃의 클라이언트 세션 쿼리(`['auth','me']`)가 확인된 뒤에만 화면을 그리고, `UNAUTHORIZED`면 `/login`으로                                                  |
-| M1 (#17 후)·M2 | `proxy.ts`(`src/`)가 `(app)` 경로의 세션 쿠키 유무를 확인해 없으면 `/login`으로. 쿠키가 만료됐으면 API가 `UNAUTHORIZED`를 주고 클라이언트가 `/login`으로. `middleware.ts`는 만들지 않아요 |
+| 단계  | 방식                                                                                                                                                                                      |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1·M2 | `proxy.ts`(`src/`)가 `(app)` 경로의 세션 쿠키 유무를 확인해 없으면 `/login`으로. 쿠키가 만료됐으면 API가 `UNAUTHORIZED`를 주고 클라이언트가 `/login`으로. `middleware.ts`는 만들지 않아요 |
 
 `proxy`는 렌더 코드와 분리돼 실행돼서 공유 모듈·전역 값에 기대지 않고, 정보는 쿠키·헤더·리다이렉트로 전달해요.
 
@@ -89,7 +88,7 @@ M1 목업 API는 브라우저 MSW(서비스 워커)가 아니라 **별도 목업
 
 ## 7. 환경변수·빌드
 
-- 읽는 곳은 `shared/config` 한 곳이에요. 비밀 값에 `NEXT_PUBLIC_`을 붙이지 않아요. `NEXT_PUBLIC_*`는 빌드 시점에 고정돼요. 현재 키: `NEXT_PUBLIC_API_BASE_URL`(기본 `/api/v1`).
+- 읽는 곳은 `shared/config` 한 곳이에요. 비밀 값에 `NEXT_PUBLIC_`을 붙이지 않아요. `NEXT_PUBLIC_*`는 빌드 시점에 고정돼요. 현재 `NEXT_PUBLIC_*` 키는 없어요 (브라우저는 항상 같은 출처 `/api/v1`).
 - Turbopack이 기본이에요. webpack 전용 설정을 추가하지 않아요. `@chagok/contracts`는 소스를 직접 import해요 (`transpilePackages`).
 - 폰트는 `layout.tsx`의 Pretendard CDN `<link>`(버전 고정)예요. `next/font` 전환은 별도 PR로 논의해요.
-- 목업 API 서버는 개발에서만 띄워요. 서버 전용 env `API_ORIGIN`(기본 `http://localhost:4000`)이 rewrites와 서버 fetch의 대상이에요 (#17).
+- 목업 API 서버는 개발에서만 띄워요. 서버 전용 env `API_ORIGIN`(기본 `http://localhost:4000`)이 rewrites와 서버 fetch의 대상이에요. **rewrites 목적지는 `next build` 때 굳어져서** `API_ORIGIN`을 빌드와 실행 양쪽에 똑같이 줘야 해요. 목업 서버 포트는 `MOCK_API_PORT`(기본 4000)예요.

@@ -46,15 +46,16 @@
 
 ## 6. MSW
 
-| 무엇                 | 위치                                                      |
-| -------------------- | --------------------------------------------------------- |
-| 핸들러               | `shared/mocks/handlers/<resource>.ts`                     |
-| 메모리 DB·시드       | `shared/mocks/db.ts`, `seed.ts` (약 30일치 카페)          |
-| 브라우저·테스트 서버 | `browser.ts` (`setupWorker`), `server.ts` (`msw/node`)    |
-| 테스트 데이터 빌더   | `shared/mocks/builders.ts` (`buildSale({ cash: 30000 })`) |
+| 무엇               | 위치                                                                         |
+| ------------------ | ---------------------------------------------------------------------------- |
+| 핸들러             | `shared/mocks/handlers/<resource>.ts`                                        |
+| 메모리 DB·시드     | `shared/mocks/db.ts`, `seed.ts` (약 30일치 카페)                             |
+| 목업 API 서버      | `http-server.ts` (`createMockServer`), 실행기 `apps/web/scripts/mock-api.ts` |
+| 테스트 서버        | 테스트 파일에서 `setupServer` (`msw/node`)                                   |
+| 테스트 데이터 빌더 | `shared/mocks/builders.ts` (`buildSale({ cash: 30000 })`)                    |
 
 - `http` + `HttpResponse`, 요청은 contracts로 `safeParse`, 응답은 API-SPEC envelope, 지연 300~600ms, 오류 시뮬레이션은 `?__error=<CODE>` ([API-SPEC](../api/API-SPEC.md#m1-msw-구현-메모)).
-- `public/mockServiceWorker.js`는 생성물이라 고치지 않아요.
+- 서비스 워커(`setupWorker`)와 `public/mockServiceWorker.js`는 쓰지 않아요 ([RENDERING 1.1](RENDERING.md#11-목업-api-서버-2026-12-18-결정)).
 
 ## 7. Tailwind · shadcn · Lucide · Recharts
 

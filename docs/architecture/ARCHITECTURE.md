@@ -9,7 +9,7 @@
 flowchart LR
   subgraph Browser["브라우저"]
     Web["Next.js web<br/>(apps/web)"]
-    MSW["MSW<br/>(M1: 브라우저 안 mock)"]
+    MSW["목업 API 서버<br/>(M1: MSW 핸들러, Node)"]
   end
   API["NestJS api<br/>(apps/api, M2)"]
   DB[("PostgreSQL<br/>Prisma")]
@@ -23,10 +23,10 @@ flowchart LR
   MSW --- C
 ```
 
-| 단계 | `/api/v1` 응답 주체                                         |
-| ---- | ----------------------------------------------------------- |
-| M1   | MSW 핸들러 (브라우저, 개발 전용)                            |
-| M2   | NestJS + PostgreSQL. MSW 끄고 base URL만 설정, UI 변경 없음 |
+| 단계 | `/api/v1` 응답 주체                                       |
+| ---- | --------------------------------------------------------- |
+| M1   | 목업 API 서버 (MSW 핸들러를 Node HTTP로, 개발 전용)       |
+| M2   | NestJS + PostgreSQL. rewrites 대상(`API_ORIGIN`)만 바꿔요 |
 
 ## 2. 모노레포 구조
 
@@ -129,7 +129,8 @@ flowchart TD
 | 세그먼트        | 내용                                        |
 | --------------- | ------------------------------------------- |
 | `shared/api`    | fetch 클라이언트, `ApiError`                |
-| `shared/mocks`  | MSW 핸들러, 메모리 DB, 시드                 |
+| `shared/mocks`  | MSW 핸들러, 목업 서버, 메모리 DB, 시드      |
+| `shared/server` | 서버 전용 helper (`getServerQueryClient`)   |
 | `shared/ui`     | 차곡 토큰으로 재정의한 shadcn 기반 컴포넌트 |
 | `shared/lib`    | 금액·날짜 포맷, 유틸                        |
 | `shared/config` | 환경 변수, 상수, 디자인 토큰                |
@@ -147,7 +148,7 @@ flowchart LR
 ```
 
 - `shared/api` fetch 클라이언트
-  - base URL: `NEXT_PUBLIC_API_BASE_URL`, 기본값 `/api/v1`
+  - URL: 브라우저는 같은 출처 `/api/v1`(Next rewrites), 서버는 `API_ORIGIN`(서버 전용 env) 절대 주소
   - 응답을 contracts의 Zod 스키마로 `parse`해서 타입 안전하게 반환
   - 오류 응답(`{ error: { code, message, details? } }`)은 `ApiError`로 변환
 - 각 도메인의 `api/`가 조회 훅(queryOptions·키 팩토리)과 mutation 훅을 가져요. mutation 성공 시 관련 쿼리를 invalidate해요. 다른 도메인의 쿼리를 무효화해야 하면 그 도메인의 공개 API(키 팩토리)를 써요.
@@ -194,13 +195,13 @@ flowchart LR
 
 ## 6. MSW (M1)
 
-| 항목    | 내용                                                              |
-| ------- | ----------------------------------------------------------------- |
-| 위치    | `shared/mocks` (핸들러 + 메모리 DB + 시드)                        |
-| 시드    | 카페 기준 최근 약 30일 매출·지출·재고·운영 기록                   |
-| 검증    | 요청을 contracts 스키마로 검증해 서버와 같은 오류 응답을 내요     |
-| 활성화  | 개발 환경 전용. 프로덕션 번들에 포함하지 않아요                   |
-| M2 전환 | MSW 비활성화 + `NEXT_PUBLIC_API_BASE_URL` 설정. UI 코드 변경 없음 |
+| 항목    | 내용                                                          |
+| ------- | ------------------------------------------------------------- |
+| 위치    | `shared/mocks` (핸들러 + 목업 서버 + 메모리 DB + 시드)        |
+| 시드    | 카페 기준 최근 약 30일 매출·지출·재고·운영 기록               |
+| 검증    | 요청을 contracts 스키마로 검증해 서버와 같은 오류 응답을 내요 |
+| 실행    | 별도 Node 서버 (`pnpm dev`가 같이 띄움). 개발 전용이에요      |
+| M2 전환 | rewrites 대상 `API_ORIGIN`을 NestJS로. UI 코드 변경 없음      |
 
 구현 세부는 [API-SPEC의 M1 MSW 구현 메모](../api/API-SPEC.md#m1-msw-구현-메모)를 따라요.
 

@@ -10,3 +10,9 @@ export const ROUTES = {
 } as const;
 
 export { DARK_TOKENS, LIGHT_TOKENS, type TokenName } from "./tokens";
+
+/**
+ * API 서버 주소 (서버 전용 env, NEXT_PUBLIC 아님). 서버 fetch와 rewrites의 대상이에요.
+ * 브라우저 번들에서는 읽히지 않고, 브라우저는 같은 출처 `/api/v1`을 불러요.
+ */
+export const API_ORIGIN = process.env.API_ORIGIN ?? "http://localhost:4000";

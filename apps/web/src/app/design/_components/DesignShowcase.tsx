@@ -4,6 +4,7 @@ import { LIGHT_TOKENS, type TokenName } from "@/shared/config";
 import { contrastRatio } from "@/shared/lib";
 import {
   Amount,
+  AsyncBoundary,
   Button,
   type ButtonSize,
   type ButtonVariant,
@@ -11,6 +12,8 @@ import {
   EmptyState,
   LoadingState,
 } from "@/shared/ui";
+
+import { ApiHealthCard } from "./ApiHealthCard";
 
 const SWATCHES = (Object.keys(LIGHT_TOKENS) as TokenName[]).map((name) => ({
   name,
@@ -47,6 +50,12 @@ export function DesignShowcase() {
   return (
     <main className="mx-auto flex w-full max-w-[1200px] flex-col gap-10 px-4 py-8 md:px-8">
       <h1 className="text-title-1">차곡 디자인 시스템</h1>
+
+      <Section title="API 연결 (서버 prefetch)">
+        <AsyncBoundary errorTitle="목업 API에 연결하지 못했어요">
+          <ApiHealthCard />
+        </AsyncBoundary>
+      </Section>
 
       <Section title="색 (라이트)">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
