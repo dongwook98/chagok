@@ -48,6 +48,6 @@ const [total, setTotal] = useState(0);
 useEffect(() => setTotal(sum(sales)), [sales]);
 
 // ✅
-const { data } = useQuery(salesQueries.list(date));
-const total = data ? sumWon(data.items) : 0;
+const { data } = useSuspenseQuery(salesQueries.list(date));
+const total = sumWon(data.items);
 ```

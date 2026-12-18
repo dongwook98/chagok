@@ -26,13 +26,28 @@ export const salesQueries = {
 
 ## 2. 조회
 
-- 컴포넌트는 `useQuery(salesQueries.list(params))`로 써요. 문자열 키를 컴포넌트에 쓰지 않아요.
+- 화면 데이터는 **`useSuspenseQuery(salesQueries.list(params))`** 로 읽고, 로딩·에러는 `AsyncBoundary`가 맡아요 ([COMPONENTS 4](COMPONENTS.md#4-상태-4종)). 문자열 키를 컴포넌트에 쓰지 않아요.
+- `useQuery`는 두 곳에만 써요: 세션 가드(`['auth','me']`, [RENDERING 4](RENDERING.md#4-인증-가드))와 값이 없어도 화면이 그려지는 보조 조회(예: 입력 시트의 카테고리 목록 — 키패드는 바로 써야 해요).
 - 키는 [ARCHITECTURE 5.1](../architecture/ARCHITECTURE.md) 표 그대로예요. 항상 도메인 이름(`all`)으로 시작해서 넓은 prefix부터 이어요. 키에 들어가는 값은 `queryFn`이 쓰는 값 전부예요.
 - 데이터 모양 바꾸기·일부만 쓰기는 `select`로 해요. 컴포넌트에서 매번 변환하지 않아요.
 - 같은 데이터를 여러 컴포넌트가 쓰면 각자 같은 `queryOptions`로 부르세요. props로 내려보내지 않아요.
-- `enabled`는 매개변수가 아직 없을 때만 (`enabled: Boolean(id)`).
-- 날짜를 바꾸는 화면(매출 목록 날짜 이동)은 `placeholderData: keepPreviousData`로 깜빡임을 막아요.
-- `useQueries`·`useSuspenseQuery`·`useInfiniteQuery`는 M1에서 쓰지 않아요. 필요하면 PR로 논의해요.
+- `useSuspenseQuery`에는 `enabled`가 없어요. 매개변수가 아직 없으면 그 섹션을 렌더하지 않아요 (`{id && <Detail id={id} />}`).
+- 한 컴포넌트에서 여러 쿼리는 `useSuspenseQueries`로 병렬로 불러요.
+- **키 값이 바뀌는 화면**(날짜 이동, 7일/30일, 필터)은 `useDeferredValue`로 이전 화면을 유지해요. 값이 Zustand·URL 어디서 오든 같아요 (`keepPreviousData`는 Suspense 쿼리에서 쓸 수 없어요).
+
+```tsx
+const range = useDashboardRange();
+const deferredRange = useDeferredValue(range);
+const isStale = range !== deferredRange;
+const { data } = useSuspenseQuery(dashboardQueries.detail(date, deferredRange));
+return (
+  <section aria-busy={isStale} className={cn(isStale && "opacity-60")}>
+    …
+  </section>
+);
+```
+
+- `useInfiniteQuery`는 M1에서 쓰지 않아요. 필요하면 PR로 논의해요.
 
 ## 3. mutation
 
@@ -90,6 +105,7 @@ export function useAdjustStock() {
 
 ## 5. 오류·재시도
 
-- 쿼리 오류는 컴포넌트에서 `ErrorState` + `refetch` ([COMPONENTS](COMPONENTS.md)). `throwOnError`는 쓰지 않아요.
+- 쿼리 오류는 `useSuspenseQuery`가 던지고 `AsyncBoundary`의 `ErrorState`가 받아요. "다시 시도"는 경계 리셋 + 재조회예요. 이미 데이터가 있는 상태에서 백그라운드 갱신이 실패하면 던지지 않고 기존 값을 계속 보여줘요.
+- mutation 오류는 던지지 않아요 (`throwOnError` 기본값 그대로). `onError`에서 문구로 처리해요.
 - 4xx는 재시도하지 않아요. 기본값은 `providers.tsx`에 있고 컴포넌트에서 덮어쓰지 않아요.
 - `UNAUTHORIZED`는 컴포넌트에서 처리하지 않아요. 세션 가드가 `/login`으로 보내요 ([RENDERING](RENDERING.md#4-인증-가드)).

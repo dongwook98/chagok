@@ -39,18 +39,27 @@
 
 데이터를 보여주는 섹션은 모두 **로딩 · 빈 · 에러** (+ 마감한 날의 읽기 전용)를 그려요. 문구는 화면 설계서와 [UX-WRITING](../UX-WRITING.md)을 따라요.
 
-```tsx
-const { data, isPending, isError, refetch } = useQuery(salesQueries.list(date));
+**로딩·에러는 Suspense로, 빈·정상은 컴포넌트가** 그려요.
 
-if (isPending) return <LoadingState />;
-if (isError) return <ErrorState onRetry={() => void refetch()} />;
-if (data.items.length === 0) return <EmptyState title="아직 기록이 없어요" />;
-return <SalesList items={data.items} />;
+```tsx
+// 화면: 섹션마다 경계를 감싸요
+<AsyncBoundary loading={<LoadingState />} errorTitle="매출을 불러오지 못했어요">
+  <SalesSection date={date} />
+</AsyncBoundary>;
+
+// 섹션: data는 항상 있어요
+function SalesSection({ date }: { date: IsoDate }) {
+  const { data } = useSuspenseQuery(salesQueries.list({ from: date, to: date }));
+  if (data.items.length === 0) return <EmptyState title="아직 기록이 없어요" />;
+  return <SalesList items={data.items} />;
+}
 ```
 
-- 순서는 `isPending → isError → 빈 → 정상`이에요 (react-query 스킬과 다른 점은 [README](README.md#외부-스킬과-다르게-하는-것)).
+- `AsyncBoundary`(`shared/ui`) = `Suspense` + `ErrorBoundary` + `QueryErrorResetBoundary`. 에러 화면의 "다시 시도"가 경계를 리셋하고 쿼리를 다시 불러요. 직접 `Suspense`·`ErrorBoundary`를 조합하지 않아요.
+- **경계는 섹션마다** 둬요 (요약 카드, 차트, 재고 부족 목록 각각). 화면 전체를 하나로 감싸면 가장 느린 쿼리가 전부를 막아요.
+- 한 섹션 안에 쿼리가 여러 개면 `useSuspenseQueries`로 같이 불러요. `useSuspenseQuery`를 연달아 쓰면 순서대로 기다려요(워터폴).
+- 쿼리 키 값(날짜·기간·필터)이 바뀔 때 로딩 화면으로 돌아가지 않게 `useDeferredValue`를 써요 ([QUERY 2](QUERY.md#2-조회)).
 - 로딩 영역은 최종 높이와 비슷하게 고정해서 화면이 튀지 않게 해요.
-- M1에서는 `Suspense`·`useSuspenseQuery`를 쓰지 않아요.
 
 ## 5. 이름·파일
 

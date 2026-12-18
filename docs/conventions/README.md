@@ -49,13 +49,13 @@ Next.js는 스킬 대신 `apps/web/node_modules/next/dist/docs/`와 `apps/web/AG
 
 스킬과 이 문서가 다르면 **이 문서가 우선**이에요.
 
-| 스킬이 말하는 것                          | 차곡은                                                       | 이유                                                  |
-| ----------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------- |
-| barrel(`index.ts`) import를 피해요        | 다른 도메인·shared는 **`index.ts`로만** 가져와요 (lint 강제) | 경계 강제가 우선. 무거운 모듈만 별도 세그먼트로 빼요  |
-| 데이터 패칭에 SWR 예시                    | TanStack Query만 써요                                        | 무효화·낙관적 업데이트를 한 도구로                    |
-| 상태 확인 순서 data → error → loading     | `isPending → isError → 빈 → 정상`                            | 상태 4종을 화면마다 같은 순서로 그려요                |
-| Suspense·`useSuspenseQuery`, RSC prefetch | M1에서는 쓰지 않아요. 클라이언트 `useQuery`만                | MSW가 브라우저에만 있어요 ([RENDERING](RENDERING.md)) |
-| Server Action·`React.cache` 서버 패턴     | M1에서는 쓰지 않아요                                         | 같은 이유. M2에서 다시 정해요                         |
+| 스킬이 말하는 것                      | 차곡은                                                       | 이유                                                  |
+| ------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------- |
+| barrel(`index.ts`) import를 피해요    | 다른 도메인·shared는 **`index.ts`로만** 가져와요 (lint 강제) | 경계 강제가 우선. 무거운 모듈만 별도 세그먼트로 빼요  |
+| 데이터 패칭에 SWR 예시                | TanStack Query만 써요                                        | 무효화·낙관적 업데이트를 한 도구로                    |
+| 상태 확인 순서 data → error → loading | 로딩·에러는 `AsyncBoundary`(Suspense), 빈·정상은 컴포넌트    | 화면마다 같은 방식으로 상태 4종을 그려요              |
+| `useSuspenseQuery` + RSC prefetch     | `useSuspenseQuery`는 써요. 서버 prefetch는 M1에서 안 써요    | MSW가 브라우저에만 있어요 ([RENDERING](RENDERING.md)) |
+| Server Action·`React.cache` 서버 패턴 | M1에서는 쓰지 않아요                                         | 같은 이유. M2에서 다시 정해요                         |
 
 ## 도구가 강제하는 것
 

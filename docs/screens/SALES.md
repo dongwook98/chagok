@@ -54,14 +54,14 @@
 
 ## 3. 데이터
 
-| 항목      | 내용                                                                                           |
-| --------- | ---------------------------------------------------------------------------------------------- |
-| 조회      | `GET /sales?from&to` → `['sales', { from, to }]` (`{ items }` 최신순)                          |
-| 기간 상태 | `from`·`to`는 Zustand(UI 상태, 날짜 필터). 변경하면 키가 바뀌어 새로 조회 (`keepPreviousData`) |
-| 수정      | `PATCH /sales/:id` → invalidate `sales`, `dashboard`, `closings`, `activities`                 |
-| 삭제      | `DELETE /sales/:id` → 같은 invalidate                                                          |
-| 추가      | [QUICK-ENTRY](QUICK-ENTRY.md) (`POST /sales`)                                                  |
-| 마감 확인 | 수정 시트를 열 때 `['closings', businessDate]` 조회                                            |
+| 항목      | 내용                                                                                                            |
+| --------- | --------------------------------------------------------------------------------------------------------------- |
+| 조회      | `GET /sales?from&to` → `['sales', { from, to }]` (`{ items }` 최신순)                                           |
+| 기간 상태 | `from`·`to`는 Zustand(UI 상태, 날짜 필터). 변경하면 키가 바뀌어 새로 조회 (`useDeferredValue`로 이전 목록 유지) |
+| 수정      | `PATCH /sales/:id` → invalidate `sales`, `dashboard`, `closings`, `activities`                                  |
+| 삭제      | `DELETE /sales/:id` → 같은 invalidate                                                                           |
+| 추가      | [QUICK-ENTRY](QUICK-ENTRY.md) (`POST /sales`)                                                                   |
+| 마감 확인 | 수정 시트를 열 때 `['closings', businessDate]` 조회                                                             |
 
 ## 4. 상태
 

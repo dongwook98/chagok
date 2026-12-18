@@ -8,7 +8,7 @@
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `<button className="bg-primary …">`, 새 `Card`·`Modal` 만들기        | `shared/ui`의 `Button` `Card` `EmptyState` `LoadingState` (없으면 shadcn으로 추가, [LIBRARIES](LIBRARIES.md)) |
 | 이유 없이 의존성 추가 (date-fns, lodash, 상태 라이브러리)            | 있는 도구로 해결. 추가하려면 PR에서 이유 + Node 20.10 `engines` 확인                                          |
-| `useEffect`로 `fetch` 후 `setState`                                  | `useQuery(xxxQueries.list(...))`                                                                              |
+| `useEffect`로 `fetch` 후 `setState`                                  | `useSuspenseQuery(xxxQueries.list(...))` + `AsyncBoundary`                                                    |
 | `useEffect`로 합계·재고 부족 여부 계산                               | 렌더 중 계산 또는 `select`/`useMemo`                                                                          |
 | 서버 데이터(매출 목록, 마감 상태)를 Zustand에 복사                   | Query 캐시만 사용. Zustand는 시트 열림·필터 같은 UI 상태                                                      |
 | `"카드"`, `"저장했어요"`, `"kg"`를 JSX에 직접 쓰기                   | `PAYMENT_METHOD_LABELS`, `shared/config/copy.ts`의 `TOAST.*`, 단위 상수                                       |

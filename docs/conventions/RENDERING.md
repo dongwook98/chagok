@@ -38,7 +38,8 @@ export default function SalesPage() {
 ## 3. 브라우저 전용 값
 
 - `window`·`localStorage`·`matchMedia`·현재 시각은 렌더 중에 읽지 않아요 (정적 HTML과 첫 클라이언트 렌더가 달라져 hydration 오류가 나요). `useEffect`나 `useSyncExternalStore`로 읽어요.
-- "오늘" 영업일은 `useBusinessDate()`로만 읽어요. 첫 렌더에서는 쿼리가 `isPending`이라 로딩 상태가 보여요.
+- "오늘" 영업일은 `useBusinessDate()`로만 읽어요.
+- **Suspense 쿼리는 서버에서 실행되면 안 돼요.** 클라이언트 컴포넌트도 서버에서 한 번 렌더되는데, 그때 `useSuspenseQuery`가 `/api/v1`을 부르면 MSW가 없어 실패해요. 그래서 `(app)` 레이아웃의 세션 가드가 `useQuery`(Suspense 아님)로 세션을 확인하고, **세션이 확인된 뒤에만** 화면(children)을 그려요. 서버에서는 세션이 pending이라 화면이 그려지지 않아요.
 - 무거운 클라이언트 모듈(Recharts)은 `next/dynamic`으로 lazy 로드하고 로딩 높이를 고정해요.
 
 ## 4. 인증 가드
@@ -53,14 +54,14 @@ export default function SalesPage() {
 ## 5. 메타데이터·오류 화면
 
 - `metadata`는 루트 `layout.tsx`에 기본값(제목 "차곡"), 라우트 `page.tsx`에서는 `title`만 덮어써요. `viewport`는 따로 export해요.
-- 쿼리 오류는 컴포넌트 안 `ErrorState`로 처리해요. `error.tsx`는 예기치 못한 렌더 오류 안전망이고, 다시 시도는 `retry()`예요.
+- 쿼리 오류는 섹션의 `AsyncBoundary`가 `ErrorState`로 처리해요. `error.tsx`는 경계 밖에서 난 예기치 못한 렌더 오류의 안전망이고, 다시 시도는 `retry()`예요.
 - `not-found.tsx`는 대시보드로 돌아가는 링크를 줘요.
 
 ## 6. 라우트 폴더
 
 - 라우트 그룹: `(auth)` = `/login` `/signup` (사이드바 없음), `(app)` = 나머지 6개 (`AppShell`).
 - 라우트 폴더에는 `page` `layout` `loading` `error` `not-found`만 둬요. 컴포넌트는 도메인에 둬요.
-- `loading.tsx`는 만들지 않아요 (CSR이라 화면 안 `LoadingState`가 맡아요).
+- `loading.tsx`는 만들지 않아요. 로딩은 섹션별 `AsyncBoundary`가 맡아요 (라우트 전체를 하나로 막지 않아요).
 
 ## 7. 환경변수·빌드
 

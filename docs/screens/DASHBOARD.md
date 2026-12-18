@@ -95,7 +95,7 @@
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 엔드포인트          | `GET /dashboard?date=<오늘>&range=7\|30` 하나로 S1~L2 전부 (`DashboardSchema`)                                                                                                                           |
 | 쿼리 키             | `['dashboard', todayKst, { range }]`. 클라이언트가 `todayKst()`를 `date`로 명시해서 자정 경계에서 키·응답이 어긋나지 않게 해요                                                                           |
-| range 전환          | `range` 상태는 Zustand(UI 상태). 키가 바뀌므로 새로 조회하되 `placeholderData: keepPreviousData`로 이전 값을 유지하고 C1에 `aria-busy` + 투명도 60%                                                      |
+| range 전환          | `range` 상태는 Zustand(UI 상태). 키가 바뀌므로 새로 조회하되 `useDeferredValue`로 이전 값을 유지하고 ([QUERY 2](../conventions/QUERY.md#2-조회)) C1에 `aria-busy` + 투명도 60%                           |
 | staleTime / refetch | `staleTime` 30초, 창 포커스 시 refetch                                                                                                                                                                   |
 | 입력 후 반영        | 다음 mutation 성공 시 `dashboard`가 invalidate돼 새로고침 없이 갱신돼요 ([ARCHITECTURE 5.2](../architecture/ARCHITECTURE.md)): 매출·지출 추가/수정/삭제, 재고 조정·품목 변경, 마감·재오픈, 카테고리 변경 |
 | 파생 값             | 비교 문구, 월 합계 비율, 재고 부족 정렬은 응답에서 렌더 중 계산해요 (`useEffect` 금지)                                                                                                                   |

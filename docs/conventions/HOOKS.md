@@ -11,7 +11,7 @@
 빼지 않아요.
 
 - React 훅을 하나도 안 쓰는 계산 → 훅이 아니라 **순수 함수** (`model/`, `shared/lib`). 이름에 `use`를 붙이지 않아요.
-- `useQuery(xxxQueries.list(date))` 한 줄을 감싸기만 하는 훅 → 컴포넌트에서 `queryOptions`를 바로 써요.
+- `useSuspenseQuery(xxxQueries.list(date))` 한 줄을 감싸기만 하는 훅 → 컴포넌트에서 `queryOptions`를 바로 써요.
 - 한 컴포넌트에서만 쓰는 짧은 `useState` 묶음.
 
 ## 2. 종류와 위치
