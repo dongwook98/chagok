@@ -33,7 +33,7 @@
 | 코드                                                                       | 위치                                       |
 | -------------------------------------------------------------------------- | ------------------------------------------ |
 | `SalesEntry`, `CreateSalesEntrySchema`, `PAYMENT_METHOD_LABELS`            | `packages/contracts/src/sales.contract.ts` |
-| `formatWon`, `parseWon`, `getBusinessDate`, `toCenti`                      | `shared/lib`                               |
+| `formatWon`, `parseWon`, `todayKst`, `toCenti`                             | `shared/lib`                               |
 | `Button`, `Card`, `Amount`, `NumberKeypad`, `BottomSheet`, `AsyncBoundary` | `shared/ui`                                |
 | 차트 래퍼 (Recharts)                                                       | `shared/chart` (별도 세그먼트, lazy)       |
 | fetch 클라이언트, `ApiError`                                               | `shared/api`                               |

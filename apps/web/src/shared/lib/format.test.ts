@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatSignedWon, formatWon } from "./format";
+import { formatManWon, formatSignedWon, formatWon } from "./format";
 
 describe("formatWon", () => {
   it("천 단위로 끊고 '원'을 붙여요", () => {
@@ -18,5 +18,21 @@ describe("formatSignedWon", () => {
     expect(formatSignedWon(52000)).toBe("+52,000원");
     expect(formatSignedWon(-3000)).toBe("-3,000원");
     expect(formatSignedWon(0)).toBe("0원");
+  });
+});
+
+describe("formatManWon", () => {
+  it("1만 이상은 만 단위로 줄여요", () => {
+    expect(formatManWon(482000)).toBe("48만");
+    expect(formatManWon(10000)).toBe("1만");
+    expect(formatManWon(1_250_000)).toBe("125만");
+  });
+  it("1만 미만은 전체 금액이에요", () => {
+    expect(formatManWon(0)).toBe("0원");
+    expect(formatManWon(9999)).toBe("9,999원");
+  });
+  it("반올림해요", () => {
+    expect(formatManWon(484999)).toBe("48만");
+    expect(formatManWon(485000)).toBe("49만");
   });
 });

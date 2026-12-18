@@ -32,3 +32,10 @@ export const HealthSchema = z.object({
   serverTime: z.iso.datetime(),
 });
 export type Health = z.infer<typeof HealthSchema>;
+
+/** 개발용 목업 시나리오 (`POST /__mock/scenario`). default = 30일치 카페, empty = 새 매장, error = 모든 API가 INTERNAL */
+export const MOCK_SCENARIOS = ["default", "empty", "error"] as const;
+export const MockScenarioSchema = z.enum(MOCK_SCENARIOS);
+export type MockScenario = z.infer<typeof MockScenarioSchema>;
+export const MockScenarioInputSchema = z.object({ scenario: MockScenarioSchema });
+export type MockScenarioInput = z.infer<typeof MockScenarioInputSchema>;

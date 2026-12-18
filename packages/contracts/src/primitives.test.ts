@@ -15,3 +15,16 @@ describe("primitives", () => {
     expect(PaymentMethodSchema.safeParse("bitcoin").success).toBe(false);
   });
 });
+
+describe("IsoDate 달력 검증", () => {
+  it("존재하지 않는 날짜를 거절해요", () => {
+    expect(IsoDateSchema.safeParse("2026-02-31").success).toBe(false);
+    expect(IsoDateSchema.safeParse("2026-13-01").success).toBe(false);
+    expect(IsoDateSchema.safeParse("2026-00-10").success).toBe(false);
+  });
+
+  it("윤년 2월 29일만 통과시켜요", () => {
+    expect(IsoDateSchema.safeParse("2028-02-29").success).toBe(true);
+    expect(IsoDateSchema.safeParse("2026-02-29").success).toBe(false);
+  });
+});

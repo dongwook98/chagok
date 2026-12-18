@@ -33,18 +33,18 @@
 - **원인** 5.108의 기본 `retry`는 브라우저에서 3, `staleTime`은 0, `gcTime`은 5분이에요 (`retryer.js`, `removable.js`로 확인). mutation의 기본은 재시도 없음이에요.
 - **규칙** 기본값은 `shared/api`의 `makeQueryClient` **한 곳**(브라우저는 `app/providers.tsx`가 `getQueryClient()`로, 서버는 `getServerQueryClient()`로 사용)에서 정하고, 리소스별 예외만 `queryOptions`에 이유와 함께 적어요 (첫 화면을 구현할 때 같이 만들어요).
 
-| 항목                                                     | 값                                                                            | 이유                                                                                  |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `retry`                                                  | `(count, err) => !(err instanceof ApiError && err.status < 500) && count < 2` | 4xx는 다시 해도 같아요. 네트워크·5xx만 2번                                            |
-| `staleTime` (기본)                                       | `30_000`                                                                      | 서버에서 hydrate한 데이터를 바로 다시 받지 않아요                                     |
-| mutation `retry`                                         | `0`                                                                           | 매출·지출 POST를 자동 재시도하면 **중복 저장**돼요                                    |
-| `['dashboard', date, …]`                                 | `staleTime: 0`, `refetchOnWindowFocus: true`                                  | 탭에 돌아오면 최신 숫자를 봐야 해요                                                   |
-| 목록 (`sales` `expenses` `inventory-items` `activities`) | `staleTime: 30_000`                                                           | 화면 전환마다 재요청하지 않되, 입력 후엔 invalidate가 갱신                            |
-| `['closings', date]`                                     | `staleTime: 0`                                                                | 다른 탭에서 마감했을 수 있어요 ([DOMAIN 5](DOMAIN.md#5-마감한-날은-두-겹으로-막아요)) |
-| `['expense-categories']`, `['store']`                    | `staleTime: 300_000`                                                          | 설정에서만 바뀌고, 바꾸면 invalidate해요                                              |
+| 항목                                                     | 값                                                                            | 이유                                                                                                                                  |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `retry`                                                  | `(count, err) => !(err instanceof ApiError && err.status < 500) && count < 2` | 4xx는 다시 해도 같아요. 네트워크·5xx만 2번                                                                                            |
+| `staleTime` (기본)                                       | `30_000`                                                                      | 서버에서 hydrate한 데이터를 바로 다시 받지 않아요                                                                                     |
+| mutation `retry`                                         | `0`                                                                           | 매출·지출 POST를 자동 재시도하면 **중복 저장**돼요                                                                                    |
+| `['dashboard', date, …]`                                 | `staleTime: 30_000`, `refetchOnWindowFocus: true`                             | 입력·마감 mutation이 invalidate하고, 탭에 돌아오면 30초가 지났을 때 최신으로 받아요 ([DASHBOARD 3](../screens/DASHBOARD.md#3-데이터)) |
+| 목록 (`sales` `expenses` `inventory-items` `activities`) | `staleTime: 30_000`                                                           | 화면 전환마다 재요청하지 않되, 입력 후엔 invalidate가 갱신                                                                            |
+| `['closings', date]`                                     | `staleTime: 0`                                                                | 다른 탭에서 마감했을 수 있어요 ([DOMAIN 5](DOMAIN.md#5-마감한-날은-두-겹으로-막아요))                                                 |
+| `['expense-categories']`, `['store']`                    | `staleTime: 300_000`                                                          | 설정에서만 바뀌고, 바꾸면 invalidate해요                                                                                              |
 
 - invalidate는 `xxxKeys.all` prefix 단위로 해요. 어떤 mutation이 무엇을 비우는지는 [ARCHITECTURE 5.2](../architecture/ARCHITECTURE.md#52-mutation--무효화)가 기준이에요.
-- **`staleTime`이 0이면 hydrate한 데이터를 클라이언트가 마운트 직후 다시 받아요.** 서버 prefetch를 쓰니 기본 `staleTime`은 0보다 커야 해요 (위 30초). `staleTime: 0`인 쿼리(`dashboard`, `closings`)는 hydrate 직후 한 번 더 요청하는 걸 감수해요.
+- **`staleTime`이 0이면 hydrate한 데이터를 클라이언트가 마운트 직후 다시 받아요.** 서버 prefetch를 쓰니 기본 `staleTime`은 0보다 커야 해요 (위 30초). `staleTime: 0`인 쿼리(`closings`)는 hydrate 직후 한 번 더 요청하는 걸 감수해요.
 - 낙관적 업데이트는 써도 돼요 (정책은 [QUERY](QUERY.md)의 "낙관적 업데이트"). 단 서버가 계산하는 집계(대시보드 합계, 월 누적, 마감 `cashExpected`·차액)는 낙관적으로 바꾸지 않고 invalidate해요.
 
 ## 5. Next 16은 알던 것과 달라요
