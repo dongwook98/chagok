@@ -36,6 +36,8 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
     "eslint-plugin-simple-import-sort": "^14.0.0",
+    "eslint-import-resolver-typescript": "^4.4.6",
+    "eslint-plugin-boundaries": "^7.4.5",
     "jsdom": "^26.1.0",
     "msw": "^2.15.0",
     "postcss": "^8.5.35",

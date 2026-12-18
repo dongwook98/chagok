@@ -36,7 +36,7 @@
 - **차트**: shadcn chart (Recharts)
 - **Zustand**: UI 상태만 (입력 시트 열림, 사이드바 접힘, 날짜 필터). 서버 데이터는 TanStack Query
 - **아이콘**: Lucide (선 아이콘만. 3D 이모지·일러스트 사용 안 함)
-- 하네스는 `bootstrap-service` 스킬 기준 (AGENTS.md, `verify` 스크립트, 레이어 import 규칙, 수직 슬라이스)
+- 하네스는 `bootstrap-service` 스킬 기준 (AGENTS.md, `verify` 스크립트, 도메인 import 규칙, 수직 슬라이스)
 
 ## 브랜드
 
@@ -86,7 +86,7 @@
 
 ## 진행 순서
 
-1. 하네스 세팅 (모노레포, AGENTS.md, verify, eslint 레이어 규칙, exec-plan)
+1. 하네스 세팅 (모노레포, AGENTS.md, verify, eslint import 규칙, exec-plan)
 2. 브랜드 아이덴티티 (심볼 확정, 워드마크, 조합, 앱 아이콘, 파비콘, 라이트·다크 버전)
 3. 디자인 시스템 문서 + 토큰(Tailwind 테마)
 4. 대시보드 → 매출/지출 입력 → 나머지 화면 순 수직 슬라이스

@@ -32,7 +32,7 @@ flowchart LR
 
 ```
 chagok/
-├─ apps/web          Next.js(App Router) + TS + Tailwind, FSD
+├─ apps/web          Next.js(App Router) + TS + Tailwind, 도메인 폴더
 ├─ apps/api          NestJS + Prisma (M2, 지금은 건드리지 않음)
 ├─ packages/contracts  공유 Zod 스키마·타입 (@chagok/contracts, 소스 직접 import)
 └─ docs/             design · product · architecture · api · exec-plans
@@ -48,103 +48,101 @@ flowchart TD
 - web과 api는 서로 import하지 않아요. 계약은 contracts로만 공유해요.
 - Zod 스키마는 `packages/contracts`에만 둬요.
 
-## 3. web 구조 (FSD)
+## 3. web 구조 (도메인 폴더)
 
-### 3.1 레이어 규칙 (ESLint가 강제)
+```
+apps/web/src/
+  app/       라우트만 (얇게). providers.tsx · layout · globals.css도 여기
+  domains/   도메인별 폴더 (아래 3.2). 필요한 도메인만 만들어요
+  shared/    ui · lib · api · config · mocks (도메인 지식 없음)
+```
 
-| 레이어     | import 가능                         |
-| ---------- | ----------------------------------- |
-| `app`      | widgets, features, entities, shared |
-| `widgets`  | features, entities, shared          |
-| `features` | entities, shared                    |
-| `entities` | shared                              |
-| `shared`   | 없음 (외부 라이브러리만)            |
+### 3.1 import 규칙 (ESLint가 강제)
 
-- 다른 슬라이스는 `index.ts`(공개 API)로만 가져와요. 같은 슬라이스 안은 상대 경로.
-- `app/`은 라우트만 두고 얇게 유지해요. 경로 별칭 `@/*` → `apps/web/src/*`.
-- 같은 레이어의 다른 슬라이스끼리는 import하지 않아요. 조합이 필요하면 위 레이어(widgets/app)에서 해요.
+`apps/web/eslint.config.mjs`가 eslint-plugin-boundaries로 import 경로를 실제 파일로 해석해 판정해요. `@/…`·`./…`·`../…`·`./../..` 같은 표기 차이로 우회할 수 없어요.
 
-### 3.2 슬라이스 맵
+1. 방향은 `app` → `domains` → `shared`. `shared`는 `domains`·`app`을, `domains`는 `app`을 import하지 않아요.
+2. 다른 도메인(`@/domains/<x>`)과 shared 세그먼트(`@/shared/ui` 등)는 `index.ts`(공개 API)로만 가져와요. 같은 도메인·같은 세그먼트 안에서는 어느 파일이든 가능해요.
+3. 도메인끼리는 아래 3.3 그래프의 방향만 허용해요. 그래프에 없는 도메인 간 import는 에러예요. `import/no-cycle`은 순환을 막는 보조 안전망이에요.
+4. `app/` 라우트는 `@/domains/<x>`와 `@/shared/<세그먼트>`만 가져와요(도메인 내부로 가는 상대 경로도 금지). 예외: `app/<라우트>/_components`(Next 비공개 폴더)는 그 라우트의 파일에서만 상대 경로로 가져와요. 개발 전용 `/design`이 `app/design/_components`를 쓰는 경우예요.
 
-**entities** (데이터 모델 + 조회 훅 + 표시용 UI)
+- 도메인 안 세그먼트는 필요할 때만 만들어요: `components/` `hooks/` `api/`(queryOptions·키 팩토리·mutation 훅) `model/`(zustand 스토어·순수 함수) + `index.ts`. 빈 폴더는 만들지 않아요.
+- 경로 별칭 `@/*` → `apps/web/src/*`.
+- 여러 도메인을 묶는 화면(`dashboard`, `app-shell`)만 다른 도메인을 import해요. 일반 도메인끼리는 꼭 필요한 경우(아래 의존 그래프)만 가져와요.
+- 개발 전용 `/design` 화면은 도메인이 아니라 `app/design/_components`에 둬요.
 
-| 슬라이스           | 책임                              |
-| ------------------ | --------------------------------- |
-| `store`            | 매장 조회, 업종 라벨              |
-| `sale`             | 매출 조회 훅, 합계·결제수단 표시  |
-| `expense`          | 지출 조회 훅, 행 UI               |
-| `expense-category` | 카테고리 조회 훅, 선택 UI         |
-| `inventory-item`   | 품목 조회 훅, 재고 부족 판정·배지 |
-| `closing`          | 마감 상태·미리보기 조회 훅        |
-| `activity`         | 운영 기록 조회 훅, 문구 포맷      |
+### 3.2 도메인 맵
 
-**features** (사용자 행동 = mutation + 폼)
+현재 코드가 있는 도메인은 `app`, `shared`뿐이고, 아래 도메인은 해당 수직 슬라이스를 구현할 때 만들어요.
 
-| 슬라이스                    | 행동                         | 폼/훅                        |
-| --------------------------- | ---------------------------- | ---------------------------- |
-| `auth-login`                | 로그인                       | RHF + `LoginInput`           |
-| `auth-signup`               | 가입                         | RHF + `SignupInput`          |
-| `add-sale`                  | 매출 추가                    | `CreateSalesEntryInput`      |
-| `edit-sale`                 | 매출 수정·삭제               | `UpdateSalesEntryInput`      |
-| `add-expense`               | 지출 추가                    | `CreateExpenseInput`         |
-| `edit-expense`              | 지출 수정·삭제               | `UpdateExpenseInput`         |
-| `adjust-stock`              | 재고 +/- 조정                | `CreateStockAdjustmentInput` |
-| `manage-inventory-item`     | 품목 추가·수정·보관          | `InventoryItemInput`         |
-| `close-day`                 | 마감                         | `CloseDayInput`              |
-| `reopen-day`                | 재오픈                       | -                            |
-| `manage-expense-categories` | 카테고리 추가·이름 변경·보관 | `ExpenseCategoryInput`       |
-| `update-store`              | 매장 정보 수정               | `UpdateStoreInput`           |
+| 도메인      | 책임                                        | 주요 컴포넌트 / 훅 / 쿼리                                                                                                                           | 사용하는 다른 도메인                          |
+| ----------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `auth`      | 로그인·가입 (M1 mock)                       | `LoginScreen` `SignupScreen` `LoginForm` `SignupForm`, `useLogin` `useSignup`, `['auth','me']`                                                      | -                                             |
+| `store`     | 매장 정보·설정 (`defaultStartingCash` 포함) | `SettingsScreen` `StoreForm`, `useStore` `useUpdateStore`, `['store']`                                                                              | expenses (카테고리 관리 UI)                   |
+| `sales`     | 매출 조회·입력·수정·삭제                    | `SalesScreen` `SalesList` `AddSaleForm` `EditSaleForm`, `useSales` `useAddSale`, `['sales', …]`                                                     | closing (마감 여부 확인)                      |
+| `expenses`  | 지출·지출 카테고리                          | `ExpensesScreen` `ExpenseList` `AddExpenseForm` `ExpenseCategoryManager`, `useExpenses` `useAddExpense`, `['expenses', …]` `['expense-categories']` | closing (마감 여부 확인)                      |
+| `inventory` | 품목·재고 조정·재고 부족 판정               | `InventoryScreen` `InventoryList` `LowStockList` `AdjustStockForm`, `useInventoryItems` `useAdjustStock`, `['inventory-items', …]`                  | -                                             |
+| `closing`   | 일일 마감·재오픈, 마감 상태                 | `ClosingScreen` `ClosingPanel`, `useClosing` `useCloseDay` `useReopenDay`, `['closings', date]`                                                     | -                                             |
+| `activity`  | 최근 운영 기록                              | `RecentActivity`, `useActivities`, `['activities', …]`                                                                                              | -                                             |
+| `dashboard` | 대시보드 조합 화면                          | `DashboardScreen` `DashboardSummary` `SalesTrendChart` `ExpenseCategoryChart`, `useDashboard`, `['dashboard', …]`                                   | sales, expenses, inventory, closing, activity |
+| `app-shell` | 사이드바·하단 탭·헤더, ＋입력 바텀시트      | `AppShell` `QuickEntrySheet`, `useQuickEntryStore` (zustand)                                                                                        | sales, expenses, inventory, store             |
 
-**widgets** (화면 덩어리, features·entities 조합)
+### 3.3 도메인 의존 그래프
 
-| 슬라이스                 | 내용                                               |
-| ------------------------ | -------------------------------------------------- |
-| `app-shell`              | 사이드바 / 하단 탭 / 헤더                          |
-| `dashboard-summary`      | 오늘 매출·지출·월 누적·마감 상태                   |
-| `sales-trend-chart`      | 7일/30일 매출 추이 (Recharts)                      |
-| `expense-category-chart` | 카테고리별 가로 막대                               |
-| `low-stock-list`         | 재고 부족 목록                                     |
-| `recent-activity`        | 최근 운영 기록                                     |
-| `quick-entry-sheet`      | ＋입력 바텀시트 (매출·지출·재고 선택, 숫자 키패드) |
-| `sales-list`             | 매출 내역 + 필터                                   |
-| `expense-list`           | 지출 내역 + 필터                                   |
-| `inventory-list`         | 재고 목록 + 빠른 조정                              |
-| `closing-panel`          | 합계 → 시작 시재 → 실제 현금·차액 → 메모 → 마감    |
+```mermaid
+flowchart TD
+  dashboard --> sales
+  dashboard --> expenses
+  dashboard --> inventory
+  dashboard --> closing
+  dashboard --> activity
+  app-shell --> sales
+  app-shell --> expenses
+  app-shell --> inventory
+  app-shell --> store
+  store --> expenses
+  sales --> closing
+  expenses --> closing
+```
 
-**app 라우트 → 위젯**
+화살표 방향으로만 import하고 순환은 없어요. 이 그래프가 ESLint 허용 목록이에요(`apps/web/eslint.config.mjs`의 `DOMAIN_EDGES`). 새 의존이 필요하면 그래프·도메인 맵·`DOMAIN_EDGES`·AGENTS.md 표를 같이 고쳐요.
 
-| 라우트       | 그룹     | 구성                                                                                                                        |
-| ------------ | -------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `/login`     | `(auth)` | features/auth-login                                                                                                         |
-| `/signup`    | `(auth)` | features/auth-signup                                                                                                        |
-| `/dashboard` | `(app)`  | app-shell, dashboard-summary, sales-trend-chart, expense-category-chart, low-stock-list, recent-activity, quick-entry-sheet |
-| `/sales`     | `(app)`  | app-shell, sales-list, quick-entry-sheet                                                                                    |
-| `/expenses`  | `(app)`  | app-shell, expense-list, quick-entry-sheet                                                                                  |
-| `/inventory` | `(app)`  | app-shell, inventory-list                                                                                                   |
-| `/closing`   | `(app)`  | app-shell, closing-panel                                                                                                    |
-| `/settings`  | `(app)`  | app-shell, features/update-store, features/manage-expense-categories                                                        |
+### 3.4 app 라우트 → 도메인 화면
 
-> 현재 `apps/web/src/app`에는 라우트 폴더가 그룹 없이 평평하게 있어요. 라우트 그룹 `(auth)`/`(app)`은 URL에 영향이 없으므로 4단계에서 폴더만 옮겨요.
+| 라우트                | 그룹     | 화면 컴포넌트                                |
+| --------------------- | -------- | -------------------------------------------- |
+| `/login`              | `(auth)` | `LoginScreen` from `@/domains/auth`          |
+| `/signup`             | `(auth)` | `SignupScreen` from `@/domains/auth`         |
+| `/dashboard`          | `(app)`  | `DashboardScreen` from `@/domains/dashboard` |
+| `/sales`              | `(app)`  | `SalesScreen` from `@/domains/sales`         |
+| `/expenses`           | `(app)`  | `ExpensesScreen` from `@/domains/expenses`   |
+| `/inventory`          | `(app)`  | `InventoryScreen` from `@/domains/inventory` |
+| `/closing`            | `(app)`  | `ClosingScreen` from `@/domains/closing`     |
+| `/settings`           | `(app)`  | `SettingsScreen` from `@/domains/store`      |
+| `/design` (개발 전용) | -        | `app/design/_components/DesignShowcase`      |
 
-### 3.3 shared
+- `(app)` 그룹의 `layout.tsx`가 `@/domains/app-shell`의 `AppShell`로 사이드바·하단 탭·헤더·＋입력 시트를 감싸요.
+- 현재 `apps/web/src/app`에는 라우트 폴더가 그룹 없이 평평하게 있어요. 라우트 그룹 `(auth)`/`(app)`은 URL에 영향이 없으므로 4단계에서 폴더만 옮겨요.
 
-| 세그먼트        | 내용                                         |
-| --------------- | -------------------------------------------- |
-| `shared/api`    | fetch 클라이언트, `ApiError`, 쿼리 키 팩토리 |
-| `shared/mocks`  | MSW 핸들러, 메모리 DB, 시드                  |
-| `shared/ui`     | 차곡 토큰으로 재정의한 shadcn 기반 컴포넌트  |
-| `shared/lib`    | 금액·날짜 포맷, 유틸                         |
-| `shared/config` | 환경 변수, 상수                              |
+### 3.5 shared
+
+| 세그먼트        | 내용                                        |
+| --------------- | ------------------------------------------- |
+| `shared/api`    | fetch 클라이언트, `ApiError`                |
+| `shared/mocks`  | MSW 핸들러, 메모리 DB, 시드                 |
+| `shared/ui`     | 차곡 토큰으로 재정의한 shadcn 기반 컴포넌트 |
+| `shared/lib`    | 금액·날짜 포맷, 유틸                        |
+| `shared/config` | 환경 변수, 상수, 디자인 토큰                |
 
 ## 4. 데이터 흐름
 
 ```mermaid
 flowchart LR
   S["contracts<br/>Zod 스키마"] --> F["shared/api<br/>fetch 클라이언트"]
-  F --> Q["entities/*/api<br/>useQuery 훅"]
-  F --> M["features/*/api<br/>useMutation 훅"]
+  F --> Q["domains/*/api<br/>queryOptions · useQuery 훅"]
+  F --> M["domains/*/api<br/>useMutation 훅"]
   M -- "성공 시 invalidate" --> Q
-  Q --> W["widgets / app"]
+  Q --> W["domains/*/components"]
   M --> W
 ```
 
@@ -152,7 +150,7 @@ flowchart LR
   - base URL: `NEXT_PUBLIC_API_BASE_URL`, 기본값 `/api/v1`
   - 응답을 contracts의 Zod 스키마로 `parse`해서 타입 안전하게 반환
   - 오류 응답(`{ error: { code, message, details? } }`)은 `ApiError`로 변환
-- entities는 조회 훅, features는 mutation 훅을 가져요. mutation 성공 시 관련 쿼리를 invalidate해요.
+- 각 도메인의 `api/`가 조회 훅(queryOptions·키 팩토리)과 mutation 훅을 가져요. mutation 성공 시 관련 쿼리를 invalidate해요. 다른 도메인의 쿼리를 무효화해야 하면 그 도메인의 공개 API(키 팩토리)를 써요.
 - 폼은 React Hook Form + `zodResolver`에 contracts 스키마를 그대로 써요. 서버와 같은 규칙으로 검증해요.
 
 ## 5. 상태 관리
@@ -242,13 +240,13 @@ flowchart LR
 
 ## 10. 테스트 전략
 
-| 종류     | 도구          | 대상                                    |
-| -------- | ------------- | --------------------------------------- |
-| 단위     | vitest        | contracts 스키마, `shared/lib`          |
-| 컴포넌트 | RTL           | features 폼, widgets 상태(로딩·빈·에러) |
-| 훅       | MSW 기반      | entities/features 훅 + 무효화           |
-| e2e (M2) | api e2e       | 엔드포인트별 정상·오류                  |
-| 게이트   | `pnpm verify` | typecheck + lint + test                 |
+| 종류     | 도구          | 대상                              |
+| -------- | ------------- | --------------------------------- |
+| 단위     | vitest        | contracts 스키마, `shared/lib`    |
+| 컴포넌트 | RTL           | 도메인 폼·화면 상태(로딩·빈·에러) |
+| 훅       | MSW 기반      | 도메인 `api/` 훅 + 무효화         |
+| e2e (M2) | api e2e       | 엔드포인트별 정상·오류            |
+| 게이트   | `pnpm verify` | typecheck + lint + test           |
 
 ## 11. 배포 후보 (결정은 배포 단계)
 
@@ -263,16 +261,17 @@ flowchart LR
 
 ## 12. 결정 요약 (ADR)
 
-| 결정                                       | 이유                                   | 대안                |
-| ------------------------------------------ | -------------------------------------- | ------------------- |
-| contracts를 먼저 정의하고 web을 MSW로 완성 | UI와 API를 병렬로 검증, 교체 비용 최소 | 백엔드 먼저         |
-| Zod 스키마를 contracts에만                 | web·api 단일 진실 공급원               | 각자 스키마         |
-| FSD + ESLint 강제                          | 의존 방향 고정, 슬라이스별 완결        | 기능별 폴더         |
-| TanStack Query + Zustand 분리              | 서버/UI 상태 책임 분리                 | Redux 단일 스토어   |
-| 영업일 = KST 날짜 문자열                   | 시간대 혼선 제거, 집계 단순            | UTC 타임스탬프 집계 |
-| 금액은 정수 원                             | 부동소수 오차 없음                     | decimal             |
-| 사용자 1명 = 매장 1개, URL에 storeId 없음  | 단순, 권한 오류 여지 감소              | 다매장 구조         |
-| 지출 카테고리 삭제 = 보관                  | 과거 지출 참조 유지                    | 하드 삭제           |
-| 마감 시 스냅샷 저장                        | 재오픈 전까지 값 고정                  | 매번 계산           |
-| 세션 쿠키 인증                             | 단순, XSS에서 토큰 노출 없음           | JWT                 |
-| `/api/v1` 동일 origin                      | CORS 불필요, MSW 교체 용이             | 별도 도메인         |
+| 결정                                       | 이유                                                                      | 대안                |
+| ------------------------------------------ | ------------------------------------------------------------------------- | ------------------- |
+| contracts를 먼저 정의하고 web을 MSW로 완성 | UI와 API를 병렬로 검증, 교체 비용 최소                                    | 백엔드 먼저         |
+| Zod 스키마를 contracts에만                 | web·api 단일 진실 공급원                                                  | 각자 스키마         |
+| 도메인 폴더 + ESLint 강제                  | 의존 방향·공개 API·순환 금지를 규칙으로 고정, 규모에 맞는 단순함          | 기능별 폴더         |
+| FSD → 도메인 폴더 (2026-12-18)             | 규모 대비 형식 과다, features/widgets 경계 모호, FSD 공식 v2.1과도 불일치 | FSD v2.1 공식 구조  |
+| TanStack Query + Zustand 분리              | 서버/UI 상태 책임 분리                                                    | Redux 단일 스토어   |
+| 영업일 = KST 날짜 문자열                   | 시간대 혼선 제거, 집계 단순                                               | UTC 타임스탬프 집계 |
+| 금액은 정수 원                             | 부동소수 오차 없음                                                        | decimal             |
+| 사용자 1명 = 매장 1개, URL에 storeId 없음  | 단순, 권한 오류 여지 감소                                                 | 다매장 구조         |
+| 지출 카테고리 삭제 = 보관                  | 과거 지출 참조 유지                                                       | 하드 삭제           |
+| 마감 시 스냅샷 저장                        | 재오픈 전까지 값 고정                                                     | 매번 계산           |
+| 세션 쿠키 인증                             | 단순, XSS에서 토큰 노출 없음                                              | JWT                 |
+| `/api/v1` 동일 origin                      | CORS 불필요, MSW 교체 용이                                                | 별도 도메인         |
