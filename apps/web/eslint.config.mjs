@@ -1,74 +1,90 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import js from "@eslint/js";
+import boundaries from "eslint-plugin-boundaries";
 import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
 import tseslint from "typescript-eslint";
 
 /**
- * 도메인 폴더 규칙
- * 1) 방향: app → domains → shared (아래로만 import)
- * 2) 다른 도메인은 공개 API(`@/domains/<x>`)로만. 도메인 안에서는 상대 경로, 도메인 밖으로 나가는 상대 경로는 금지
- * 3) 도메인끼리 순환 import 금지 (import/no-cycle, eslint-config-next가 plugin을 등록해 둬요)
- *    - 순환이 생기면 한쪽을 조합 도메인(dashboard·app-shell)으로 올리거나 공통 코드를 shared로 내려요
+ * 도메인 폴더 import 규칙 (eslint-plugin-boundaries)
+ *
+ * import 경로를 실제 파일로 해석해서 판정하므로 `@/…`·`./…`·`../…`·`./../..` 같은 표기 차이와 상관없이 같게 적용돼요.
+ * - app → domains, shared / domains → shared / shared → shared
+ * - 다른 도메인은 허용 목록(DOMAIN_EDGES)에 있는 방향으로만, 그것도 `index.ts`(공개 API)로만
+ * - shared 세그먼트(ui·lib·…)도 `index.ts`로만. 같은 도메인·세그먼트 안에서는 어느 파일이든 가능
+ * - app 라우트의 `_components`는 같은 라우트에서만 (개발 전용 /design)
+ * - 도메인끼리 순환 import 금지 (import/no-cycle) — 허용 목록 검사의 보조 안전망이에요
+ * 의존 목록을 바꾸면 docs/architecture/ARCHITECTURE.md 3.3과 AGENTS.md도 같이 고쳐요.
  */
-const DEEP_IMPORT = {
-  group: ["@/domains/*/**"],
-  message:
-    "다른 도메인 내부를 직접 import하지 마세요. 공개 API인 index.ts를 통해서만 가져와요. 예) '@/domains/sales/components/AddSaleForm' 대신 '@/domains/sales'. 같은 도메인 안에서는 상대 경로를 써요.",
+const DOMAIN_EDGES = {
+  dashboard: ["sales", "expenses", "inventory", "closing", "activity"],
+  "app-shell": ["sales", "expenses", "inventory", "store"],
+  sales: ["closing"],
+  expenses: ["closing"],
+  store: ["expenses"],
 };
 
-const SHARED_PATTERNS = [
-  DEEP_IMPORT,
+const here = path.dirname(fileURLToPath(import.meta.url));
+
+const ENTRY_MESSAGE =
+  "다른 도메인·shared는 공개 API(index.ts)로만 가져와요. 예) '@/domains/sales/components/X' 대신 '@/domains/sales', '@/shared/ui/Button' 대신 '@/shared/ui'. 같은 도메인 안에서는 상대 경로로 어느 파일이든 가져올 수 있어요.";
+
+// 뒤에 오는 정책이 앞의 정책을 덮어써요 (마지막으로 맞는 정책이 결정)
+const boundariesPolicies = [
+  { from: { element: { types: ["app", "app-route", "app-private"] } }, allow: { to: { element: { types: ["domain", "shared"] } } } },
+  { from: { element: { type: "domain" } }, allow: { to: { element: { type: "shared" } } } },
+  { from: { element: { type: "shared" } }, allow: { to: { element: { type: "shared" } } } },
+  ...Object.entries(DOMAIN_EDGES).map(([from, tos]) => ({
+    from: { element: { type: "domain", captured: { name: from } } },
+    allow: { to: { element: { type: "domain", captured: { name: tos } } } },
+  })),
   {
-    group: ["@/domains", "@/domains/**", "@/app", "@/app/**", "**/domains/**", "**/app/**"],
-    message:
-      "shared는 도메인이나 app을 import할 수 없어요. 도메인 지식이 필요하면 값을 props/콜백으로 받거나, 그 코드를 해당 도메인으로 옮겨요.",
-  },
-];
-
-const DOMAIN_PATTERNS = [
-  DEEP_IMPORT,
-  {
-    group: ["@/app", "@/app/**"],
-    message:
-      "도메인은 app을 import할 수 없어요. 라우트에서 필요한 값은 props로 내려주고, 공통 로직이면 shared로 옮겨요.",
-  },
-];
-
-const MAX_DOMAIN_DEPTH = 6;
-
-/** 도메인 폴더 안 `depth`단계 깊이의 파일이 도메인 밖으로 나가는 상대 경로를 막아요. */
-function domainDepthRule(depth) {
-  const dirs = "*/".repeat(depth - 1);
-  return {
-    files: [`src/domains/*/${dirs}*.{ts,tsx}`],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            ...DOMAIN_PATTERNS,
-            {
-              regex: `^(\\.\\./){${depth}}`,
-              message:
-                "상대 경로로 도메인 밖으로 나가지 마세요. 다른 도메인은 공개 API('@/domains/<이름>'), 공통 코드는 '@/shared/...'로 가져와요.",
-            },
-          ],
-        },
-      ],
+    from: { element: { type: "app-route" } },
+    allow: {
+      to: { element: { type: "app-private", captured: { route: "{{ from.element.captured.route }}" } } },
     },
-  };
-}
+  },
+  {
+    disallow: {
+      to: {
+        element: { types: ["domain", "shared"], fileInternalPath: ["!(index).{ts,tsx}", "*/**"] },
+      },
+    },
+    message: ENTRY_MESSAGE,
+  },
+];
 
 const domainRules = [
   {
-    files: ["src/shared/**/*.{ts,tsx}"],
-    rules: { "no-restricted-imports": ["error", { patterns: SHARED_PATTERNS }] },
+    files: ["src/**/*.{ts,tsx}"],
+    plugins: { boundaries },
+    settings: {
+      "import/resolver": {
+        typescript: { project: path.join(here, "tsconfig.json") },
+        node: true,
+      },
+      "boundaries/root-path": here,
+      "boundaries/elements": [
+        { type: "app-private", pattern: "src/app/*/_components", capture: ["route"] },
+        { type: "app-route", pattern: "src/app/*", capture: ["route"] },
+        { type: "app", pattern: "src/app" },
+        { type: "domain", pattern: "src/domains/*", capture: ["name"] },
+        { type: "shared", pattern: "src/shared/*", capture: ["segment"] },
+      ],
+    },
+    rules: {
+      "boundaries/dependencies": [
+        "error",
+        {
+          default: "disallow",
+          message:
+            "이 방향의 import는 허용되지 않아요. app → domains → shared 순서로만 가져오고, 도메인끼리는 docs/architecture/ARCHITECTURE.md 3.3의 의존 그래프에 있는 방향만 가능해요. 공통 로직은 shared로, 여러 도메인을 묶는 화면은 dashboard·app-shell로 옮겨요.",
+          policies: boundariesPolicies,
+        },
+      ],
+    },
   },
-  {
-    files: ["src/app/**/*.{ts,tsx}"],
-    rules: { "no-restricted-imports": ["error", { patterns: [DEEP_IMPORT] }] },
-  },
-  ...Array.from({ length: MAX_DOMAIN_DEPTH }, (_, i) => domainDepthRule(i + 1)),
   {
     files: ["src/domains/**/*.{ts,tsx}"],
     rules: { "import/no-cycle": ["error", { ignoreExternal: true }] },

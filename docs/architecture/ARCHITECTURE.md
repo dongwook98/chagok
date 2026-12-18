@@ -59,10 +59,12 @@ apps/web/src/
 
 ### 3.1 import 규칙 (ESLint가 강제)
 
+`apps/web/eslint.config.mjs`가 eslint-plugin-boundaries로 import 경로를 실제 파일로 해석해 판정해요. `@/…`·`./…`·`../…`·`./../..` 같은 표기 차이로 우회할 수 없어요.
+
 1. 방향은 `app` → `domains` → `shared`. `shared`는 `domains`·`app`을, `domains`는 `app`을 import하지 않아요.
-2. 다른 도메인은 공개 API(`@/domains/<x>`)로만 가져와요. 도메인 안에서는 상대 경로를 쓰고, 도메인 밖으로 나가는 상대 경로는 금지예요.
-3. 도메인끼리 순환 import 금지 (`import/no-cycle`).
-4. `app/` 라우트는 `@/domains/<x>`와 `@/shared/**`만 가져와요.
+2. 다른 도메인(`@/domains/<x>`)과 shared 세그먼트(`@/shared/ui` 등)는 `index.ts`(공개 API)로만 가져와요. 같은 도메인·같은 세그먼트 안에서는 어느 파일이든 가능해요.
+3. 도메인끼리는 아래 3.3 그래프의 방향만 허용해요. 그래프에 없는 도메인 간 import는 에러예요. `import/no-cycle`은 순환을 막는 보조 안전망이에요.
+4. `app/` 라우트는 `@/domains/<x>`와 `@/shared/<세그먼트>`만 가져와요(도메인 내부로 가는 상대 경로도 금지). 예외: `app/<라우트>/_components`(Next 비공개 폴더)는 그 라우트의 파일에서만 상대 경로로 가져와요. 개발 전용 `/design`이 `app/design/_components`를 쓰는 경우예요.
 
 - 도메인 안 세그먼트는 필요할 때만 만들어요: `components/` `hooks/` `api/`(queryOptions·키 팩토리·mutation 훅) `model/`(zustand 스토어·순수 함수) + `index.ts`. 빈 폴더는 만들지 않아요.
 - 경로 별칭 `@/*` → `apps/web/src/*`.
@@ -103,7 +105,7 @@ flowchart TD
   expenses --> closing
 ```
 
-화살표 방향으로만 import하고 순환은 없어요. 새 의존이 필요하면 이 그래프와 도메인 맵을 먼저 고쳐요.
+화살표 방향으로만 import하고 순환은 없어요. 이 그래프가 ESLint 허용 목록이에요(`apps/web/eslint.config.mjs`의 `DOMAIN_EDGES`). 새 의존이 필요하면 그래프·도메인 맵·`DOMAIN_EDGES`·AGENTS.md 표를 같이 고쳐요.
 
 ### 3.4 app 라우트 → 도메인 화면
 
