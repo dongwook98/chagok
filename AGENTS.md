@@ -4,7 +4,7 @@
 
 ## 명령어
 
-- 검증: `pnpm verify` (typecheck + lint + test, 전체 워크스페이스)
+- 검증: `pnpm verify` (typecheck + lint + test, 전체 워크스페이스), 빌드까지 `pnpm verify:full`, 커밋 전 빠른 검사 `pnpm check`
 - 개발 서버: `pnpm dev` (http://localhost:3000)
 - 빌드: `pnpm --filter @chagok/web build`
 
@@ -44,9 +44,26 @@
 - 모바일 우선, 키보드 조작, `focus-visible`, WCAG AA 대비
 - 색·간격·radius는 토큰만 사용 (임의 hex 금지)
 
-## 작업을 끝내기 전에
+## 검증 단계
 
-반드시 `pnpm verify`를 실행해서 통과시켜요.
+| 단계 | 언제 | 명령 | 내용 |
+|---|---|---|---|
+| 빠른 검사 | 커밋할 때 자동 (pre-commit hook) | `pnpm check` | 스테이징된 파일 lint 자동 수정 + 관련 테스트 |
+| 전체 검사 | PR 올리기 전 (로컬) | `pnpm verify` | 타입 검사 + lint + 전체 테스트 |
+| CI | PR마다 (GitHub Actions) | `pnpm verify:full` | verify + 빌드 |
+
+- hook을 건너뛰지 않아요 (`--no-verify`, `SKIP_SIMPLE_GIT_HOOKS` 금지).
+- **CI가 통과하지 않은 PR은 머지하지 않아요.** (비공개 무료 플랜이라 GitHub가 막아 주지 않아요. 규칙으로 지켜요.)
+
+## 리뷰와 머지
+
+1. PR을 올리고 CI 통과를 확인해요.
+2. 구현한 에이전트와 별개로 `/code-review`를 돌려요. 리뷰어에게는 변경분만 주고 구현자의 결론은 주지 않아요. 강도: 문서 low, 일반 기능 medium, 큰 슬라이스 high.
+3. 결과를 PR 코멘트로 남기고, 중요한 지적(버그·규칙 위반)은 고친 뒤 CI를 다시 통과시켜요.
+4. UI가 바뀐 PR은 모바일(390px)·데스크탑(1280px) 스크린샷과 로딩·빈·에러 상태 화면을 PR에 붙여요.
+5. 사용자 승인 후 머지해요.
+
+자세한 작업 흐름: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)
 
 ## 문서
 

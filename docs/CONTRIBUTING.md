@@ -1,0 +1,42 @@
+# 작업 흐름
+
+이 레포에서 사람과 에이전트가 같은 순서로 일해요.
+
+## 1. 이슈 먼저
+
+- 작업 하나 = 이슈 하나. 성격이 다른 작업은 이슈를 나눠요.
+- 템플릿: `.github/ISSUE_TEMPLATE/` (기능·작업 / 버그). 범위, 범위 밖, 완료 기준을 채워요.
+- 라벨: `feature` 기능·작업, `bug` 버그, `docs` 문서, `chore` 설정·도구
+
+## 2. 브랜치
+
+`main`에서 따요. 이름은 `<종류>/<짧은-설명>`.
+
+| 종류 | 예 |
+|---|---|
+| `feat/` | `feat/dashboard-summary` |
+| `fix/` | `fix/closing-cash-diff` |
+| `docs/` | `docs/screens` |
+| `chore/` | `chore/verify-review` |
+
+앞 PR에 의존하면 그 브랜치에서 따고 PR base를 그 브랜치로 둬요. 앞 PR을 머지한 뒤에는 **base 브랜치를 지우기 전에** 뒤 PR의 base를 `main`으로 바꿔요. 먼저 지우면 GitHub가 뒤 PR을 닫아요.
+
+## 3. 커밋
+
+- 형식: `<종류>: <한국어 요약>` (예: `feat: 대시보드 요약 카드`). 종류는 feat, fix, docs, chore, refactor, test
+- 커밋할 때 `pnpm check`가 자동으로 돌아요. 실패하면 고치고 다시 커밋해요.
+
+## 4. PR
+
+- 템플릿: `.github/pull_request_template.md`. 본문에 `Closes #이슈번호`
+- 올리기 전에 `pnpm verify`
+- CI(GitHub Actions, `.github/workflows/ci.yml`)가 verify + 빌드를 돌려요
+
+## 5. 리뷰와 머지
+
+[AGENTS.md "리뷰와 머지"](../AGENTS.md#리뷰와-머지)를 따라요. 요약: CI 통과 → 독립 `/code-review` → 지적 반영 → (UI면 스크린샷) → 사용자 승인 → 머지 커밋으로 머지 → 브랜치 삭제.
+
+## 환경 메모
+
+- Node 20.10 (`.nvmrc`). 최신 버전이 Node 20.19+를 요구하는 패키지는 고정했어요: tailwindcss 4.3.3, eslint 9, vitest 3, jsdom 26, lint-staged 15
+- hook은 `pnpm install` 때 `prepare` 스크립트로 설치돼요. 안 걸리면 `pnpm prepare`
