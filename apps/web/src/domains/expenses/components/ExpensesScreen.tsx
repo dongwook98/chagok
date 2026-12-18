@@ -3,15 +3,14 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { type ReactNode, useDeferredValue, useState } from "react";
 
-import type { Expense } from "@chagok/contracts";
+import type { Expense, ExpenseListParams, IsoDate } from "@chagok/contracts";
 
 import { EMPTY } from "@/shared/config";
-import { cn } from "@/shared/lib";
+import { cn, monthStart } from "@/shared/lib";
 import { AsyncBoundary, Card, EmptyState } from "@/shared/ui";
 
 import { expensesQueries } from "../api/expenses.queries";
 import { useExpenseListParams } from "../hooks/use-expense-list-params";
-import type { CustomRange } from "../model/period";
 import { CategoryFilter } from "./CategoryFilter";
 import { EditExpenseSheet } from "./EditExpenseSheet";
 import { ExpenseList } from "./ExpenseList";
@@ -26,14 +25,21 @@ type ExpensesScreenProps = {
   addAction?: ReactNode;
 };
 
+const sameParams = (a: ExpenseListParams, b: ExpenseListParams) =>
+  a.from === b.from && a.to === b.to && a.categoryId === b.categoryId;
+
 /**
  * `/expenses` 화면 (EXPENSES). `page.tsx`가 기본 조건(이번 달·전체) 목록과 카테고리를 prefetch해요.
  * 필터를 바꾸면 새 조건을 받는 동안 이전 목록을 그대로 두고 `aria-busy`로 알려요 (`useDeferredValue`).
+ * 기간이 잘못된 동안(직접 선택 중)은 필터 아래에 오류를 보여주고 마지막으로 유효했던 조건의 목록을 계속 보여줘요.
  */
 export function ExpensesScreen({ addAction }: ExpensesScreenProps) {
   const { today, preset, range, categoryId, result } = useExpenseListParams();
   const [editing, setEditing] = useState<Expense | null>(null);
-  const isInitialFilter = preset === "thisMonth" && categoryId === null;
+  const [shown, setShown] = useState<ExpenseListParams | null>(result.ok ? result.params : null);
+  // 렌더 중 상태 조정 (effect 없이): 유효한 새 조건이면 기억해요
+  if (result.ok && (shown === null || !sameParams(shown, result.params))) setShown(result.params);
+  const params = result.ok ? result.params : shown;
 
   return (
     <div className="flex flex-col gap-4 lg:gap-6">
@@ -49,16 +55,19 @@ export function ExpensesScreen({ addAction }: ExpensesScreenProps) {
           today={today}
           error={result.ok ? undefined : result.message}
         />
-        <CategoryFilter />
+        <CategoryFilter value={categoryId} />
       </div>
 
-      {result.ok ? (
-        <AsyncBoundary errorTitle="지출을 불러오지 못했어요">
+      {params ? (
+        <AsyncBoundary
+          errorTitle="지출을 불러오지 못했어요"
+          resetKeys={[params.from, params.to, params.categoryId]}
+        >
           <ExpensesContent
-            from={result.params.from}
-            to={result.params.to}
-            categoryId={result.params.categoryId}
-            isInitialFilter={isInitialFilter}
+            from={params.from}
+            to={params.to}
+            categoryId={params.categoryId}
+            today={today}
             addAction={addAction}
             onSelect={setEditing}
           />
@@ -70,9 +79,11 @@ export function ExpensesScreen({ addAction }: ExpensesScreenProps) {
   );
 }
 
-type ExpensesContentProps = CustomRange & {
+type ExpensesContentProps = {
+  from: IsoDate;
+  to: IsoDate;
   categoryId: string | undefined;
-  isInitialFilter: boolean;
+  today: IsoDate;
   addAction?: ReactNode;
   onSelect: (expense: Expense) => void;
 };
@@ -81,7 +92,7 @@ function ExpensesContent({
   from,
   to,
   categoryId,
-  isInitialFilter,
+  today,
   addAction,
   onSelect,
 }: ExpensesContentProps) {
@@ -94,6 +105,9 @@ function ExpensesContent({
     expensesQueries.list({ from: deferredFrom, to: deferredTo, categoryId: deferredCategoryId }),
   );
   const range = { from: deferredFrom, to: deferredTo };
+  // 빈 상태 문구는 화면에 보이는(미뤄진) 조건 기준이에요: 기본 조건(이번 달·전체)에서 0건이면 첫 사용
+  const isInitialFilter =
+    deferredCategoryId === undefined && deferredFrom === monthStart(today) && deferredTo === today;
 
   return (
     <div

@@ -27,6 +27,14 @@ function renderScreen() {
   );
 }
 
+/** 수정 시트는 마감 여부를 확인할 때까지 잠겨 있어요 */
+async function openEditable(row: HTMLElement) {
+  fireEvent.click(row);
+  const sheet = screen.getByRole("dialog", { name: "지출 수정" });
+  await waitFor(() => expect(within(sheet).getByRole("button", { name: "삭제" })).toBeEnabled());
+  return sheet;
+}
+
 const todayRow = () => screen.findByRole("button", { name: new RegExp(`재료비 85,000원.*수정$`) });
 
 describe("ExpensesScreen", () => {
@@ -64,13 +72,21 @@ describe("ExpensesScreen", () => {
     fireEvent.change(screen.getByLabelText("시작일"), { target: { value: TODAY } });
     fireEvent.change(screen.getByLabelText("종료일"), { target: { value: addDays(TODAY, -3) } });
     expect(await screen.findByText("시작일이 종료일보다 늦어요")).toBeInTheDocument();
+    // 기간이 잘못된 동안에도 마지막으로 유효했던 목록을 계속 보여줘요
+    expect(await todayRow()).toBeInTheDocument();
+  });
+
+  it("고른 카테고리가 삭제됐으면 전체로 보여주고 전체로 조회해요", async () => {
+    useExpenseFilterStore.setState({ categoryId: "c_deleted" });
+    renderScreen();
+    await todayRow();
+    expect(screen.getByRole("radio", { name: "전체" })).toHaveAttribute("aria-checked", "true");
   });
 
   it("행을 누르면 수정 시트가 열리고, 금액을 바꿔 저장해요", async () => {
     const success = vi.spyOn(toast, "success");
     renderScreen();
-    fireEvent.click(await todayRow());
-    const sheet = screen.getByRole("dialog", { name: "지출 수정" });
+    const sheet = await openEditable(await todayRow());
     const keypad = within(sheet).getByRole("group", { name: "숫자 키패드" });
     fireEvent.click(within(keypad).getByRole("button", { name: "0" }));
     fireEvent.click(within(sheet).getByRole("button", { name: "저장" }));
@@ -84,7 +100,7 @@ describe("ExpensesScreen", () => {
   it("삭제는 확인한 뒤에만 지워요", async () => {
     const success = vi.spyOn(toast, "success");
     renderScreen();
-    fireEvent.click(await todayRow());
+    await openEditable(await todayRow());
     const before = getDb().expenses.length;
     fireEvent.click(screen.getByRole("button", { name: "삭제" }));
     const confirm = screen.getByRole("alertdialog", { name: "이 지출을 삭제할까요?" });
@@ -100,8 +116,7 @@ describe("ExpensesScreen", () => {
 
   it("값을 바꾼 채로 닫으려 하면 확인을 물어요", async () => {
     renderScreen();
-    fireEvent.click(await todayRow());
-    const sheet = screen.getByRole("dialog", { name: "지출 수정" });
+    const sheet = await openEditable(await todayRow());
     fireEvent.click(within(sheet).getByRole("button", { name: "1" }));
     fireEvent.click(within(sheet).getByRole("button", { name: "닫기" }));
     const confirm = screen.getByRole("alertdialog", { name: "입력한 내용을 닫을까요?" });

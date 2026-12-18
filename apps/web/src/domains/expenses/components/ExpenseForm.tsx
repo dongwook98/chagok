@@ -92,13 +92,18 @@ export function ExpenseForm({
     getValues,
     setValue,
     setError,
-    formState: { errors, isDirty, isSubmitting },
+    formState: { errors, isSubmitting },
   } = form;
 
-  // 쉘(입력 시트)이 닫기 전에 확인을 물을지 알아야 해요. 부모 콜백에 알리는 것이라 파생 state가 아니에요
-  useEffect(() => {
-    onDirtyChange?.(isDirty);
-  }, [isDirty, onDirtyChange]);
+  // 쉘(입력 시트)이 닫기 전에 확인을 물을지 알아야 해요. RHF 폼 상태(외부 저장소)를 구독해서 바뀔 때만 알려요
+  useEffect(
+    () =>
+      form.subscribe({
+        formState: { isDirty: true },
+        callback: (state) => onDirtyChange?.(state.isDirty ?? false),
+      }),
+    [form, onDirtyChange],
+  );
 
   const date = useWatch({ control, name: "businessDate" });
   const validDate = IsoDateSchema.safeParse(date).success && date <= today;
@@ -112,6 +117,8 @@ export function ExpenseForm({
   const fallbackCategoryId = resolveDefaultCategoryId(categoryItems, preferredCategoryId);
 
   const pending = isSubmitting || busy;
+  // 카테고리를 못 불러오면 저장할 수 없어요 (카테고리 영역이 로딩·오류를 보여줘요)
+  const categoriesReady = categories.isSuccess && categoryItems.length > 0;
   const locked = readOnly || pending;
   const showKeypad = !isWide && !readOnly && !memoFocused;
 
@@ -135,7 +142,7 @@ export function ExpenseForm({
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
-    if (closed || locked) {
+    if (closed || locked || !categoriesReady) {
       event.preventDefault();
       return;
     }
@@ -330,7 +337,7 @@ export function ExpenseForm({
             size="lg"
             className="flex-1"
             loading={isSubmitting}
-            disabled={closed || readOnly || busy}
+            disabled={closed || readOnly || busy || !categoriesReady}
             aria-describedby={closed ? ids.closed : undefined}
           >
             {BTN.save}

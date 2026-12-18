@@ -42,10 +42,14 @@ vi.mock("@/domains/expenses", () => ({
   ),
 }));
 
+const pathname = vi.hoisted(() => ({ current: "/expenses" }));
+vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
+
 const open = (...args: Parameters<ReturnType<typeof useQuickEntryStore.getState>["open"]>) =>
   act(() => useQuickEntryStore.getState().open(...args));
 
 beforeEach(() => {
+  pathname.current = "/expenses";
   useQuickEntryStore.getState().close();
 });
 afterEach(() => {
@@ -79,6 +83,15 @@ describe("QuickEntrySheet", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     open("expense");
     expect(screen.getByText("지출 폼 (기본 c_3)")).toBeInTheDocument();
+  });
+
+  it("폼 안 링크로 다른 화면에 가면 시트가 닫혀요", () => {
+    const { rerender } = render(<QuickEntrySheet />);
+    open("expense");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    pathname.current = "/closing";
+    rerender(<QuickEntrySheet />);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("2단계의 이전 버튼은 1단계로 돌아가요", () => {

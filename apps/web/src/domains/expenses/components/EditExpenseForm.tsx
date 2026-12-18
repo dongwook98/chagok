@@ -38,7 +38,9 @@ export function EditExpenseForm({
   const deleteExpense = useDeleteExpense();
   const [confirming, setConfirming] = useState(false);
   const originalClosing = useQuery(closingQueries.status(expense.businessDate));
-  const readOnly = originalClosing.data?.status === "closed";
+  const isClosed = originalClosing.data?.status === "closed";
+  // 마감 여부를 확인하기 전에는 잠가 둬요 (확인 전에 삭제·저장이 나가지 않게)
+  const readOnly = isClosed || originalClosing.isPending;
 
   function remove() {
     deleteExpense.mutate(expense.id, {
@@ -62,7 +64,7 @@ export function EditExpenseForm({
         onCancel={onCancel}
         onDirtyChange={onDirtyChange}
         header={
-          readOnly ? (
+          isClosed ? (
             <Badge tone="primary" className="self-start">
               <Lock className="size-3.5" aria-hidden="true" />
               {LABEL.closing.closed}

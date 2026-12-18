@@ -59,7 +59,6 @@ describe("AddExpenseForm (모바일)", () => {
     const success = vi.spyOn(toast, "success");
     const { onDone, onDirtyChange } = renderForm({ defaultCategoryId: "c_2" });
     await categoryGroup();
-    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
     press("1", "2", "0 두 개", "0");
     expect(screen.getByLabelText("금액")).toHaveValue("12,000");
     expect(onDirtyChange).toHaveBeenLastCalledWith(true);
