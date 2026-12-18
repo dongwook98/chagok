@@ -27,6 +27,7 @@ erDiagram
     string userId UK
     string name
     enum businessType
+    int defaultStartingCash
     datetime createdAt
   }
   SalesEntry {
@@ -76,6 +77,7 @@ erDiagram
     string storeId FK
     date businessDate
     enum status
+    int startingCash
     int cashExpected
     int cashCounted
     int cashDiff
@@ -121,6 +123,7 @@ erDiagram
 | userId | string | FK, unique | User 1 : Store 1 |
 | name | string | 1~30자 | 매장 이름 |
 | businessType | enum | `cafe` `dessert` `bakery` `restaurant` `etc` | 카페·디저트·베이커리·음식점·기타 |
+| defaultStartingCash | int | ≥ 0, 기본 0 | 마감 화면 시작 시재의 기본값 (Won) |
 | createdAt | datetime | not null | |
 
 ### 3.3 SalesEntry
@@ -209,7 +212,8 @@ erDiagram
 | status | enum | `closed` `reopened` | |
 | salesByMethod | json | 스냅샷 | `{card, cash, transfer, delivery}` |
 | expenseTotal | int | 스냅샷 | |
-| cashExpected | int | 스냅샷 | M1: 그날 현금 매출 합계 |
+| startingCash | int | ≥ 0 | 마감 때 입력한 시작 시재. 기본값은 `Store.defaultStartingCash` |
+| cashExpected | int | 스냅샷 | `startingCash` + 그날 현금 매출 합계 |
 | cashCounted | int | ≥ 0 | 사용자가 센 금액 |
 | cashDiff | int | | `cashCounted - cashExpected` (음수 가능) |
 | memo | string? | ≤ 200자 | |
@@ -251,9 +255,10 @@ erDiagram
 | 월 누적 | 해당 월 1일~기준일 합 |
 | 지출 카테고리별 | 월 누적 기준 groupBy categoryId, 금액 내림차순 |
 | 재고 부족 | `quantity < minQuantity` |
-| 현금 시재 예상 (M1) | `cashExpected` = 해당 날짜 **현금 매출 합계** |
+| 예상 현금 | `cashExpected = startingCash + 해당 날짜 현금 매출 합계` |
+| 현금 차액 | `cashDiff = cashCounted − cashExpected` (음수 가능) |
 
-> 시작 시재·현금 지출 반영은 미정이에요. [PRD 열린 질문](../product/PRD.md#9-열린-질문)을 참고해요.
+> 현금 지출은 시재에 반영하지 않아요(M1). 결정 근거는 [PRD 결정된 질문](../product/PRD.md#9-결정된-질문)을 참고해요.
 
 ## 5. contracts 매핑 (4단계에서 추가)
 

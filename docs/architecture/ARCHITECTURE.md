@@ -109,7 +109,7 @@ flowchart TD
 | `sales-list` | 매출 내역 + 필터 |
 | `expense-list` | 지출 내역 + 필터 |
 | `inventory-list` | 재고 목록 + 빠른 조정 |
-| `closing-panel` | 합계 → 시재 → 메모 → 마감 |
+| `closing-panel` | 합계 → 시작 시재 → 실제 현금·차액 → 메모 → 마감 |
 
 **app 라우트 → 위젯**
 
@@ -188,7 +188,7 @@ flowchart LR
 | 재고 품목 추가·수정·보관 | `inventory-items`, `dashboard`, `activities` |
 | 재고 조정 | `inventory-items`, `dashboard`, `activities` |
 | 마감·재오픈 | `closings`, `sales`, `expenses`, `dashboard`, `activities` |
-| 매장 수정 | `store` |
+| 매장 수정 (`defaultStartingCash` 포함) | `store`, `closings` |
 | 가입·로그인 | `auth` (전체 캐시 초기화) |
 | 로그아웃 | 전체 캐시 초기화 |
 

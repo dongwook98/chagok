@@ -82,10 +82,10 @@
 `GET /store` → `StoreSchema` · `PATCH /store` `UpdateStoreInputSchema` → `StoreSchema`
 
 ```json
-// PATCH 요청
-{ "name": "민지네 베이커리", "businessType": "bakery" }
+// PATCH 요청 (모든 필드 선택, 일부만 보내도 돼요)
+{ "name": "민지네 베이커리", "businessType": "bakery", "defaultStartingCash": 50000 }
 // 응답
-{ "id": "s_1", "name": "민지네 베이커리", "businessType": "bakery" }
+{ "id": "s_1", "name": "민지네 베이커리", "businessType": "bakery", "defaultStartingCash": 50000 }
 ```
 
 ## 5. Dashboard
@@ -216,7 +216,7 @@
 | `POST /closings/:date` | `CloseDayInputSchema` → `ClosingSchema` |
 | `POST /closings/:date/reopen` | → `ClosingSchema` |
 
-`GET /closings/2026-12-18`: 마감 전이면 계산된 미리보기를 줘요.
+`GET /closings/2026-12-18`: 마감 전이면 계산된 미리보기를 줘요. `startingCash`는 `Store.defaultStartingCash`로 채우고, `cashExpected = startingCash + 현금 매출`이에요.
 
 ```json
 {
@@ -224,7 +224,8 @@
   "status": "open",
   "salesByMethod": { "card": 300000, "cash": 82000, "transfer": 0, "delivery": 100000 },
   "expenseTotal": 120000,
-  "cashExpected": 82000,
+  "startingCash": 50000,
+  "cashExpected": 132000,
   "cashCounted": null,
   "cashDiff": null,
   "memo": null,
@@ -237,12 +238,12 @@
 
 ```json
 // 요청
-{ "cashCounted": 80000, "memo": "동전 부족" }
+{ "startingCash": 50000, "cashCounted": 130000, "memo": "동전 부족" }
 // 응답
-{ "date": "2026-12-18", "status": "closed", "salesByMethod": { "card": 300000, "cash": 82000, "transfer": 0, "delivery": 100000 }, "expenseTotal": 120000, "cashExpected": 82000, "cashCounted": 80000, "cashDiff": -2000, "memo": "동전 부족", "closedAt": "2026-12-18T14:00:00Z", "reopenedAt": null }
+{ "date": "2026-12-18", "status": "closed", "salesByMethod": { "card": 300000, "cash": 82000, "transfer": 0, "delivery": 100000 }, "expenseTotal": 120000, "startingCash": 50000, "cashExpected": 132000, "cashCounted": 130000, "cashDiff": -2000, "memo": "동전 부족", "closedAt": "2026-12-18T14:00:00Z", "reopenedAt": null }
 ```
 
-`POST /closings/2026-12-18/reopen` → `status: "reopened"`, `reopenedAt` 채움. 다시 마감하면 스냅샷을 덮어써요. `cashDiff = cashCounted − cashExpected`. 이미 마감된 날 재마감 → `CONFLICT`, 마감 안 된 날 재오픈 → `CONFLICT`.
+`POST /closings/2026-12-18/reopen` → `status: "reopened"`, `reopenedAt` 채움. 다시 마감하면 스냅샷을 덮어써요. `cashExpected = startingCash + 현금 매출`, `cashDiff = cashCounted − cashExpected`. `startingCash`·`cashCounted`는 0 이상 정수, `memo`는 선택(200자). 이미 마감된 날 재마감 → `CONFLICT`, 마감 안 된 날 재오픈 → `CONFLICT`.
 
 ## 11. Activities
 
