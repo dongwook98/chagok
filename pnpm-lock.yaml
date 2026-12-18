@@ -200,6 +200,9 @@ importers:
       simple-git-hooks:
         specifier: ^2.14.0
         version: 2.14.0
+      tailwindcss:
+        specifier: 4.3.3
+        version: 4.3.3
 
   apps/web:
     dependencies:

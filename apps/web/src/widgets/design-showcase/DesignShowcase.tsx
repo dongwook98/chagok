@@ -53,7 +53,7 @@ export function DesignShowcase() {
           {SWATCHES.map((s) => (
             <Card key={s.name} className="flex flex-col gap-2 p-3 md:p-3">
               <div
-                className="rounded-control border-border h-12 border"
+                className="h-12 rounded-control border border-border"
                 style={{ backgroundColor: s.hex }}
               />
               <p className="text-label">{s.name}</p>
@@ -73,7 +73,7 @@ export function DesignShowcase() {
               key={t.cls}
               className="flex flex-col gap-0.5 md:flex-row md:items-baseline md:gap-4"
             >
-              <span className="text-caption text-text-sub w-40 shrink-0">{t.name}</span>
+              <span className="w-40 shrink-0 text-caption text-text-sub">{t.name}</span>
               <span className={t.cls}>오늘 매출 482,000원</span>
             </div>
           ))}
@@ -90,7 +90,7 @@ export function DesignShowcase() {
           ].map(([label, cls]) => (
             <div
               key={label}
-              className={`bg-surface text-caption flex h-20 w-28 items-center justify-center ${cls}`}
+              className={`flex h-20 w-28 items-center justify-center bg-surface text-caption ${cls}`}
             >
               {label}
             </div>
@@ -102,7 +102,7 @@ export function DesignShowcase() {
         <Card className="flex flex-col gap-4">
           {VARIANTS.map((v) => (
             <div key={v} className="flex flex-wrap items-center gap-3">
-              <span className="text-caption text-text-sub w-20">{v}</span>
+              <span className="w-20 text-caption text-text-sub">{v}</span>
               {SIZES.map((s) => (
                 <Button key={s} variant={v} size={s}>
                   {s} 버튼
@@ -126,7 +126,7 @@ export function DesignShowcase() {
             <p className="mt-1">
               <Amount value={482000} className="text-display-sm md:text-display" />
             </p>
-            <p className="text-label text-primary mt-2">
+            <p className="mt-2 text-label text-primary">
               어제보다 <Amount value={52000} /> 더 벌었어요
             </p>
           </Card>

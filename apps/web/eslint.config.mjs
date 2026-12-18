@@ -59,7 +59,8 @@ const IMPORT_GROUPS = [
 
 /** Next.js가 default export를 요구하는 파일 + 설정 파일 */
 const DEFAULT_EXPORT_ALLOWED = [
-  "src/app/**/{page,layout,loading,error,global-error,not-found,template,default,route,manifest,icon,apple-icon,opengraph-image,sitemap,robots}.{ts,tsx}",
+  "src/app/**/{page,layout,loading,error,global-error,not-found,global-not-found,forbidden,unauthorized,template,default,route,manifest,icon,apple-icon,opengraph-image,twitter-image,sitemap,robots}.{ts,tsx}",
+  "src/{proxy,middleware,instrumentation,instrumentation-client}.ts",
   "*.config.{js,mjs,cjs,ts,mts}",
 ];
 

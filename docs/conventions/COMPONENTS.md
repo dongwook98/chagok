@@ -187,7 +187,7 @@ const TONES: Record<BadgeTone, string> = {
 export type BadgeProps = ComponentProps<"span"> & { tone?: BadgeTone };
 
 export function Badge({ tone = "neutral", className, ...props }: BadgeProps) {
-  return <span className={cn("text-micro rounded-full px-2", TONES[tone], className)} {...props} />;
+  return <span className={cn("rounded-full px-2 text-micro", TONES[tone], className)} {...props} />;
 }
 ```
 

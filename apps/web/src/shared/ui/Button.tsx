@@ -43,8 +43,8 @@ export function Button({
       disabled={isDisabled}
       aria-busy={loading || undefined}
       className={cn(
-        "rounded-control duration-fast ease-standard inline-flex items-center justify-center gap-2 transition-colors",
-        "disabled:bg-surface-sunken disabled:text-text-disabled disabled:cursor-not-allowed",
+        "duration-fast inline-flex items-center justify-center gap-2 rounded-control transition-colors ease-standard",
+        "disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-text-disabled",
         VARIANTS[variant],
         SIZES[size],
         className,

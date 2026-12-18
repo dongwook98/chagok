@@ -22,7 +22,8 @@
     "lint-staged": "^15.5.2",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "0.6.14",
-    "simple-git-hooks": "^2.14.0"
+    "simple-git-hooks": "^2.14.0",
+    "tailwindcss": "4.3.3"
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm exec lint-staged"
