@@ -24,6 +24,11 @@ vi.mock("@/domains/sales", () => ({
   ),
 }));
 
+// 재고 슬롯은 실제 폼(쿼리 사용)이라 쉘 테스트에서는 자리표시로 바꿔요. 폼은 AdjustStockForm.test가 맡아요.
+vi.mock("@/domains/inventory", () => ({
+  AdjustStockForm: () => <div>재고 조정 폼</div>,
+}));
+
 const open = (...args: Parameters<ReturnType<typeof useQuickEntryStore.getState>["open"]>) =>
   act(() => useQuickEntryStore.getState().open(...args));
 

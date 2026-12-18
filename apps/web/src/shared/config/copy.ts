@@ -196,6 +196,44 @@ export const QUICK = {
   placeholder: "곧 입력할 수 있어요",
 } as const;
 
+/** 재고 화면·재고 조정 폼 (INVENTORY 6, QUICK-ENTRY 7). 수량은 `formatQuantity`로 단위까지 포맷한 문자열 */
+export const STOCK = {
+  title: "재고",
+  loadError: "재고를 불러오지 못했어요",
+  summaryTotal: (count: number) => `전체 ${count}개 품목`,
+  count: (count: number) => `${count}개`,
+  filter: { label: "보기", all: "전체", lowStock: "재고 부족" },
+  direction: { label: "조정 방향", decrease: "줄이기", increase: "늘리기" },
+  current: (quantity: string) => `현재 ${quantity}`,
+  after: (quantity: string) => `조정 후 ${quantity}`,
+  quantityLabel: "수량",
+  /** 조정 결과 라이브 영역 (INVENTORY 7), 예) "우유 2L" */
+  announce: (name: string, quantity: string) => `${name} ${quantity}`,
+  stepper: {
+    decrease: (name: string, unit: string) => `${name} 1${unit} 줄이기`,
+    increase: (name: string, unit: string) => `${name} 1${unit} 늘리기`,
+    /** 수량 버튼: 눌러서 직접 조정해요 */
+    adjust: (name: string, quantity: string) => `${name} ${quantity}, 직접 조정`,
+    edit: (name: string) => `${name} 품목 수정`,
+    cannotDecrease: "0 미만으로 줄일 수 없어요",
+  },
+  picker: {
+    label: "품목",
+    placeholder: "품목 이름으로 찾기",
+    noMatch: "찾는 품목이 없어요",
+    change: "다른 품목",
+  },
+  item: {
+    createTitle: "품목 추가",
+    editTitle: "품목 수정",
+    name: "품목 이름",
+    unit: "단위",
+    quantity: "현재 수량",
+    minQuantity: "최소 수량",
+    namePlaceholder: "예) 우유",
+  },
+} as const;
+
 export const NAV = {
   home: "홈",
   dashboard: "대시보드",
