@@ -42,6 +42,7 @@
 - 금액은 `482,000원` 형식, `tabular-nums` 적용
 - 아이콘은 Lucide 선 아이콘만 (이모지·일러스트 금지)
 - 모바일 우선, 키보드 조작, `focus-visible`, WCAG AA 대비
+- 색·간격·radius는 토큰만 사용 (임의 hex 금지)
 
 ## 작업을 끝내기 전에
 
@@ -50,6 +51,8 @@
 ## 문서
 
 - 제품·디자인 결정(기준 문서): [docs/design/DECISIONS.md](docs/design/DECISIONS.md)
+- 디자인 시스템: [docs/design/DESIGN-SYSTEM.md](docs/design/DESIGN-SYSTEM.md) (색·타이포 [COLOR-TYPOGRAPHY](docs/design/COLOR-TYPOGRAPHY.md), [COMPONENT-GUIDE](docs/design/COMPONENT-GUIDE.md), [RESPONSIVE-GUIDE](docs/design/RESPONSIVE-GUIDE.md))
+- 브랜드: [docs/design/BRAND-GUIDE.md](docs/design/BRAND-GUIDE.md)
 - 현재 실행 계획: [docs/exec-plans/active/001-mvp.md](docs/exec-plans/active/001-mvp.md)
 - 제품 요구사항: [docs/product/PRD.md](docs/product/PRD.md)
 - 아키텍처: [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md)
