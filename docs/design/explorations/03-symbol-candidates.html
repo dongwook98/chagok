@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+  body { font-family: "Pretendard Variable", Pretendard, var(--font-sans); margin: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+  h2 { font-size: 17px; margin: 0 0 2px; color: var(--foreground); }
+  p { font-size: 13px; margin: 0 0 10px; color: var(--muted-foreground); line-height: 1.45; }
+  .box { border-radius: 18px; padding: 18px; }
+  .row { display: flex; align-items: center; gap: 16px; }
+  .lock { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 26px; letter-spacing: -0.04em; }
+  .sizes { display: flex; align-items: flex-end; gap: 14px; margin-top: 16px; }
+  .cap { font-size: 10px; text-align: center; margin-top: 4px; opacity: .6; }
+  .appicon { width: 56px; height: 56px; border-radius: 14px; display: grid; place-items: center; }
+</style>
+</head>
+<body>
+<div class="grid" id="g"></div>
+<script>
+const G = "#0E8A60";
+// symbols drawn on a 24x24 grid
+const S = {
+  L1: f => `<rect x="3" y="15.5" width="18" height="5" rx="2.2" fill="${f}"/><rect x="3" y="9.5" width="13" height="5" rx="2.2" fill="${f}" opacity=".72"/><rect x="3" y="3.5" width="8" height="5" rx="2.2" fill="${f}" opacity=".45"/>`,
+  L2: f => `<rect x="2.5" y="15" width="15" height="5.5" rx="2.4" fill="${f}"/><rect x="4.5" y="9.2" width="15" height="5.5" rx="2.4" fill="${f}" opacity=".72"/><rect x="6.5" y="3.4" width="15" height="5.5" rx="2.4" fill="${f}" opacity=".45"/>`,
+  L3: f => `<rect x="3" y="3" width="18" height="18" rx="5.5" fill="none" stroke="${f}" stroke-width="2.4"/><rect x="7" y="14" width="10" height="3" rx="1.5" fill="${f}"/><rect x="7" y="9.5" width="7" height="3" rx="1.5" fill="${f}" opacity=".6"/>`,
+};
+const svg = (k, f, s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24">${S[k](f)}</svg>`;
+const L = [
+  { k: "L1", name: "L1. 계단식으로 쌓인 층", desc: "아래로 갈수록 길어지는 막대. '오늘이 더해져 쌓인다'. 매출 막대와도 연결." },
+  { k: "L2", name: "L2. 겹쳐 쌓인 장부", desc: "같은 길이의 막대가 조금씩 어긋나게 쌓임. 영수증·장부 더미. 더 단단한 인상." },
+  { k: "L3", name: "L3. 매장 안의 기록", desc: "둥근 사각형(매장/앱) 안에 쌓이는 기록. 앱 아이콘 친화적, 다만 작은 크기에서 디테일 손실." },
+];
+document.getElementById("g").innerHTML = L.map(l => `<section>
+  <h2>${l.name}</h2><p>${l.desc}</p>
+  <div class="box" style="background:#FFFFFF;color:#191C1A;border:1px solid var(--border)">
+    <div class="lock">${svg(l.k, G, 34)}차곡</div>
+    <div class="sizes">
+      <div><div class="appicon" style="background:${G}">${svg(l.k, "#fff", 34)}</div><div class="cap">앱 아이콘</div></div>
+      <div><div style="width:32px;height:32px;display:grid;place-items:center">${svg(l.k, G, 32)}</div><div class="cap">32px</div></div>
+      <div><div style="width:16px;height:16px">${svg(l.k, G, 16)}</div><div class="cap">16px</div></div>
+    </div>
+  </div>
+  <div class="box" style="background:#141816;color:#EEF0EE;margin-top:8px">
+    <div class="lock" style="font-size:22px">${svg(l.k, "#3CC48C", 28)}차곡 <span style="font-size:13px;font-weight:600;opacity:.5;letter-spacing:0">chagok</span></div>
+  </div>
+</section>`).join("");
+</script>
+</body>
+</html>

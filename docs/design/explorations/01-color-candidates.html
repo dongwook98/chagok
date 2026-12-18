@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+  :root { --pf: "Pretendard Variable", Pretendard, var(--font-sans); }
+  body { font-family: var(--pf); margin: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+  .cand h2 { font-size: 17px; margin: 0 0 2px; color: var(--foreground); }
+  .cand p.desc { font-size: 13px; margin: 0 0 10px; color: var(--muted-foreground); line-height: 1.45; }
+  .chips { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .chip { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; color: var(--muted-foreground); font-family: var(--font-mono); }
+  .chip i { width: 40px; height: 28px; border-radius: 6px; border: 1px solid var(--border); display: block; }
+  .app { border-radius: 14px; padding: 16px; font-variant-numeric: tabular-nums; }
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; }
+  .mark { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; }
+  .date { font-size: 12px; opacity: .65; }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .card { border-radius: 10px; padding: 12px; }
+  .label { font-size: 12px; opacity: .7; margin-bottom: 4px; }
+  .val { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .delta { font-size: 11px; font-weight: 600; margin-top: 4px; }
+  .chart { display: flex; align-items: flex-end; gap: 7px; height: 70px; margin: 8px 0 4px; }
+  .bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; height: 100%; }
+  .bar span { border-radius: 3px 3px 0 0; display: block; }
+  .days { display: flex; gap: 7px; font-size: 10px; opacity: .55; }
+  .days span { flex: 1; text-align: center; }
+  .legend { display: flex; gap: 12px; font-size: 11px; opacity: .75; margin-top: 6px; }
+  .legend b { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  .row { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+  .btn { flex: 1; border: 0; border-radius: 10px; padding: 12px; font: 600 14px var(--pf); text-align: center; }
+  .badge { font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
+  .dark { margin-top: 10px; border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="grid" id="g"></div>
+<script>
+const C = [
+  { name: "A. 딥 그린", desc: "신뢰·성장·돈. 차분하고 오래 봐도 편함. 다른 SaaS와 구별됨.",
+    p: "#1E6B52", pd: "#154D3B", tint: "#E6F0EB", bg: "#F7F6F2", card: "#FFFFFF", text: "#1C1F1D", exp: "#C9A26B", warn: "#B4541E", warnBg: "#FBEDE3", darkBg: "#141816" },
+  { name: "B. 페트롤 틸", desc: "그린보다 차갑고 정돈된 느낌. 데이터 중심, 테크 감성.",
+    p: "#0E6470", pd: "#0A4A53", tint: "#E2EFF0", bg: "#F5F7F7", card: "#FFFFFF", text: "#172022", exp: "#D08A4E", warn: "#B4421E", warnBg: "#FBEAE3", darkBg: "#121819" },
+  { name: "C. 잉크 네이비", desc: "가장 전통적인 신뢰감. 금융·장부 느낌. 차별성은 약함.",
+    p: "#243C6E", pd: "#182A50", tint: "#E8ECF5", bg: "#F6F7F9", card: "#FFFFFF", text: "#161A23", exp: "#C2785A", warn: "#B4421E", warnBg: "#FBEAE3", darkBg: "#12151C" },
+  { name: "D. 차콜 + 머스터드", desc: "따뜻한 종이 배경에 먹색, 포인트는 머스터드. 카페·베이커리 친화적.",
+    p: "#2A2926", pd: "#1A1917", tint: "#F4EAD3", bg: "#FAF8F3", card: "#FFFFFF", text: "#22211F", exp: "#C98A1B", warn: "#B4421E", warnBg: "#FBEAE3", darkBg: "#171614", accent: "#C98A1B" },
+];
+const sales = [52, 61, 48, 70, 66, 88, 74], exps = [18, 22, 30, 15, 26, 20, 19];
+const days = ["금","토","일","월","화","수","목"];
+const mark = (fg) => `<svg width="16" height="16" viewBox="0 0 16 16"><rect x="2" y="10" width="12" height="3" rx="1.2" fill="${fg}"/><rect x="2" y="5.5" width="9" height="3" rx="1.2" fill="${fg}" opacity=".8"/><rect x="2" y="1" width="6" height="3" rx="1.2" fill="${fg}" opacity=".6"/></svg>`;
+document.getElementById("g").innerHTML = C.map(c => {
+  const hi = c.p;
+  const chips = [["Primary", c.p], ["Dark", c.pd], ["Tint", c.tint], ["배경", c.bg], ["지출", c.exp]]
+    .map(([l, v]) => `<div class="chip"><i style="background:${v}"></i>${l}</div>`).join("");
+  const bars = sales.map((s, i) => `<div class="bar"><span style="height:${exps[i]}%;background:${c.exp}"></span><span style="height:${s}%;background:${i === 6 ? hi : c.p};opacity:${i === 6 ? 1 : .85}"></span></div>`).join("");
+  return `<section class="cand">
+    <h2>${c.name}</h2><p class="desc">${c.desc}</p>
+    <div class="chips">${chips}</div>
+    <div class="app" style="background:${c.bg};color:${c.text}">
+      <div class="top"><div class="brand"><span class="mark" style="background:${c.p}">${mark("#fff")}</span>차곡</div><span class="date">12월 18일 (목)</span></div>
+      <div class="kpis">
+        <div class="card" style="background:${c.card}"><div class="label">오늘 매출</div><div class="val">₩482,000</div><div class="delta" style="color:${c.p}">▲ 12% 어제보다</div></div>
+        <div class="card" style="background:${c.card}"><div class="label">오늘 지출</div><div class="val">₩126,500</div><div class="delta" style="opacity:.6">재료비 68%</div></div>
+      </div>
+      <div class="card" style="background:${c.card}">
+        <div class="label">최근 7일</div>
+        <div class="chart">${bars}</div>
+        <div class="days">${days.map(d => `<span>${d}</span>`).join("")}</div>
+        <div class="legend"><span><b style="background:${c.p}"></b>매출</span><span><b style="background:${c.exp}"></b>지출</span></div>
+      </div>
+      <div class="row">
+        <div class="btn" style="background:${c.p};color:#fff">+ 매출 입력</div>
+        <span class="badge" style="background:${c.warnBg};color:${c.warn}">재고 부족 3</span>
+        <span class="badge" style="background:${c.tint};color:${c.accent ? c.text : c.pd}">마감 전</span>
+      </div>
+      <div class="dark" style="background:${c.darkBg};color:#EDEBE6">
+        <span class="brand" style="font-size:13px"><span class="mark" style="background:${c.accent || "#fff"};width:22px;height:22px">${mark(c.accent ? "#1A1917" : c.p)}</span>다크 배경</span>
+        <span style="opacity:.6">₩482,000</span>
+      </div>
+    </div>
+  </section>`;
+}).join("");
+</script>
+</body>
+</html>
