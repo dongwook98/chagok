@@ -17,5 +17,6 @@
 | 문구 | [UX-WRITING.md](UX-WRITING.md) | 톤 규칙, 숫자·날짜 표기, 오류·검증·빈 상태·토스트·확인 문구 (키 기반) |
 | 용어 | [GLOSSARY.md](GLOSSARY.md) | 한글 용어 ↔ 코드 이름 (DATA-MODEL·API-SPEC과 일치) |
 | 실행 계획 | [exec-plans/active/001-mvp.md](exec-plans/active/001-mvp.md) | MVP(UI + MSW) 진행 순서와 완료 기준 |
+| 작업 흐름 | [CONTRIBUTING.md](CONTRIBUTING.md) | 이슈 → 브랜치 → 커밋 → PR → CI → 리뷰 → 머지 규칙 |
 
 충돌하면 [DECISIONS.md](design/DECISIONS.md)가 우선해요.
