@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+
 import { IsoDateSchema, PaymentMethodSchema, WonSchema } from "./index";
 
 describe("primitives", () => {

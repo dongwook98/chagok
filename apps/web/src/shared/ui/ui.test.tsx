@@ -1,8 +1,20 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+
 import { Amount, Button, EmptyState, LoadingState } from ".";
 
 describe("Button", () => {
+  it("variant 글자 색과 size 글자 크기를 둘 다 가져요", () => {
+    render(
+      <Button variant="primary" size="md">
+        저장
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "저장" });
+    expect(button.className).toContain("text-primary-foreground");
+    expect(button.className).toContain("text-body-strong");
+  });
+
   it("라벨을 렌더링해요", () => {
     render(<Button>저장하기</Button>);
     expect(screen.getByRole("button", { name: "저장하기" })).toBeEnabled();

@@ -5,11 +5,11 @@
 
 ## 1. 목적 · 핵심 숫자 · 핵심 CTA
 
-| 항목 | 내용 |
-|---|---|
-| 목적 | 로그인하거나, 매장 정보를 입력해 가입하고 바로 시작해요 |
-| 핵심 숫자 | 해당 없음 (인증 화면). 대신 `StackMark` + 워드마크 "차곡"이 시선의 중심 |
-| 핵심 CTA | 로그인 화면 **로그인**, 가입 화면 **가입하기** (`Button primary lg`, 폭 100%) |
+| 항목      | 내용                                                                          |
+| --------- | ----------------------------------------------------------------------------- |
+| 목적      | 로그인하거나, 매장 정보를 입력해 가입하고 바로 시작해요                       |
+| 핵심 숫자 | 해당 없음 (인증 화면). 대신 `StackMark` + 워드마크 "차곡"이 시선의 중심       |
+| 핵심 CTA  | 로그인 화면 **로그인**, 가입 화면 **가입하기** (`Button primary lg`, 폭 100%) |
 
 ## 2. 레이아웃
 
@@ -29,13 +29,13 @@
 └──────────────────────────────────────┘
 ```
 
-| 요소 | 토큰·컴포넌트 |
-|---|---|
-| 배경 | `bg-background`, 폼은 `Card`(`bg-surface rounded-card p-5`) |
-| 로고 | `StackMark` 24 + "차곡" 워드마크 (가운데) |
-| 제목 | `text-title-1`, 보조 `text-body text-text-sub` |
-| 필드 | `TextField` (높이 48+, `rounded-control`, `bg-surface-sunken`) |
-| 비밀번호 | 우측 `Eye`/`EyeOff` 토글 버튼 (`aria-pressed`) |
+| 요소     | 토큰·컴포넌트                                                  |
+| -------- | -------------------------------------------------------------- |
+| 배경     | `bg-background`, 폼은 `Card`(`bg-surface rounded-card p-5`)    |
+| 로고     | `StackMark` 24 + "차곡" 워드마크 (가운데)                      |
+| 제목     | `text-title-1`, 보조 `text-body text-text-sub`                 |
+| 필드     | `TextField` (높이 48+, `rounded-control`, `bg-surface-sunken`) |
+| 비밀번호 | 우측 `Eye`/`EyeOff` 토글 버튼 (`aria-pressed`)                 |
 
 ### 데스크탑 (≥1024)
 
@@ -43,67 +43,67 @@
 
 ### 가입 (`/signup`) 필드
 
-| 순서 | 필드 | UI |
-|---|---|---|
-| 1 | 이메일 | `TextField type=email autocomplete="email"` |
-| 2 | 비밀번호 | `TextField type=password autocomplete="new-password"` + 보기 토글 |
-| 3 | 매장 이름 | `TextField autocomplete="organization"` |
-| 4 | 업종 | 칩 `radiogroup` 5개 (카페·디저트·베이커리·음식점·기타), 모바일 2열 그리드 |
+| 순서 | 필드      | UI                                                                        |
+| ---- | --------- | ------------------------------------------------------------------------- |
+| 1    | 이메일    | `TextField type=email autocomplete="email"`                               |
+| 2    | 비밀번호  | `TextField type=password autocomplete="new-password"` + 보기 토글         |
+| 3    | 매장 이름 | `TextField autocomplete="organization"`                                   |
+| 4    | 업종      | 칩 `radiogroup` 5개 (카페·디저트·베이커리·음식점·기타), 모바일 2열 그리드 |
 
 가입 화면 하단 링크: `TEXT.auth.signup.toLogin`.
 
 ## 3. 데이터
 
-| 항목 | 내용 |
-|---|---|
-| 로그인 | `POST /auth/login` `{ email, password }` → `SessionSchema` |
-| 가입 | `POST /auth/signup` `{ email, password, storeName, businessType }` → 201 `SessionSchema` (기본 카테고리 6개 서버가 생성) |
-| 세션 확인 | `GET /auth/me` → `['auth', 'me']`. 가드(Next middleware + 클라이언트)에서 사용 |
-| 성공 후 | `['auth']` 전체 캐시 초기화 → `router.replace('/dashboard')` (뒤로가기로 폼에 돌아오지 않게) |
-| 로그아웃 | [SETTINGS](SETTINGS.md) |
+| 항목      | 내용                                                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 로그인    | `POST /auth/login` `{ email, password }` → `SessionSchema`                                                               |
+| 가입      | `POST /auth/signup` `{ email, password, storeName, businessType }` → 201 `SessionSchema` (기본 카테고리 6개 서버가 생성) |
+| 세션 확인 | `GET /auth/me` → `['auth', 'me']`. 가드(Next middleware + 클라이언트)에서 사용                                           |
+| 성공 후   | `['auth']` 전체 캐시 초기화 → `router.replace('/dashboard')` (뒤로가기로 폼에 돌아오지 않게)                             |
+| 로그아웃  | [SETTINGS](SETTINGS.md)                                                                                                  |
 
 ## 4. 상태
 
-| 상태 | 처리 |
-|---|---|
-| 로딩 | 제출 중 버튼 `loading` + 필드 비활성. 세션 확인 중 전체 화면 `LoadingState` (`StackMark animated`) |
-| 빈 상태 | 해당 없음 |
-| 에러 | 로그인 실패(`UNAUTHORIZED`): 폼 상단 알림(`danger-tint`, `role="alert"`) `ERR.LOGIN_FAILED`. 이메일 중복(`CONFLICT`): 이메일 필드 `ERR.CONFLICT_EMAIL`. 서버·네트워크 오류: 폼 상단 알림 `ERR.INTERNAL`/`ERR.NETWORK` + "다시 시도"는 제출 버튼 재클릭으로 대체 |
-| 마감된 날 | 해당 없음 |
-| 이미 로그인 | `/login`·`/signup` 접근 시 `/dashboard`로 이동 ([USER-FLOWS (e)](../USER-FLOWS.md#e-인증-가드)) |
+| 상태        | 처리                                                                                                                                                                                                                                                            |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 로딩        | 제출 중 버튼 `loading` + 필드 비활성. 세션 확인 중 전체 화면 `LoadingState` (`StackMark animated`)                                                                                                                                                              |
+| 빈 상태     | 해당 없음                                                                                                                                                                                                                                                       |
+| 에러        | 로그인 실패(`UNAUTHORIZED`): 폼 상단 알림(`danger-tint`, `role="alert"`) `ERR.LOGIN_FAILED`. 이메일 중복(`CONFLICT`): 이메일 필드 `ERR.CONFLICT_EMAIL`. 서버·네트워크 오류: 폼 상단 알림 `ERR.INTERNAL`/`ERR.NETWORK` + "다시 시도"는 제출 버튼 재클릭으로 대체 |
+| 마감된 날   | 해당 없음                                                                                                                                                                                                                                                       |
+| 이미 로그인 | `/login`·`/signup` 접근 시 `/dashboard`로 이동 ([USER-FLOWS (e)](../USER-FLOWS.md#e-인증-가드))                                                                                                                                                                 |
 
 ## 5. 인터랙션 · 검증
 
-| 필드 | 규칙 | 오류 키 |
-|---|---|---|
-| 이메일 | 필수, 이메일 형식 | `VAL.email.required` `VAL.email.format` |
-| 비밀번호 | 필수 (가입은 8자 이상 — 초안, M2 확정) | `VAL.password.required` `VAL.password.min` |
-| 매장 이름 | 필수, 1~30자 | `VAL.storeName.required` `VAL.storeName.max` |
-| 업종 | 필수, 5개 중 선택 | `VAL.businessType.required` |
+| 필드      | 규칙                                   | 오류 키                                      |
+| --------- | -------------------------------------- | -------------------------------------------- |
+| 이메일    | 필수, 이메일 형식                      | `VAL.email.required` `VAL.email.format`      |
+| 비밀번호  | 필수 (가입은 8자 이상 — 초안, M2 확정) | `VAL.password.required` `VAL.password.min`   |
+| 매장 이름 | 필수, 1~30자                           | `VAL.storeName.required` `VAL.storeName.max` |
+| 업종      | 필수, 5개 중 선택                      | `VAL.businessType.required`                  |
 
-| 항목 | 내용 |
-|---|---|
-| 검증 시점 | 제출 시도 후 + 필드 blur. 첫 오류 필드로 포커스 이동 |
-| 제출 | Enter로 제출, 중복 제출 방지 (`loading`) |
-| 로그인 실패 후 | 비밀번호만 비우고 이메일은 유지, 포커스는 오류 알림 → 비밀번호 필드 |
-| 비밀번호 보기 | 토글 `BTN.showPassword`/`BTN.hidePassword`(`aria-label`), `aria-pressed` |
-| 포커스 순서 | (가입) 이메일 → 비밀번호 → 보기 토글 → 매장 이름 → 업종 → 가입하기 → 로그인 링크. (로그인) 이메일 → 비밀번호 → 토글 → 로그인 → 가입 링크 |
-| 첫 진입 포커스 | 이메일 필드 (모바일은 자동 포커스하지 않고 사용자가 탭 — 키보드가 로고를 가리는 걸 피해요) |
-| 키보드(모바일) | 이메일 `inputMode=email`, 소프트 키보드가 열려도 CTA가 보이도록 `scroll-padding` |
-| M1 mock | 형식이 맞으면 서버가 항상 성공시켜요. 가입 후 대시보드는 **신규 매장 빈 상태** (`EMPTY.dashboard`) |
+| 항목           | 내용                                                                                                                                     |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 검증 시점      | 제출 시도 후 + 필드 blur. 첫 오류 필드로 포커스 이동                                                                                     |
+| 제출           | Enter로 제출, 중복 제출 방지 (`loading`)                                                                                                 |
+| 로그인 실패 후 | 비밀번호만 비우고 이메일은 유지, 포커스는 오류 알림 → 비밀번호 필드                                                                      |
+| 비밀번호 보기  | 토글 `BTN.showPassword`/`BTN.hidePassword`(`aria-label`), `aria-pressed`                                                                 |
+| 포커스 순서    | (가입) 이메일 → 비밀번호 → 보기 토글 → 매장 이름 → 업종 → 가입하기 → 로그인 링크. (로그인) 이메일 → 비밀번호 → 토글 → 로그인 → 가입 링크 |
+| 첫 진입 포커스 | 이메일 필드 (모바일은 자동 포커스하지 않고 사용자가 탭 — 키보드가 로고를 가리는 걸 피해요)                                               |
+| 키보드(모바일) | 이메일 `inputMode=email`, 소프트 키보드가 열려도 CTA가 보이도록 `scroll-padding`                                                         |
+| M1 mock        | 형식이 맞으면 서버가 항상 성공시켜요. 가입 후 대시보드는 **신규 매장 빈 상태** (`EMPTY.dashboard`)                                       |
 
 ## 6. 문구
 
-| 위치 | 문구 |
-|---|---|
-| 로그인 제목·보조 | `TEXT.auth.login.title` · `TEXT.auth.login.sub` |
-| 가입 제목·보조 | `TEXT.auth.signup.title` · `TEXT.auth.signup.sub` |
-| 필드 라벨 | 이메일 · 비밀번호 · 매장 이름 · 업종 |
-| 업종 | 카페 · 디저트 · 베이커리 · 음식점 · 기타 |
-| placeholder | 이메일 "owner@example.com" · 매장 이름 "예) 민지네 카페" |
-| 링크 | `TEXT.auth.login.toSignup` · `TEXT.auth.signup.toLogin` |
-| 버튼 | `BTN.login` · `BTN.signup` |
-| 오류 | `VAL.*` · `ERR.LOGIN_FAILED` · `ERR.CONFLICT_EMAIL` · `ERR.INTERNAL` · `ERR.NETWORK` |
+| 위치             | 문구                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------ |
+| 로그인 제목·보조 | `TEXT.auth.login.title` · `TEXT.auth.login.sub`                                      |
+| 가입 제목·보조   | `TEXT.auth.signup.title` · `TEXT.auth.signup.sub`                                    |
+| 필드 라벨        | 이메일 · 비밀번호 · 매장 이름 · 업종                                                 |
+| 업종             | 카페 · 디저트 · 베이커리 · 음식점 · 기타                                             |
+| placeholder      | 이메일 "owner@example.com" · 매장 이름 "예) 민지네 카페"                             |
+| 링크             | `TEXT.auth.login.toSignup` · `TEXT.auth.signup.toLogin`                              |
+| 버튼             | `BTN.login` · `BTN.signup`                                                           |
+| 오류             | `VAL.*` · `ERR.LOGIN_FAILED` · `ERR.CONFLICT_EMAIL` · `ERR.INTERNAL` · `ERR.NETWORK` |
 
 ## 7. 접근성 체크
 

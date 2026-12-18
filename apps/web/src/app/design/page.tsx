@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+
 import { DesignShowcase } from "./_components/DesignShowcase";
 
 export default function DesignPage() {

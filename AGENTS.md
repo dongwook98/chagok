@@ -4,7 +4,8 @@
 
 ## 명령어
 
-- 검증: `pnpm verify` (typecheck + lint + test, 전체 워크스페이스), 빌드까지 `pnpm verify:full`, 커밋 전 빠른 검사 `pnpm check`
+- 검증: `pnpm verify` (format:check + typecheck + lint + test, 전체 워크스페이스), 빌드까지 `pnpm verify:full`, 커밋 전 빠른 검사 `pnpm check`
+- 포맷: `pnpm format` (Prettier로 전체 정리), 확인만 `pnpm format:check`
 - 개발 서버: `pnpm dev` (http://localhost:3000)
 - 빌드: `pnpm --filter @chagok/web build`
 
@@ -32,14 +33,14 @@ apps/web/src/
 2. **공개 API(`index.ts`)로만.** 다른 도메인(`@/domains/sales`)과 shared 세그먼트(`@/shared/ui`, `@/shared/lib` …)는 `index.ts`로만 가져와요. `@/domains/sales/components/X`, `@/shared/ui/Button`은 안 돼요. 같은 도메인·같은 shared 세그먼트 안에서는 상대 경로로 어느 파일이든 가져와도 돼요.
 3. **도메인끼리는 허용된 방향만.** 아래 표에 없는 도메인 간 import는 에러예요. 새 의존이 필요하면 표와 ARCHITECTURE.md 3.3을 먼저 고쳐요. `import/no-cycle`이 순환을 한 번 더 막아요.
 
-   | 도메인 | import 가능한 다른 도메인 |
-   | --- | --- |
-   | `dashboard` | sales, expenses, inventory, closing, activity |
-   | `app-shell` | sales, expenses, inventory, store |
-   | `sales` | closing |
-   | `expenses` | closing |
-   | `store` | expenses |
-   | `auth` · `inventory` · `closing` · `activity` | 없음 |
+   | 도메인                                        | import 가능한 다른 도메인                     |
+   | --------------------------------------------- | --------------------------------------------- |
+   | `dashboard`                                   | sales, expenses, inventory, closing, activity |
+   | `app-shell`                                   | sales, expenses, inventory, store             |
+   | `sales`                                       | closing                                       |
+   | `expenses`                                    | closing                                       |
+   | `store`                                       | expenses                                      |
+   | `auth` · `inventory` · `closing` · `activity` | 없음                                          |
 
 4. **`app/` 라우트는 `@/domains/<x>`(공개 API)와 `@/shared/<세그먼트>`만** 가져와 화면 컴포넌트 하나를 그려요. 도메인 내부로 가는 상대 경로(`../../domains/sales/components/X`)도 막혀요. 예외는 하나예요. 개발 전용 `/design` 라우트처럼 `app/<라우트>/_components`(Next 비공개 폴더)는 **그 라우트의 파일에서만** 상대 경로로 가져와요.
 
@@ -58,11 +59,11 @@ apps/web/src/
 
 ## 검증 단계
 
-| 단계 | 언제 | 명령 | 내용 |
-|---|---|---|---|
-| 빠른 검사 | 커밋할 때 자동 (pre-commit hook) | `pnpm check` | 스테이징된 파일 lint 자동 수정 + 관련 테스트 |
-| 전체 검사 | PR 올리기 전 (로컬) | `pnpm verify` | 타입 검사 + lint + 전체 테스트 |
-| CI | PR마다 (GitHub Actions) | `pnpm verify:full` | verify + 빌드 |
+| 단계      | 언제                             | 명령               | 내용                                                          |
+| --------- | -------------------------------- | ------------------ | ------------------------------------------------------------- |
+| 빠른 검사 | 커밋할 때 자동 (pre-commit hook) | `pnpm check`       | 스테이징된 파일 포맷(Prettier) → lint 자동 수정 → 관련 테스트 |
+| 전체 검사 | PR 올리기 전 (로컬)              | `pnpm verify`      | 포맷 검사 + 타입 검사 + lint + 전체 테스트                    |
+| CI        | PR마다 (GitHub Actions)          | `pnpm verify:full` | verify + 빌드                                                 |
 
 - hook을 건너뛰지 않아요 (`--no-verify`, `SKIP_SIMPLE_GIT_HOOKS` 금지).
 - **CI가 통과하지 않은 PR은 머지하지 않아요.** (비공개 무료 플랜이라 GitHub가 막아 주지 않아요. 규칙으로 지켜요.)
@@ -79,6 +80,7 @@ apps/web/src/
 
 ## 문서
 
+- 코드 컨벤션: [docs/conventions/README.md](docs/conventions/README.md) — 주제별 결정 규칙(구조·컴포넌트·상태·훅·타입·Query·렌더링·라이브러리)과 도메인 정확성·함정·입력 UX·체크리스트. 외부 스킬(.claude/skills)과 다른 점은 README가 우선
 - 제품·디자인 결정(기준 문서): [docs/design/DECISIONS.md](docs/design/DECISIONS.md)
 - 디자인 시스템: [docs/design/DESIGN-SYSTEM.md](docs/design/DESIGN-SYSTEM.md) (색·타이포 [COLOR-TYPOGRAPHY](docs/design/COLOR-TYPOGRAPHY.md), [COMPONENT-GUIDE](docs/design/COMPONENT-GUIDE.md), [RESPONSIVE-GUIDE](docs/design/RESPONSIVE-GUIDE.md))
 - 브랜드: [docs/design/BRAND-GUIDE.md](docs/design/BRAND-GUIDE.md)

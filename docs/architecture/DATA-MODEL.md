@@ -94,51 +94,51 @@ erDiagram
 
 ## 2. 공통 규칙
 
-| 항목 | 규칙 |
-|---|---|
-| 금액 | 정수 원(KRW), 최대 9,999,999,999 |
-| 수량 | 소수 둘째 자리까지 `decimal(10,2)` |
-| 영업일 | `businessDate` = KST 달력 날짜 `YYYY-MM-DD` |
-| 타임스탬프 | ISO-8601 UTC |
-| ID | 문자열(cuid 또는 uuid, M2에서 확정) |
-| 범위 | 모든 매장 소속 데이터는 `storeId`로 범위가 제한돼요 |
-| 파생 값 | 일 합계·월 누적·결제수단 비율·카테고리별 지출은 계산하고 저장하지 않아요 (마감 스냅샷 제외) |
+| 항목       | 규칙                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------- |
+| 금액       | 정수 원(KRW), 최대 9,999,999,999                                                            |
+| 수량       | 소수 둘째 자리까지 `decimal(10,2)`                                                          |
+| 영업일     | `businessDate` = KST 달력 날짜 `YYYY-MM-DD`                                                 |
+| 타임스탬프 | ISO-8601 UTC                                                                                |
+| ID         | 문자열(cuid 또는 uuid, M2에서 확정)                                                         |
+| 범위       | 모든 매장 소속 데이터는 `storeId`로 범위가 제한돼요                                         |
+| 파생 값    | 일 합계·월 누적·결제수단 비율·카테고리별 지출은 계산하고 저장하지 않아요 (마감 스냅샷 제외) |
 
 ## 3. 엔티티
 
 ### 3.1 User
 
-| 필드 | 타입 | 제약 | 비고 |
-|---|---|---|---|
-| id | string | PK | |
-| email | string | unique, 이메일 형식 | |
-| passwordHash | string | not null | argon2 (M2). M1 mock은 저장 안 함 |
-| createdAt | datetime | not null | |
+| 필드         | 타입     | 제약                | 비고                              |
+| ------------ | -------- | ------------------- | --------------------------------- |
+| id           | string   | PK                  |                                   |
+| email        | string   | unique, 이메일 형식 |                                   |
+| passwordHash | string   | not null            | argon2 (M2). M1 mock은 저장 안 함 |
+| createdAt    | datetime | not null            |                                   |
 
 ### 3.2 Store
 
-| 필드 | 타입 | 제약 | 비고 |
-|---|---|---|---|
-| id | string | PK | |
-| userId | string | FK, unique | User 1 : Store 1 |
-| name | string | 1~30자 | 매장 이름 |
-| businessType | enum | `cafe` `dessert` `bakery` `restaurant` `etc` | 카페·디저트·베이커리·음식점·기타 |
-| defaultStartingCash | int | ≥ 0, 기본 0 | 마감 화면 시작 시재의 기본값 (Won) |
-| createdAt | datetime | not null | |
+| 필드                | 타입     | 제약                                         | 비고                               |
+| ------------------- | -------- | -------------------------------------------- | ---------------------------------- |
+| id                  | string   | PK                                           |                                    |
+| userId              | string   | FK, unique                                   | User 1 : Store 1                   |
+| name                | string   | 1~30자                                       | 매장 이름                          |
+| businessType        | enum     | `cafe` `dessert` `bakery` `restaurant` `etc` | 카페·디저트·베이커리·음식점·기타   |
+| defaultStartingCash | int      | ≥ 0, 기본 0                                  | 마감 화면 시작 시재의 기본값 (Won) |
+| createdAt           | datetime | not null                                     |                                    |
 
 ### 3.3 SalesEntry
 
-| 필드 | 타입 | 제약 | 비고 |
-|---|---|---|---|
-| id | string | PK | |
-| storeId | string | FK | |
-| businessDate | date | not null | 하루 여러 건 가능 |
-| card | int | ≥ 0 | 카드 |
-| cash | int | ≥ 0 | 현금 |
-| transfer | int | ≥ 0 | 계좌이체 |
-| delivery | int | ≥ 0 | 배달앱 |
-| memo | string? | ≤ 200자 | |
-| createdAt / updatedAt | datetime | not null | |
+| 필드                  | 타입     | 제약     | 비고              |
+| --------------------- | -------- | -------- | ----------------- |
+| id                    | string   | PK       |                   |
+| storeId               | string   | FK       |                   |
+| businessDate          | date     | not null | 하루 여러 건 가능 |
+| card                  | int      | ≥ 0      | 카드              |
+| cash                  | int      | ≥ 0      | 현금              |
+| transfer              | int      | ≥ 0      | 계좌이체          |
+| delivery              | int      | ≥ 0      | 배달앱            |
+| memo                  | string?  | ≤ 200자  |                   |
+| createdAt / updatedAt | datetime | not null |                   |
 
 - 네 금액 중 **하나 이상은 0보다 커야** 해요.
 - `total = card + cash + transfer + delivery`는 파생 값이에요 (응답에는 편의상 포함).
@@ -146,14 +146,14 @@ erDiagram
 
 ### 3.4 ExpenseCategory
 
-| 필드 | 타입 | 제약 | 비고 |
-|---|---|---|---|
-| id | string | PK | |
-| storeId | string | FK | |
-| name | string | 1~20자 | 보관되지 않은 카테고리 사이에서 매장 내 unique |
-| sortOrder | int | ≥ 0 | 표시 순서 |
-| isDefault | boolean | not null | 가입 시 시드된 6개는 true |
-| archivedAt | datetime? | | 삭제 = 보관 |
+| 필드       | 타입      | 제약     | 비고                                           |
+| ---------- | --------- | -------- | ---------------------------------------------- |
+| id         | string    | PK       |                                                |
+| storeId    | string    | FK       |                                                |
+| name       | string    | 1~20자   | 보관되지 않은 카테고리 사이에서 매장 내 unique |
+| sortOrder  | int       | ≥ 0      | 표시 순서                                      |
+| isDefault  | boolean   | not null | 가입 시 시드된 6개는 true                      |
+| archivedAt | datetime? |          | 삭제 = 보관                                    |
 
 - 가입 시 기본 6개 시드: 재료비, 인건비, 임대료, 공과금, 소모품, 기타.
 - 이름 변경은 가능해요 (`isDefault`여도).
@@ -162,63 +162,63 @@ erDiagram
 
 ### 3.5 Expense
 
-| 필드 | 타입 | 제약 | 비고 |
-|---|---|---|---|
-| id | string | PK | |
-| storeId | string | FK | |
-| businessDate | date | not null | |
-| categoryId | string | FK | 보관된 카테고리도 허용(과거 기록). 새 지출은 보관된 카테고리 선택 불가 |
-| amount | int | > 0 | |
-| memo | string? | ≤ 200자 | |
-| createdAt / updatedAt | datetime | not null | |
+| 필드                  | 타입     | 제약     | 비고                                                                   |
+| --------------------- | -------- | -------- | ---------------------------------------------------------------------- |
+| id                    | string   | PK       |                                                                        |
+| storeId               | string   | FK       |                                                                        |
+| businessDate          | date     | not null |                                                                        |
+| categoryId            | string   | FK       | 보관된 카테고리도 허용(과거 기록). 새 지출은 보관된 카테고리 선택 불가 |
+| amount                | int      | > 0      |                                                                        |
+| memo                  | string?  | ≤ 200자  |                                                                        |
+| createdAt / updatedAt | datetime | not null |                                                                        |
 
 인덱스: `(storeId, businessDate)`, `(storeId, categoryId)`.
 
 ### 3.6 InventoryItem
 
-| 필드 | 타입 | 제약 | 비고 |
-|---|---|---|---|
-| id | string | PK | |
-| storeId | string | FK | |
-| name | string | 1~30자 | |
-| unit | enum | `ea` `kg` `L` | 라벨: 개 · kg · L |
-| quantity | decimal(10,2) | ≥ 0 | 현재 수량 |
-| minQuantity | decimal(10,2) | ≥ 0 | 최소 수량 |
-| archivedAt | datetime? | | 삭제 = 보관 |
-| createdAt / updatedAt | datetime | not null | |
+| 필드                  | 타입          | 제약          | 비고              |
+| --------------------- | ------------- | ------------- | ----------------- |
+| id                    | string        | PK            |                   |
+| storeId               | string        | FK            |                   |
+| name                  | string        | 1~30자        |                   |
+| unit                  | enum          | `ea` `kg` `L` | 라벨: 개 · kg · L |
+| quantity              | decimal(10,2) | ≥ 0           | 현재 수량         |
+| minQuantity           | decimal(10,2) | ≥ 0           | 최소 수량         |
+| archivedAt            | datetime?     |               | 삭제 = 보관       |
+| createdAt / updatedAt | datetime      | not null      |                   |
 
 - **재고 부족** = `quantity < minQuantity` (파생, 저장 안 함). 같으면 부족이 아니에요.
 
 ### 3.7 StockAdjustment
 
-| 필드 | 타입 | 제약 | 비고 |
-|---|---|---|---|
-| id | string | PK | |
-| itemId | string | FK | |
-| delta | decimal(10,2) | ≠ 0 | +/- 조정량 |
-| quantityAfter | decimal(10,2) | ≥ 0 | 조정 후 수량 |
-| createdAt | datetime | not null | |
+| 필드          | 타입          | 제약     | 비고         |
+| ------------- | ------------- | -------- | ------------ |
+| id            | string        | PK       |              |
+| itemId        | string        | FK       |              |
+| delta         | decimal(10,2) | ≠ 0      | +/- 조정량   |
+| quantityAfter | decimal(10,2) | ≥ 0      | 조정 후 수량 |
+| createdAt     | datetime      | not null |              |
 
 - 조정 결과가 0 미만이면 **거절**해요 (`INSUFFICIENT_STOCK`).
 - 조정은 `InventoryItem.quantity` 갱신과 한 트랜잭션이에요.
 
 ### 3.8 DailyClosing
 
-| 필드 | 타입 | 제약 | 비고 |
-|---|---|---|---|
-| id | string | PK | |
-| storeId | string | FK | |
-| businessDate | date | unique per store | `(storeId, businessDate)` |
-| status | enum | `closed` `reopened` | |
-| salesByMethod | json | 스냅샷 | `{card, cash, transfer, delivery}` |
-| expenseTotal | int | 스냅샷 | |
-| startingCash | int | ≥ 0 | 마감 때 입력한 시작 시재. 기본값은 `Store.defaultStartingCash` |
-| cashExpected | int | 스냅샷 | `startingCash` + 그날 현금 매출 합계 |
-| cashCounted | int | ≥ 0 | 사용자가 센 금액 |
-| cashDiff | int | | `cashCounted - cashExpected` (음수 가능) |
-| memo | string? | ≤ 200자 | |
-| closedAt | datetime | not null | |
-| reopenedAt | datetime? | | |
+| 필드          | 타입      | 제약                | 비고                                                           |
+| ------------- | --------- | ------------------- | -------------------------------------------------------------- |
+| id            | string    | PK                  |                                                                |
+| storeId       | string    | FK                  |                                                                |
+| businessDate  | date      | unique per store    | `(storeId, businessDate)`                                      |
+| status        | enum      | `closed` `reopened` |                                                                |
+| salesByMethod | json      | 스냅샷              | `{card, cash, transfer, delivery}`                             |
+| expenseTotal  | int       | 스냅샷              |                                                                |
+| startingCash  | int       | ≥ 0                 | 마감 때 입력한 시작 시재. 기본값은 `Store.defaultStartingCash` |
+| cashExpected  | int       | 스냅샷              | `startingCash` + 그날 현금 매출 합계                           |
+| cashCounted   | int       | ≥ 0                 | 사용자가 센 금액                                               |
+| cashDiff      | int       |                     | `cashCounted - cashExpected` (음수 가능)                       |
+| memo          | string?   | ≤ 200자             |                                                                |
+| closedAt      | datetime  | not null            |                                                                |
+| reopenedAt    | datetime? |                     |                                                                |
 
 - `closed`인 날짜의 매출·지출 생성·수정·삭제는 **409 `DAY_CLOSED`**.
 - 재오픈 가능. 다시 마감하면 스냅샷을 덮어써요.
@@ -226,50 +226,50 @@ erDiagram
 
 ### 3.9 Activity (append-only)
 
-| 필드 | 타입 | 제약 | 비고 |
-|---|---|---|---|
-| id | string | PK | |
-| storeId | string | FK | |
-| type | enum | 아래 표 | |
-| summary | string | 해요체 문구 | 예) "카드 매출 120,000원을 입력했어요" |
-| refId | string? | | 대상 리소스 id (삭제된 경우도 보존) |
-| createdAt | datetime | not null | 정렬·커서 기준 |
+| 필드      | 타입     | 제약        | 비고                                   |
+| --------- | -------- | ----------- | -------------------------------------- |
+| id        | string   | PK          |                                        |
+| storeId   | string   | FK          |                                        |
+| type      | enum     | 아래 표     |                                        |
+| summary   | string   | 해요체 문구 | 예) "카드 매출 120,000원을 입력했어요" |
+| refId     | string?  |             | 대상 리소스 id (삭제된 경우도 보존)    |
+| createdAt | datetime | not null    | 정렬·커서 기준                         |
 
-| type | 발생 시점 |
-|---|---|
-| `sale.created` `sale.updated` `sale.deleted` | 매출 변경 |
-| `expense.created` `expense.updated` `expense.deleted` | 지출 변경 |
-| `stock.adjusted` | 재고 조정 |
-| `item.created` | 품목 추가 |
-| `day.closed` `day.reopened` | 마감·재오픈 |
+| type                                                  | 발생 시점   |
+| ----------------------------------------------------- | ----------- |
+| `sale.created` `sale.updated` `sale.deleted`          | 매출 변경   |
+| `expense.created` `expense.updated` `expense.deleted` | 지출 변경   |
+| `stock.adjusted`                                      | 재고 조정   |
+| `item.created`                                        | 품목 추가   |
+| `day.closed` `day.reopened`                           | 마감·재오픈 |
 
 수정·삭제·추가 불가(append-only). 대상이 사라져도 기록은 유지돼요.
 
 ## 4. 파생 값
 
-| 값 | 계산 |
-|---|---|
-| 일 매출 합계 | 해당 날짜 SalesEntry 네 금액 합 |
-| 일 결제수단별 합계 | 해당 날짜 결제수단별 합 |
-| 일 지출 합계 | 해당 날짜 Expense.amount 합 |
-| 월 누적 | 해당 월 1일~기준일 합 |
-| 지출 카테고리별 | 월 누적 기준 groupBy categoryId, 금액 내림차순 |
-| 재고 부족 | `quantity < minQuantity` (API: 품목 필드 `isLow`, 목록 필터 `lowStock`) |
-| 예상 현금 | `cashExpected = startingCash + 해당 날짜 현금 매출 합계` |
-| 현금 차액 | `cashDiff = cashCounted − cashExpected` (음수 가능) |
+| 값                 | 계산                                                                    |
+| ------------------ | ----------------------------------------------------------------------- |
+| 일 매출 합계       | 해당 날짜 SalesEntry 네 금액 합                                         |
+| 일 결제수단별 합계 | 해당 날짜 결제수단별 합                                                 |
+| 일 지출 합계       | 해당 날짜 Expense.amount 합                                             |
+| 월 누적            | 해당 월 1일~기준일 합                                                   |
+| 지출 카테고리별    | 월 누적 기준 groupBy categoryId, 금액 내림차순                          |
+| 재고 부족          | `quantity < minQuantity` (API: 품목 필드 `isLow`, 목록 필터 `lowStock`) |
+| 예상 현금          | `cashExpected = startingCash + 해당 날짜 현금 매출 합계`                |
+| 현금 차액          | `cashDiff = cashCounted − cashExpected` (음수 가능)                     |
 
 > 현금 지출은 시재에 반영하지 않아요(M1). 결정 근거는 [PRD 결정된 질문](../product/PRD.md#9-결정된-질문)을 참고해요.
 
 ## 5. contracts 매핑 (4단계에서 추가)
 
-| 엔티티 | 파일 |
-|---|---|
-| Store, User | `auth.contract.ts`, `store.contract.ts` |
-| SalesEntry | `sales.contract.ts` |
-| Expense, ExpenseCategory | `expenses.contract.ts` |
-| InventoryItem, StockAdjustment | `inventory.contract.ts` |
-| DailyClosing | `closing.contract.ts` |
-| Activity | `activity.contract.ts` |
-| 대시보드 응답 | `dashboard.contract.ts` |
+| 엔티티                         | 파일                                    |
+| ------------------------------ | --------------------------------------- |
+| Store, User                    | `auth.contract.ts`, `store.contract.ts` |
+| SalesEntry                     | `sales.contract.ts`                     |
+| Expense, ExpenseCategory       | `expenses.contract.ts`                  |
+| InventoryItem, StockAdjustment | `inventory.contract.ts`                 |
+| DailyClosing                   | `closing.contract.ts`                   |
+| Activity                       | `activity.contract.ts`                  |
+| 대시보드 응답                  | `dashboard.contract.ts`                 |
 
 > 현재 `primitives.ts`의 `ExpenseCategorySchema`는 `z.string()`이에요. 카테고리가 엔티티(`id`+`name`)가 되므로 4단계에서 `expenses.contract.ts`로 대체해요.

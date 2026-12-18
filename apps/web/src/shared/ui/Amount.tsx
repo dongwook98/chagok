@@ -1,4 +1,5 @@
 import type { HTMLAttributes } from "react";
+
 import { cn, formatSignedWon, formatWon } from "../lib";
 
 export type AmountTone = "default" | "income" | "expense" | "sub";
@@ -18,7 +19,13 @@ type AmountProps = Omit<HTMLAttributes<HTMLSpanElement>, "children"> & {
 };
 
 /** 금액 표시. 크기는 className(text-display-sm 등)으로 정해요. */
-export function Amount({ value, tone = "default", signed = false, className, ...props }: AmountProps) {
+export function Amount({
+  value,
+  tone = "default",
+  signed = false,
+  className,
+  ...props
+}: AmountProps) {
   return (
     <span className={cn("num", TONES[tone], className)} {...props}>
       {signed ? formatSignedWon(value) : formatWon(value)}
