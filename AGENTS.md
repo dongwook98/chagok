@@ -80,7 +80,7 @@ apps/web/src/
 
 ## 문서
 
-- 코드 컨벤션: [docs/conventions/README.md](docs/conventions/README.md) — 도구가 못 잡는 것만: [DOMAIN](docs/conventions/DOMAIN.md)(영업일·금액·수량·마감), [PLACEMENT](docs/conventions/PLACEMENT.md)(어느 레이어에 둘지), [PITFALLS](docs/conventions/PITFALLS.md)(스택 함정), [INPUT-UX](docs/conventions/INPUT-UX.md)(입력 패턴), [AGENT-CHECKLIST](docs/conventions/AGENT-CHECKLIST.md)(자주 하는 실수·PR 셀프 체크). 불변 규칙이 우선
+- 코드 컨벤션: [docs/conventions/README.md](docs/conventions/README.md) — 주제별 결정 규칙(구조·컴포넌트·상태·훅·타입·Query·렌더링·라이브러리)과 도메인 정확성·함정·입력 UX·체크리스트. 외부 스킬(.claude/skills)과 다른 점은 README가 우선
 - 제품·디자인 결정(기준 문서): [docs/design/DECISIONS.md](docs/design/DECISIONS.md)
 - 디자인 시스템: [docs/design/DESIGN-SYSTEM.md](docs/design/DESIGN-SYSTEM.md) (색·타이포 [COLOR-TYPOGRAPHY](docs/design/COLOR-TYPOGRAPHY.md), [COMPONENT-GUIDE](docs/design/COMPONENT-GUIDE.md), [RESPONSIVE-GUIDE](docs/design/RESPONSIVE-GUIDE.md))
 - 브랜드: [docs/design/BRAND-GUIDE.md](docs/design/BRAND-GUIDE.md)

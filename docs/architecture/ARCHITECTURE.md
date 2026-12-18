@@ -190,6 +190,8 @@ flowchart LR
 | 가입·로그인                            | `auth` (전체 캐시 초기화)                                  |
 | 로그아웃                               | 전체 캐시 초기화                                           |
 
+낙관적 업데이트 정책은 [docs/conventions/QUERY.md](../conventions/QUERY.md)를 따라요. 서버가 계산하는 집계 쿼리(`dashboard`, `closings`)는 항상 invalidate해요.
+
 ## 6. MSW (M1)
 
 | 항목    | 내용                                                              |

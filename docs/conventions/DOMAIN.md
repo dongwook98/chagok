@@ -2,7 +2,7 @@
 
 차곡은 돈과 날짜를 다루는 앱이라 "대충 맞는" 코드가 곧 버그예요. 아래는 이미 결정된 규칙이에요. 근거 문서: [DATA-MODEL](../architecture/DATA-MODEL.md) · [API-SPEC](../api/API-SPEC.md) · [UX-WRITING](../UX-WRITING.md) · [GLOSSARY](../GLOSSARY.md).
 
-> 표시한 헬퍼(`shared/lib/date`, `shared/lib/money`, `shared/lib/quantity`)는 **아직 없어요.** 해당 기능을 처음 만드는 슬라이스에서 같이 추가하고 테스트를 붙여요.
+> 표시한 헬퍼(`shared/lib/date`, `shared/lib/money`, `shared/lib/quantity`)는 **아직 없어요.** 해당 기능을 처음 만드는 도메인 작업에서 같이 추가하고 테스트를 붙여요.
 
 ## 1. 영업일은 KST 문자열이에요
 
@@ -101,7 +101,7 @@ const amount = parseWon(text); // null이면 필드 오류 (VAL.sale.amount.min 
 
 ## 7. "어제보다 …" 비교 문구는 함수 하나예요
 
-`entities/sale`의 `getSalesComparison({ today, diff })`가 `CMP.*` 6가지를 모두 맡아요. 어제 매출 = `today - diff`예요. 규칙 순서는 [DASHBOARD 4절](../screens/DASHBOARD.md)을 그대로 따라요.
+`domains/sales/model`의 `getSalesComparison({ today, diff })`가 `CMP.*` 6가지를 모두 맡아요. 어제 매출 = `today - diff`예요. 규칙 순서는 [DASHBOARD 4절](../screens/DASHBOARD.md)을 그대로 따라요.
 
 | 순서 | 조건                 | 키                    | 결과                                          |
 | ---- | -------------------- | --------------------- | --------------------------------------------- |

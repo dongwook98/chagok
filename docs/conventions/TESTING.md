@@ -16,7 +16,7 @@ Vitest 3 + jsdom + React Testing Library. 전체 전략은 [ARCHITECTURE 10절](
 | contracts 스키마                       | 경계값과 해요체 오류 메시지 (`safeParse`)                                               |
 | `cn` 토큰 목록                         | `FONT_SIZE_TOKENS` ↔ `globals.css` 일치 (이미 있음). 새 토큰 시 케이스 추가             |
 
-## 2. 훅·위젯은 MSW로
+## 2. 훅·화면 컴포넌트는 MSW로
 
 - 네트워크가 있는 테스트는 `shared/mocks/server.ts`(`setupServer`)와 **브라우저와 같은 핸들러**를 써요. 생명주기는 `vitest.setup.ts`에서 한 번 (`listen` / `resetHandlers` / `close`), `onUnhandledRequest: "error"`.
 - 테스트마다 **새 `QueryClient`**(`retry: false`)와 래퍼를 써요. 핸들러의 `delay`는 테스트에서 0으로 줄여요.

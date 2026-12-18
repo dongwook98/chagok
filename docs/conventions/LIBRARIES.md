@@ -1,47 +1,49 @@
-# 라이브러리 결정
+# 라이브러리 규칙
 
-버전은 `apps/web/package.json` 기준이에요. 새 라이브러리는 PR에서 이유를 적고 Node 20.10 `engines`를 확인해요. 동작 함정은 [PITFALLS](PITFALLS.md)에 있어요.
+버전은 `apps/web/package.json` 기준이에요. TanStack Query는 [QUERY](QUERY.md), 상태 배치는 [STATE](STATE.md), 함정은 [PITFALLS](PITFALLS.md)에 있어요.
 
-## TanStack Query
+## 1. 무엇을 쓰나
 
-| 무엇                         | 위치                                                                                              |
-| ---------------------------- | ------------------------------------------------------------------------------------------------- |
-| `QueryClient` 기본값         | `app/providers.tsx` 한 곳 ([기본값 표](PITFALLS.md#4-tanstack-query-기본값은-차곡에-맞지-않아요)) |
-| fetch 클라이언트, `ApiError` | `shared/api`                                                                                      |
-| 키 + 조회 `queryOptions`     | `entities/<x>/api/<x>.queries.ts` (`xxxKeys`, `xxxQueries`)                                       |
-| mutation 훅                  | `features/<x>/api/use-<action>.ts`                                                                |
+| 필요        | 쓰는 것                            | 쓰지 않는 것                                   |
+| ----------- | ---------------------------------- | ---------------------------------------------- |
+| 서버 데이터 | TanStack Query 5                   | SWR, `useEffect` + `fetch`, Server Action (M1) |
+| UI 상태     | Zustand 5                          | Redux, Context로 만든 전역 스토어              |
+| 폼          | React Hook Form 7 + `zodResolver`  | 직접 만든 `useState` 폼, Formik                |
+| 검증·타입   | Zod 4 (`packages/contracts`에만)   | Yup, 수동 `typeof` 검증                        |
+| 스타일      | Tailwind 4 + `cn()`                | CSS 모듈, styled-components, `@apply`          |
+| UI 부품     | shadcn/ui (필요할 때 한 개씩 복사) | MUI, Chakra 등 통째로 설치하는 UI 키트         |
+| 아이콘      | lucide-react                       | 다른 아이콘 세트, 이모지                       |
+| 차트        | Recharts (shadcn `chart`)          | Chart.js, D3 직접                              |
+| 날짜        | `Intl` + `shared/lib/date`         | dayjs, date-fns, moment                        |
+| API 모킹    | MSW 2                              | json-server, 하드코딩 목업                     |
+| 테스트      | Vitest + Testing Library + MSW     | Jest, Enzyme                                   |
 
-- 키는 [ARCHITECTURE 5.1](../architecture/ARCHITECTURE.md#51-쿼리-키-규칙) 표 그대로, `xxxKeys.all` → `list(params)` → `detail(id)`로 prefix가 넓은 쪽부터 이어요. 컴포넌트에 문자열 키를 쓰지 않아요.
-- mutation은 성공 시 [ARCHITECTURE 5.2](../architecture/ARCHITECTURE.md#52-mutation--무효화)의 쿼리를 `xxxKeys.all`로 invalidate해요. 다른 엔티티 키는 그 엔티티 `index.ts`로 가져와요.
-- 파생 값은 `select`로, 오류는 `error instanceof ApiError`로 좁혀요.
+## 2. 새 라이브러리 추가
 
-```ts
-export const saleQueries = {
-  summary: (date: IsoDate) =>
-    queryOptions({ queryKey: saleKeys.summary(date), queryFn: () => fetchSalesSummary(date) }),
-};
-```
+- 위 표로 안 되는 이유를 PR에 적어요. 표에 한 줄을 추가해요.
+- `engines`가 Node 20.10에서 돌아가는지 확인해요 (설치 후 `pnpm verify:full`).
+- 번들 영향이 크면(50KB gzip 이상) `next/dynamic` lazy 로드 계획을 같이 적어요.
+- 기능 하나를 위해 큰 라이브러리를 넣지 않아요. 20줄 이하로 직접 쓸 수 있으면 `shared/lib`에 써요.
 
-## Zustand
+## 3. Zustand
 
-- UI 상태만 (시트 열림·종류, 사이드바 접힘, 사용자가 고른 날짜·범위). 서버 데이터·폼 값·"오늘"·파생 값은 넣지 않아요. `persist`는 쓰지 않아요.
-- 위치: 그 UI를 소유한 슬라이스의 `model/<name>.store.ts` (예: `widgets/quick-entry-sheet/model/quick-entry.store.ts`). `index.ts`로 훅만 내보내요.
-- `create<State>()(…)` 커리 형태, **selector로 구독**해요 (`useStore((s) => s.isOpen)`). 여러 값은 `useShallow`. 구조분해로 스토어 전체를 받지 않아요.
+- 규칙은 [STATE 4](STATE.md#4-zustand). `create<State>()(…)` 커리 형태, selector 구독, `persist` 금지.
 
-## React Hook Form
+## 4. React Hook Form
 
-- 검증은 `zodResolver` + contracts 스키마예요. 문구는 스키마 `error`에 UX-WRITING `VAL.*`를 넣어요.
+- 검증은 `zodResolver` + contracts 스키마. 문구는 스키마 `error`에 UX-WRITING `VAL.*`를 넣어요.
 - 타입: `useForm<z.input<typeof S>, unknown, z.output<typeof S>>` — 필드 값은 input, `onSubmit` 값은 output.
-- 일반 입력은 `register`, 커스텀 입력(`NumberKeypad`, 세그먼트)에만 `Controller`. 금액은 폼 상태에 `number`로 넣어요 ([DOMAIN 3](DOMAIN.md#3-금액은-정수-원이에요)).
-- 서버 `VALIDATION_ERROR.details`는 `setError`로 필드에 연결해요 ([INPUT-UX 3](INPUT-UX.md#3-저장)).
-- 폼 값에서 나오는 표시는 `watch`로 렌더 중 계산해요.
+- 일반 입력은 `register`, 커스텀 입력(`NumberKeypad`, 세그먼트)에만 `Controller`. 금액은 폼 상태에 `number`로 ([DOMAIN](DOMAIN.md)).
+- 서버 `VALIDATION_ERROR.details`는 `setError`로 필드에 연결해요 ([INPUT-UX](INPUT-UX.md)).
+- 폼 값에서 나오는 표시는 `useWatch`로 렌더 중 계산해요.
+- 제출 중 버튼은 mutation `isPending`으로 막아요 (`formState.isSubmitting`과 섞지 않아요).
 
-## Zod
+## 5. Zod
 
-- 스키마는 `packages/contracts`에만. 응답 파싱은 `shared/api`에서, 오류 메시지는 해요체. 문법은 [PITFALLS 6](PITFALLS.md#6-zod-4-문법).
+- 스키마는 `packages/contracts`에만. 응답 파싱은 `shared/api`에서. 오류 메시지는 해요체. 문법은 [PITFALLS](PITFALLS.md).
 - 한도는 contracts에서 한 번만 정해요 (`WonSchema`: 0 이상 정수, ≤ 9,999,999,999).
 
-## MSW
+## 6. MSW
 
 | 무엇                 | 위치                                                      |
 | -------------------- | --------------------------------------------------------- |
@@ -50,13 +52,12 @@ export const saleQueries = {
 | 브라우저·테스트 서버 | `browser.ts` (`setupWorker`), `server.ts` (`msw/node`)    |
 | 테스트 데이터 빌더   | `shared/mocks/builders.ts` (`buildSale({ cash: 30000 })`) |
 
-- `http` + `HttpResponse`, 요청은 contracts로 `safeParse`, 응답은 API-SPEC envelope, 지연 300~600ms, 오류 시뮬레이션은 `?__error=<CODE>`. 자세한 규칙은 [PITFALLS 7](PITFALLS.md#7-msw), [API-SPEC](../api/API-SPEC.md#m1-msw-구현-메모).
-- 워커 파일 `public/mockServiceWorker.js`는 생성물이라 고치지 않아요.
+- `http` + `HttpResponse`, 요청은 contracts로 `safeParse`, 응답은 API-SPEC envelope, 지연 300~600ms, 오류 시뮬레이션은 `?__error=<CODE>` ([API-SPEC](../api/API-SPEC.md#m1-msw-구현-메모)).
+- `public/mockServiceWorker.js`는 생성물이라 고치지 않아요.
 
-## Tailwind · shadcn · Lucide · Recharts
+## 7. Tailwind · shadcn · Lucide · Recharts
 
-- 임의값 금지, `@apply` 금지, 모바일 우선(`md:` `lg:`로 확장). 토큰은 `globals.css`가 기준이에요 ([COLOR-TYPOGRAPHY](../design/COLOR-TYPOGRAPHY.md)).
-- **shadcn은 처음 필요할 때 한 컴포넌트씩** `pnpm --filter @chagok/web dlx shadcn@latest add <name>` → PascalCase 파일 → 차곡 토큰으로 스타일 재정의 → default export를 named로, `forwardRef`를 ref prop으로 → `shared/ui/index.ts`와 [COMPONENT-GUIDE](../design/COMPONENT-GUIDE.md) 갱신 → 접근성 확인·테스트.
-- Lucide는 선 아이콘만, 이름 있는 개별 import (`import { Plus } from "lucide-react"`).
-- Recharts는 shadcn `chart`로, 첫 차트 슬라이스에서 추가해요. 색은 토큰 CSS 변수만, 값은 텍스트로도 제공해요. barrel 규칙은 [PITFALLS 2](PITFALLS.md#2-barrel에-무거운-모듈을-넣지-않아요).
-- 날짜 라이브러리는 쓰지 않아요 (`Intl` + `shared/lib/date`).
+- 임의값 금지, `@apply` 금지, 모바일 우선(`md:` `lg:`로 확장). 토큰은 `globals.css` 기준 ([COLOR-TYPOGRAPHY](../design/COLOR-TYPOGRAPHY.md)).
+- **shadcn은 처음 필요할 때 한 컴포넌트씩**: `pnpm --filter @chagok/web dlx shadcn@latest add <name>` → PascalCase 파일 → 차곡 토큰으로 재정의 → named export, `forwardRef`는 ref prop으로 → `shared/ui/index.ts`와 [COMPONENT-GUIDE](../design/COMPONENT-GUIDE.md) 갱신 → 접근성 확인·테스트.
+- Lucide는 개별 named import (`import { Plus } from "lucide-react"`).
+- Recharts는 첫 차트를 만들 때 shadcn `chart`로 추가해요. 색은 토큰 CSS 변수만, 값은 텍스트로도 제공해요. `shared/ui`에 섞지 않고 별도 세그먼트 `shared/chart`(`index.ts`)로 둬요. lint가 `shared/ui/chart` 같은 하위 경로 import를 막아요.

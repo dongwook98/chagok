@@ -1,6 +1,6 @@
 # 스택 함정
 
-설치된 버전(next 16.5, react 19.3, @tanstack/react-query 5.108, zod 4.6, tailwind-merge 3.7, msw 2.15)에서 직접 확인한 것만 적어요. 각 항목은 **증상 / 원인 / 규칙**이에요. recharts는 아직 설치 전이라 확인하지 못한 것은 "첫 슬라이스에서 확인"으로 표시했어요.
+설치된 버전(next 16.5, react 19.3, @tanstack/react-query 5.108, zod 4.6, tailwind-merge 3.7, msw 2.15)에서 직접 확인한 것만 적어요. 각 항목은 **증상 / 원인 / 규칙**이에요. recharts는 아직 설치 전이라 확인하지 못한 것은 "첫 차트를 만들 때 확인"으로 표시했어요.
 
 ## 1. tailwind-merge가 커스텀 토큰을 오해해요
 
@@ -14,24 +14,24 @@
 
 - **증상** 차트를 쓰지 않는 `/sales`의 번들에 Recharts가 포함될 수 있어요.
 - **원인** `shared/ui/index.ts`는 모든 UI를 모은 barrel이에요. Next 문서(`guides/local-development.md`)는 barrel을 빌드를 느리게 하는 원인으로 꼽고, `optimizePackageImports`는 **설치된 패키지**용이라 우리 로컬 barrel에는 적용되지 않아요. 로컬 barrel이 얼마나 tree-shake되는지는 확인하지 못했어서 **예방 차원의 규칙**으로 둬요.
-- **규칙** 차트·에디터처럼 무겁거나 브라우저 전용 모듈은 `shared/ui/index.ts`에서 export하지 않아요. `shared/ui/chart/index.ts`(별도 진입점)로 두고, 쓰는 위젯(`sales-trend-chart`)이 `next/dynamic`으로 불러와요.
-- `dynamic(..., { ssr: false })`는 **Client Component 안에서만** 동작해요 (Next 문서 `lazy-loading.md`). 위젯 파일에 `"use client"`를 붙여요.
-- 첫 차트 슬라이스에서 `next build` 출력의 라우트별 크기로 효과를 확인하고, 이 항목을 확정으로 고쳐요.
+- **규칙** 차트·에디터처럼 무겁거나 브라우저 전용 모듈은 `shared/ui/index.ts`에서 export하지 않아요. 별도 세그먼트 `shared/chart/index.ts`로 두고 (lint가 `shared/ui/chart` 하위 경로 import를 막아요), 쓰는 컴포넌트(`domains/dashboard`의 `SalesTrendChart`)가 `next/dynamic`으로 불러와요.
+- `dynamic(..., { ssr: false })`는 **Client Component 안에서만** 동작해요 (Next 문서 `lazy-loading.md`). 그 컴포넌트 파일에 `"use client"`를 붙여요.
+- 첫 차트를 만들 때 `next build` 출력의 라우트별 크기로 효과를 확인하고, 이 항목을 확정으로 고쳐요.
 
 ## 3. `"use client"` 경계
 
 - **증상** "Functions cannot be passed directly to Client Components" 오류, 서버 컴포넌트에서 `useQuery`·`useStore` 호출 오류.
 - **규칙**
-  - `"use client"`는 `app/providers.tsx`와 상호작용이 있는 **리프**(폼, 시트, 차트, 스토어를 읽는 위젯)에만 붙여요. `page.tsx`·`layout.tsx`는 서버 컴포넌트로 둬요.
-  - 서버 컴포넌트가 클라이언트 컴포넌트에 넘기는 props는 직렬화되는 값만이에요 (함수 금지). 콜백이 필요하면 그 위젯을 통째로 클라이언트로 만들어요.
-  - TanStack Query·Zustand·RHF 훅은 클라이언트 파일에서만 써요. `entities/*/api`의 `queryOptions`(순수 객체)는 어디서든 import해도 돼요.
+  - `"use client"`는 `app/providers.tsx`와 상호작용이 있는 **리프**(폼, 시트, 차트, 스토어를 읽는 컴포넌트)에만 붙여요. `page.tsx`·`layout.tsx`는 서버 컴포넌트로 둬요.
+  - 서버 컴포넌트가 클라이언트 컴포넌트에 넘기는 props는 직렬화되는 값만이에요 (함수 금지). 콜백이 필요하면 그 컴포넌트를 통째로 클라이언트로 만들어요.
+  - TanStack Query·Zustand·RHF 훅은 클라이언트 파일에서만 써요. `domains/*/api`의 `queryOptions`(순수 객체)는 어디서든 import해도 돼요.
   - 데이터는 M1에서 모두 클라이언트(Query)로 가져와요. 서버 컴포넌트에서 `/api/v1`을 `fetch`하지 않아요 (서버에는 MSW가 없어요).
 
 ## 4. TanStack Query 기본값은 차곡에 맞지 않아요
 
 - **증상** 404·409 응답을 3번(1초→2초→4초 간격) 재시도해서 오류 화면이 7초 뒤에 떠요. 입력 직후 대시보드가 이전 값을 보여줘요.
 - **원인** 5.108의 기본 `retry`는 브라우저에서 3, `staleTime`은 0, `gcTime`은 5분이에요 (`retryer.js`, `removable.js`로 확인). mutation의 기본은 재시도 없음이에요.
-- **규칙** 기본값은 `app/providers.tsx`의 `QueryClient` **한 곳**에서 정하고, 리소스별 예외만 `queryOptions`에 이유와 함께 적어요 (첫 슬라이스에서 구현).
+- **규칙** 기본값은 `app/providers.tsx`의 `QueryClient` **한 곳**에서 정하고, 리소스별 예외만 `queryOptions`에 이유와 함께 적어요 (첫 화면을 구현할 때 같이 만들어요).
 
 | 항목                                                     | 값                                                                            | 이유                                                                                  |
 | -------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -43,7 +43,7 @@
 | `['expense-categories']`, `['store']`                    | `staleTime: 300_000`                                                          | 설정에서만 바뀌고, 바꾸면 invalidate해요                                              |
 
 - invalidate는 `xxxKeys.all` prefix 단위로 해요. 어떤 mutation이 무엇을 비우는지는 [ARCHITECTURE 5.2](../architecture/ARCHITECTURE.md#52-mutation--무효화)가 기준이에요.
-- 낙관적 업데이트는 M1에서 재고 +/-(`INVENTORY.md`)에만 써요. 롤백은 `onError`에서 `setQueryData`로 되돌려요.
+- 낙관적 업데이트는 써도 돼요 (정책은 [QUERY](QUERY.md)의 "낙관적 업데이트"). 단 서버가 계산하는 집계(대시보드 합계, 월 누적, 마감 `cashExpected`·차액)는 낙관적으로 바꾸지 않고 invalidate해요.
 
 ## 5. Next 16은 알던 것과 달라요
 
