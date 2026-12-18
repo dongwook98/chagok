@@ -143,7 +143,7 @@
 `GET /sales/summary?date=2026-12-18`
 
 ```json
-{ "date": "2026-12-18", "total": 482000, "byMethod": { "card": 300000, "cash": 82000, "transfer": 0, "delivery": 100000 } }
+{ "date": "2026-12-18", "total": 482000, "salesByMethod": { "card": 300000, "cash": 82000, "transfer": 0, "delivery": 100000 } }
 ```
 
 ## 7. Expenses

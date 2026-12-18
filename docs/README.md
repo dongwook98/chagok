@@ -12,6 +12,10 @@
 | 디자인 | [design/COLOR-TYPOGRAPHY.md](design/COLOR-TYPOGRAPHY.md) | 색·타이포 토큰 |
 | 디자인 | [design/COMPONENT-GUIDE.md](design/COMPONENT-GUIDE.md) | 컴포넌트 가이드 |
 | 디자인 | [design/RESPONSIVE-GUIDE.md](design/RESPONSIVE-GUIDE.md) | 반응형 규칙 |
+| 화면 | [screens/README.md](screens/README.md) | 화면별 설계서 (대시보드·매출·지출·재고·마감·설정·인증·＋입력 시트): 레이아웃, 데이터, 상태, 검증, 문구, 접근성 |
+| 흐름 | [USER-FLOWS.md](USER-FLOWS.md) | 가입→첫 매출, ＋입력, 일일 마감, 재고 조정, 인증 가드 (mermaid) |
+| 문구 | [UX-WRITING.md](UX-WRITING.md) | 톤 규칙, 숫자·날짜 표기, 오류·검증·빈 상태·토스트·확인 문구 (키 기반) |
+| 용어 | [GLOSSARY.md](GLOSSARY.md) | 한글 용어 ↔ 코드 이름 (DATA-MODEL·API-SPEC과 일치) |
 | 실행 계획 | [exec-plans/active/001-mvp.md](exec-plans/active/001-mvp.md) | MVP(UI + MSW) 진행 순서와 완료 기준 |
 
 충돌하면 [DECISIONS.md](design/DECISIONS.md)가 우선해요.
