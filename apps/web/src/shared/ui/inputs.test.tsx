@@ -92,8 +92,16 @@ describe("MoneyField (데스크탑 ≥768)", () => {
     expect(input).toHaveAttribute("inputmode", "numeric");
     fireEvent.change(input, { target: { value: "1234000" } });
     expect(input).toHaveValue("1,234,000");
-    fireEvent.change(input, { target: { value: "12,34,5abc" } });
+    fireEvent.change(input, { target: { value: "12,34,5" } });
     expect(input).toHaveValue("12,345");
+    fireEvent.change(input, { target: { value: "12,345abc" } }); // 숫자가 아닌 문자는 무시
+    expect(input).toHaveValue("12,345");
+    fireEvent.change(input, { target: { value: "12500.5" } }); // 소수점이 섞인 붙여넣기는 무시
+    expect(input).toHaveValue("12,345");
+    fireEvent.change(input, { target: { value: "99999999999" } }); // 11자리는 무시
+    expect(input).toHaveValue("12,345");
+    fireEvent.change(input, { target: { value: "9999999999" } }); // 10자리 최대
+    expect(input).toHaveValue("9,999,999,999");
   });
 
   it("10자리를 넘는 입력은 조용히 무시해요", () => {
@@ -111,6 +119,29 @@ describe("MoneyField (데스크탑 ≥768)", () => {
     expect(input).toHaveAttribute("aria-invalid", "true");
     const describedBy = input.getAttribute("aria-describedby") ?? "";
     expect(document.getElementById(describedBy)).toHaveTextContent("오류");
+  });
+});
+
+describe("MoneyField 커서", () => {
+  it("쉼표를 다시 끼워도 커서는 같은 숫자 뒤에 남아요", () => {
+    stubWide(true);
+    render(<Controlled />);
+    const input = screen.getByRole("textbox", { name: "금액" });
+    if (!(input instanceof HTMLInputElement)) throw new Error("input이 아니에요");
+    fireEvent.change(input, { target: { value: "1234" } });
+    expect(input).toHaveValue("1,234");
+    input.focus();
+    // "1,234"의 맨 앞에 9를 끼워 "91,234"로 입력 → 커서는 9 바로 뒤(1)에 있어야 해요
+    input.value = "91,234";
+    input.setSelectionRange(1, 1);
+    fireEvent.change(input, { target: { value: "91,234" } });
+    expect(input).toHaveValue("91,234");
+    expect(input.selectionStart).toBe(1);
+    // "91,234"의 가운데에 5를 끼워 "915,234"로 입력 → 재포맷으로 "915,234" (숫자 3개 뒤 = 인덱스 3)
+    input.value = "915,234";
+    input.setSelectionRange(3, 3);
+    fireEvent.change(input, { target: { value: "915,234" } });
+    expect(input.selectionStart).toBe(3);
   });
 });
 

@@ -32,3 +32,23 @@ describe("applyStockAdjustment", () => {
     expect(applyStockAdjustment(list, { itemId: "nope", delta: 1 })).toBe(list);
   });
 });
+
+describe("applyStockAdjustment (최대 수량·부족 목록)", () => {
+  it("결과가 최대 수량을 넘으면 같은 참조를 돌려줘요", () => {
+    const full = {
+      items: [buildInventoryItem({ id: "i_9", quantity: 99_999_999, minQuantity: 0 })],
+    };
+    expect(applyStockAdjustment(full, { itemId: "i_9", delta: 5 })).toBe(full);
+  });
+
+  it("lowOnly면 더 이상 부족하지 않은 품목을 빼고, 새로 부족해진 품목은 넣지 않아요", () => {
+    const low = { items: [beans] };
+    expect(applyStockAdjustment(low, { itemId: "i_2", delta: 5, lowOnly: true }).items).toEqual([]);
+    expect(
+      applyStockAdjustment(low, { itemId: "i_2", delta: 1, lowOnly: true }).items,
+    ).toHaveLength(1);
+    expect(
+      applyStockAdjustment(low, { itemId: "i_2", delta: 1, lowOnly: true }).items[0]?.quantity,
+    ).toBe(2);
+  });
+});

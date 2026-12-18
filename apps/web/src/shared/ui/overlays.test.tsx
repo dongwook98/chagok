@@ -151,6 +151,37 @@ describe("Dialog · Sheet", () => {
     expect(screen.getByRole("dialog").className).toContain("max-w-120");
   });
 
+  it("768을 넘나들어도 안의 입력값과 포커스가 유지돼요 (패널을 다시 만들지 않아요)", () => {
+    let wide = false;
+    const listeners = new Set<() => void>();
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      get matches() {
+        return wide;
+      },
+      media: query,
+      addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+      removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+    }));
+    render(
+      <Sheet open title="제목" onClose={() => undefined}>
+        <input aria-label="금액" />
+      </Sheet>,
+    );
+    const input = screen.getByLabelText("금액");
+    fireEvent.change(input, { target: { value: "123" } });
+    input.focus();
+    expect(screen.getByRole("dialog").className).toContain("rounded-t-sheet");
+
+    act(() => {
+      wide = true;
+      listeners.forEach((fn) => fn());
+    });
+    expect(screen.getByRole("dialog").className).toContain("max-w-120");
+    expect(screen.getByLabelText("금액")).toBe(input); // 같은 DOM 노드
+    expect(input).toHaveValue("123");
+    expect(input).toHaveFocus();
+  });
+
   it("겹쳐 열면 Esc는 맨 위 다이얼로그만 닫아요", () => {
     const closeBottom = vi.fn();
     const closeTop = vi.fn();

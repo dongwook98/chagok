@@ -293,6 +293,14 @@ describe("재고", () => {
     });
   });
 
+  it("결과가 최대 수량을 넘으면 VALIDATION_ERROR(VAL.quantity.max)이고 값은 그대로예요", () => {
+    const id = db.inventoryItems.find((i) => i.name === "우유")?.id ?? "";
+    const result = adjustStock(db, id, { delta: 99_999_999.99 }, NOW);
+    expectFail(result, "VALIDATION_ERROR");
+    expect(result).toMatchObject({ message: "수량이 너무 커요" });
+    expect(db.inventoryItems.find((i) => i.id === id)?.quantity).toBe(2);
+  });
+
   it("마감한 날에도 조정할 수 있어요 (재고는 마감과 무관)", () => {
     const id = db.inventoryItems[0]?.id ?? "";
     expect(adjustStock(db, id, { delta: 1 }, NOW).ok).toBe(true);

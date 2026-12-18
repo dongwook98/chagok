@@ -5,12 +5,13 @@ import type {
   StockAdjustment,
   UpdateInventoryItemInput,
 } from "@chagok/contracts";
+import { MAX_QUANTITY, VAL } from "@chagok/contracts";
 
 import { addQuantity, isLowQuantity, toCenti } from "@/shared/lib";
 
 import type { MockDb } from "../db";
 import { appendActivity, nextId } from "./common";
-import { fail, ok, type OpResult } from "./result";
+import { fail, fieldError, ok, type OpResult } from "./result";
 import { itemCreatedSummary, stockAdjustedSummary } from "./summaries";
 
 /** `GET /inventory-items?lowStock=true` — 보관 제외. `lowStock`이 `true`면 부족한 품목만 (`false`·생략은 전체) */
@@ -95,6 +96,9 @@ export function adjustStock(
 
   const quantity = addQuantity(current.quantity, delta);
   if (toCenti(quantity) < 0) return fail("INSUFFICIENT_STOCK");
+  if (toCenti(quantity) > toCenti(MAX_QUANTITY)) {
+    return fieldError("delta", VAL.quantity.max);
+  }
 
   const at = now.toISOString();
   const updated: InventoryItem = {

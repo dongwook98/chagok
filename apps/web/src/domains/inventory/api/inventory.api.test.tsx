@@ -133,6 +133,45 @@ describe("useAdjustStock (낙관적 업데이트)", () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: inventoryKeys.all }); // 실패해도 서버 값으로 다시 맞춰요
   });
 
+  it("빠른 연속 탭 중 첫 탭이 실패해도 뒤 탭의 낙관적 값은 남고, 무효화는 마지막에 한 번만 해요", async () => {
+    const { client, wrapper } = createQueryWrapper();
+    const { milk } = await loadList(client, wrapper);
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const hold = gate();
+    let call = 0;
+    server.use(
+      http.post("*/api/v1/inventory-items/:id/adjustments", async () => {
+        call += 1;
+        if (call === 1) {
+          await hold.wait;
+          return HttpResponse.json(
+            { error: { code: "INSUFFICIENT_STOCK", message: "재고가 부족해서 줄일 수 없어요" } },
+            { status: 409 },
+          );
+        }
+        return HttpResponse.json({ ...milk, quantity: milk.quantity + call - 1 }, { status: 201 });
+      }),
+    );
+    const quantity = () =>
+      client
+        .getQueryData<InventoryItemList>(inventoryKeys.list())
+        ?.items.find((i) => i.id === milk.id)?.quantity;
+    const inventoryInvalidations = () =>
+      invalidate.mock.calls.filter(([filters]) => filters?.queryKey === inventoryKeys.all).length;
+
+    const { result } = renderHook(() => useAdjustStock(milk.id), { wrapper });
+    act(() => {
+      result.current.mutate({ delta: -1 });
+      result.current.mutate({ delta: 1 });
+      result.current.mutate({ delta: 1 });
+    });
+    await waitFor(() => expect(quantity()).toBe(milk.quantity + 1)); // -1 +1 +1 모두 낙관적으로 반영
+    hold.release();
+    await waitFor(() => expect(inventoryInvalidations()).toBe(1));
+    expect(call).toBe(3);
+    expect(inventoryInvalidations()).toBe(1); // 중간(첫 탭 실패·둘째 탭 성공)에는 무효화하지 않았어요
+  });
+
   it("같은 품목의 연속 조정은 순서대로 보내요 (scope)", async () => {
     const { client, wrapper } = createQueryWrapper();
     const { milk } = await loadList(client, wrapper);

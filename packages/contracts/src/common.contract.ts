@@ -39,3 +39,6 @@ export const MockScenarioSchema = z.enum(MOCK_SCENARIOS);
 export type MockScenario = z.infer<typeof MockScenarioSchema>;
 export const MockScenarioInputSchema = z.object({ scenario: MockScenarioSchema });
 export type MockScenarioInput = z.infer<typeof MockScenarioInputSchema>;
+
+/** 본문 없는 성공 응답(204 등)의 스키마. 삭제 요청의 `apiFetch`에 넘겨요 */
+export const EmptyResponseSchema = z.undefined();

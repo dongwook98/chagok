@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { z } from "zod";
+
+import { EmptyResponseSchema } from "@chagok/contracts";
 
 import { closingKeys, isDayClosedError } from "@/domains/closing";
 import {
@@ -21,7 +22,7 @@ import { salesKeys } from "./sales.queries";
 export function useDeleteSale() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => apiFetch(`/sales/${id}`, z.undefined(), { method: "DELETE" }),
+    mutationFn: (id: string) => apiFetch(`/sales/${id}`, EmptyResponseSchema, { method: "DELETE" }),
     onSuccess: () => {
       toast.success(TOAST.sale.deleted);
       return invalidateKeys(queryClient, [

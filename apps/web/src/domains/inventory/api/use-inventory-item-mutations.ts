@@ -1,8 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { z } from "zod";
 
 import type { CreateInventoryItemInput, UpdateInventoryItemInput } from "@chagok/contracts";
-import { InventoryItemSchema } from "@chagok/contracts";
+import { EmptyResponseSchema, InventoryItemSchema } from "@chagok/contracts";
 
 import {
   ACTIVITIES_QUERY_KEY,
@@ -54,7 +53,7 @@ export function useDeleteInventoryItem() {
   const invalidate = useInvalidateAfterItemChange();
   return useMutation({
     mutationFn: (id: string) =>
-      apiFetch(`/inventory-items/${id}`, z.undefined(), { method: "DELETE" }),
+      apiFetch(`/inventory-items/${id}`, EmptyResponseSchema, { method: "DELETE" }),
     onSuccess: () => {
       toast.success(TOAST.item.deleted);
       return invalidate();

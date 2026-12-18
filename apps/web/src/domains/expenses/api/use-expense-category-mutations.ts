@@ -1,8 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { z } from "zod";
 
 import type { CreateExpenseCategoryInput, UpdateExpenseCategoryInput } from "@chagok/contracts";
-import { ExpenseCategoryEntitySchema } from "@chagok/contracts";
+import { EmptyResponseSchema, ExpenseCategoryEntitySchema } from "@chagok/contracts";
 
 import { apiFetch, DASHBOARD_QUERY_KEY, getErrorMessage, invalidateKeys } from "@/shared/api";
 import { TOAST } from "@/shared/config";
@@ -57,7 +56,7 @@ export function useDeleteExpenseCategory() {
   const invalidate = useInvalidateAfterCategoryChange();
   return useMutation({
     mutationFn: (id: string) =>
-      apiFetch(`/expense-categories/${id}`, z.undefined(), { method: "DELETE" }),
+      apiFetch(`/expense-categories/${id}`, EmptyResponseSchema, { method: "DELETE" }),
     onSuccess: () => {
       toast.success(TOAST.category.deleted);
       return invalidate();
