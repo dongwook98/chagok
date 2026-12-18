@@ -19,7 +19,7 @@
 | 데스크탑(≥1024)         | 사이드바 상단 "＋ 입력" 버튼 (`BTN.quickEntry`)                                | `Dialog` 열기 → 1단계                                 |
 | 화면 내 액션            | 빈 상태 "매출 입력"·"지출 입력", 재고 행 "조정", 매출·지출 화면 CTA            | 종류를 미리 지정해서 **1단계를 건너뛰고** 해당 폼으로 |
 
-UI 상태(Zustand `useQuickEntryStore`): `{ open, type: 'sale' \| 'expense' \| 'stock' \| null, date, itemId, lastExpenseCategoryId }`. 서버 데이터는 두지 않아요.
+UI 상태(Zustand `useQuickEntryStore`): `{ isOpen, type: 'sale' \| 'expense' \| 'stock' \| null, date, itemId, lastExpenseCategoryId, canGoBack }`. 서버 데이터는 두지 않아요. 열림 플래그는 `open()` 액션과 이름이 겹쳐서 `isOpen`이고, `canGoBack`은 종류 없이 열었을 때만 `true`(미리 정해서 열면 "이전" 버튼이 없어요). 액션: `open(type?, { date?, itemId? })`, `selectType`, `back`, `close`(저장한 마지막 지출 카테고리는 남겨요), `setLastExpenseCategoryId`.
 
 ## 3. 레이아웃
 
@@ -83,6 +83,24 @@ UI 상태(Zustand `useQuickEntryStore`): `{ open, type: 'sale' \| 'expense' \| '
 | 재고 | `GET /inventory-items` → `['inventory-items', {}]`                                                                                         | `POST /inventory-items/:id/adjustments` | `inventory-items`, `dashboard`, `activities`      |
 
 저장 성공 → 시트 닫기 → 토스트(`TOAST.sale.created` / `TOAST.expense.created` / `TOAST.stock.*`) → 포커스를 시트를 연 버튼으로 복귀. 대시보드를 보고 있으면 숫자가 새로고침 없이 갱신돼요 (FR-DASH-06).
+
+### 슬롯 계약 (2단계 폼 ↔ 쉘)
+
+시트 본체 `QuickEntrySheet`(`domains/app-shell`)는 2단계에 아래 세 컴포넌트를 **그대로 그려요**. 각 도메인이 실제 폼을 만들 때 props를 바꾸지 않아요 (바꾸려면 이 절과 쉘을 먼저 고쳐요). 지금 코드는 "곧 입력할 수 있어요" 자리표시 스텁이에요.
+
+| 슬롯                   | import                | props                                                                                                        |
+| ---------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| 매출 `AddSaleForm`     | `@/domains/sales`     | `date: IsoDate`, `onDone: () => void`, `onCancel?: () => void`, `onDirtyChange?: (isDirty: boolean) => void` |
+| 지출 `AddExpenseForm`  | `@/domains/expenses`  | 위와 같고 `defaultCategoryId: string \| null` 추가, `onDone: (saved: { categoryId: string }) => void`        |
+| 재고 `AdjustStockForm` | `@/domains/inventory` | `itemId?: string`, `onDone`, `onCancel?`, `onDirtyChange?` (날짜 없음)                                       |
+
+역할 나눔
+
+- **쉘이 맡아요**: 제목(`QUICK.*.title`), 이전·닫기 버튼, 딤·Esc 닫기, 포커스를 시트를 연 버튼으로 복귀, 입력값이 있을 때 닫기·이전 확인(`CONFIRM.discardSheet`, "닫기" / "계속 입력"), `lastExpenseCategoryId` 저장, 시트 닫기.
+- **폼이 맡아요**: 날짜 필드(`date`는 처음 값일 뿐), 금액·키패드, 카테고리·품목 선택, 검증, 저장 버튼과 저장 중 상태, 성공 토스트, `DAY_CLOSED`·서버 오류 표시(입력값 보존), 성공 후 `onDone` 호출. 닫기(`close`)는 직접 부르지 않고 `onDone`으로 알려요.
+- `onDirtyChange`: 기본값에서 바뀌면 `true`, 다시 같아지거나 저장하면 `false`. 기본 카테고리·오늘 날짜는 dirty가 아니에요. 저장 중에는 폼이 닫기를 막아요(`onCancel` 버튼 비활성).
+- **레이아웃**: 폼 루트는 `flex min-h-0 flex-1 flex-col`(쉘이 `BottomSheet`/`Dialog`를 `body="fill"`로 열어요). 스크롤 영역은 `flex-1 overflow-y-auto px-5`, 키패드·저장 버튼은 `shrink-0 px-5 pb-5`로 아래에 고정해요. 데스크탑에서 `onCancel`은 "취소" 버튼에 연결해요.
+- 폼은 `QuickEntrySheet`가 `key`로 종류마다 새로 만들어요. 재고 `itemId`가 있으면 품목 선택 단계를 건너뛰어요.
 
 ## 5. 상태
 

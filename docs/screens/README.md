@@ -60,7 +60,7 @@
 
 - 현재 메뉴는 `aria-current="page"`, 선택 항목 `bg-primary-tint text-primary`.
 - 매장 이름은 `store` 조회가 생기면(설정 슬라이스) 데스크탑 헤더 왼쪽에 넣어요. 그 전까지 헤더에는 오늘 날짜만 있어요.
-- ＋입력 버튼은 `useQuickEntryStore.open()`을 불러요. 시트 본체는 다음 슬라이스([QUICK-ENTRY](QUICK-ENTRY.md))에서 만들어서, 그 전까지는 눌러도 화면이 바뀌지 않아요.
+- ＋입력 버튼은 `useQuickEntryStore.open()`을 불러요. 시트 본체 `QuickEntrySheet`는 `AppShell`이 한 번만 그리고, 2단계 폼은 각 도메인이 채우는 슬롯이에요 ([QUICK-ENTRY 슬롯 계약](QUICK-ENTRY.md#슬롯-계약-2단계-폼--쉘)).
 - 기록 탭은 `/sales`와 `/expenses`를 `SegmentedControl`(매출 | 지출)로 전환해요.
 - 화면 내부에 `primary` 버튼이 따로 있으면(예: 마감하기) 사이드바의 "＋ 입력" 버튼은 `secondary`로 낮춰요 ("화면당 primary 하나" 규칙).
 

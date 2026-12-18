@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { BottomTabs } from "./BottomTabs";
 import { MobileHeader } from "./MobileHeader";
+import { QuickEntrySheet } from "./QuickEntrySheet";
 import { ShellDate } from "./ShellDate";
 import { Sidebar } from "./Sidebar";
 
@@ -25,6 +26,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </main>
       <BottomTabs />
+      <QuickEntrySheet />
     </div>
   );
 }

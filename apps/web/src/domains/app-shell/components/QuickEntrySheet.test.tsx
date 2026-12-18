@@ -1,0 +1,110 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useQuickEntryStore } from "../model/quick-entry.store";
+import { QuickEntrySheet } from "./QuickEntrySheet";
+
+// 매출 슬롯만 "입력값이 있는 폼"으로 바꿔 닫기 확인을 시험해요. 나머지는 실제 스텁이에요.
+vi.mock("@/domains/sales", () => ({
+  AddSaleForm: ({
+    onDone,
+    onDirtyChange,
+  }: {
+    onDone: () => void;
+    onDirtyChange?: (dirty: boolean) => void;
+  }) => (
+    <div>
+      <button type="button" onClick={() => onDirtyChange?.(true)}>
+        입력하기 흉내
+      </button>
+      <button type="button" onClick={onDone}>
+        저장 흉내
+      </button>
+    </div>
+  ),
+}));
+
+const open = (...args: Parameters<ReturnType<typeof useQuickEntryStore.getState>["open"]>) =>
+  act(() => useQuickEntryStore.getState().open(...args));
+
+beforeEach(() => {
+  useQuickEntryStore.getState().close();
+});
+afterEach(() => {
+  document.body.style.overflow = "";
+});
+
+describe("QuickEntrySheet", () => {
+  it("닫혀 있으면 아무것도 그리지 않아요", () => {
+    render(<QuickEntrySheet />);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("종류 없이 열면 1단계에서 세 가지를 보여주고, 고르면 2단계로 가요", () => {
+    render(<QuickEntrySheet />);
+    open();
+    expect(screen.getByRole("dialog", { name: "입력하기" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /매출 입력/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /지출 입력/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /재고 조정/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "이전" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /지출 입력/ }));
+    expect(screen.getByRole("dialog", { name: "지출 입력" })).toBeInTheDocument();
+    expect(screen.getByText("곧 입력할 수 있어요")).toBeInTheDocument();
+  });
+
+  it("2단계의 이전 버튼은 1단계로 돌아가요", () => {
+    render(<QuickEntrySheet />);
+    open();
+    fireEvent.click(screen.getByRole("button", { name: /재고 조정/ }));
+    fireEvent.click(screen.getByRole("button", { name: "이전" }));
+    expect(screen.getByRole("dialog", { name: "입력하기" })).toBeInTheDocument();
+  });
+
+  it("종류를 정해서 열면 바로 폼이고 이전 버튼이 없어요", () => {
+    render(<QuickEntrySheet />);
+    open("expense");
+    expect(screen.getByRole("dialog", { name: "지출 입력" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "이전" })).not.toBeInTheDocument();
+  });
+
+  it("Esc와 닫기 버튼으로 닫히고 포커스가 트리거로 돌아가요", () => {
+    render(
+      <>
+        <button type="button">트리거</button>
+        <QuickEntrySheet />
+      </>,
+    );
+    const trigger = screen.getByRole("button", { name: "트리거" });
+    trigger.focus();
+    open();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(useQuickEntryStore.getState().isOpen).toBe(false);
+    expect(trigger).toHaveFocus();
+  });
+
+  it("입력한 내용이 있으면 닫기 전에 확인하고, 계속 입력하면 그대로 남아요", () => {
+    render(<QuickEntrySheet />);
+    open("sale");
+    fireEvent.click(screen.getByRole("button", { name: "입력하기 흉내" }));
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    expect(screen.getByRole("alertdialog", { name: "입력한 내용을 닫을까요?" })).toBeVisible();
+    expect(useQuickEntryStore.getState().isOpen).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "계속 입력" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(useQuickEntryStore.getState().isOpen).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "닫기" }));
+    expect(useQuickEntryStore.getState().isOpen).toBe(false);
+  });
+
+  it("저장이 끝나면(onDone) 시트가 닫혀요", () => {
+    render(<QuickEntrySheet />);
+    open("sale");
+    fireEvent.click(screen.getByRole("button", { name: "저장 흉내" }));
+    expect(useQuickEntryStore.getState().isOpen).toBe(false);
+  });
+});
