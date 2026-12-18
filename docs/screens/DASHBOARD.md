@@ -9,7 +9,7 @@
 | 목적      | 오늘 얼마 벌고 썼는지, 이번 달은 어떤지, 챙길 것(재고·마감)이 있는지 한눈에 봐요                                                                                                 |
 | 핵심 숫자 | **오늘 매출** (모바일 `text-display-sm`, 데스크탑 `text-display`, `num`)                                                                                                         |
 | 핵심 CTA  | **＋ 입력** (app-shell: 모바일 하단 탭 중앙 / 데스크탑 사이드바 상단). 화면 본문에는 `primary` 버튼을 따로 두지 않아요. 단, 빈 상태 카드의 액션 "매출 입력"은 같은 시트를 열어요 |
-| 날짜      | 항상 **오늘(KST)**. M1에는 날짜 선택기가 없어요. 헤더에 `12월 18일 (목)` 표시. 자정이 지나면 탭이 다시 보일 때(`visibilitychange`) 오늘 값을 갱신해요                            |
+| 날짜      | 항상 **오늘(KST)**. M1에는 날짜 선택기가 없어요. 헤더에 `12월 18일 (금)` 표시. 자정이 지나면 탭이 다시 보일 때(`visibilitychange`) 오늘 값을 갱신해요                            |
 
 ## 2. 레이아웃
 
@@ -30,7 +30,7 @@
 ### 모바일 (&lt;768) — 1열, 위에서 아래 순서
 
 ```
-┌ header: [StackMark 차곡]  12월 18일 (목)            [Store 아이콘→/settings] ┐
+┌ header: [StackMark 차곡]  12월 18일 (금)            [Store 아이콘→/settings] ┐
 ├──────────────────────────────────────────────┤
 │ S1 오늘 매출            (bg-surface rounded-card)│
 │   482,000원            text-display-sm text-primary num
@@ -69,7 +69,7 @@
 ### 데스크탑 (≥1024) — 사이드바 240px + 헤더, 본문 최대 1200px, 12열, gap-6
 
 ```
-┌ sidebar ──┬ header: 매장 이름                                  12월 18일 (목) ┐
+┌ sidebar ──┬ header: 매장 이름                                  12월 18일 (금) ┐
 │ [＋ 입력] │──────────────────────────────────────────────────────────────┤
 │ 대시보드  │ ┌ S1 오늘 매출 (col-span-5) ┐ ┌ S2 오늘 지출 ┐ ┌ S3 월 매출 ┐   │
 │ 매출      │ │ 482,000원  text-display    │ │ 120,000원    │ │ 8,420,000원│   │
@@ -148,9 +148,9 @@
 | 막대     | 지난 날 `primary-tint`, **오늘만 `primary`**. 상단 radius 6px, 0원인 날은 높이 0 (기준선만)                                                            |
 | 축       | X: 7일은 `12/12`, 30일은 5일 간격 `12/1`. 오늘 라벨은 `text-text` `body-strong`. Y축 눈금 없음, 가로 기준선 `border` 한 가닥                           |
 | 값 라벨  | 오늘 막대 위에 금액 (`caption`, 만 단위 `48만`)                                                                                                        |
-| 툴팁     | 호버·포커스·탭: `shadow-overlay rounded-control bg-surface`. 첫 줄 `caption text-sub` "12월 18일 (목)", 둘째 줄 `Amount` "482,000원". 0원인 날도 "0원" |
+| 툴팁     | 호버·포커스·탭: `shadow-overlay rounded-control bg-surface`. 첫 줄 `caption text-sub` "12월 18일 (금)", 둘째 줄 `Amount` "482,000원". 0원인 날도 "0원" |
 | 요약     | 제목 줄 오른쪽에 구간 합계 `label text-sub` "최근 7일 2,840,000원" (파생 계산)                                                                         |
-| 키보드   | 막대마다 포커스 가능(←/→ 이동). 각 막대 `aria-label` "12월 18일 (목) 482,000원"                                                                        |
+| 키보드   | 막대마다 포커스 가능(←/→ 이동). 각 막대 `aria-label` "12월 18일 (금) 482,000원"                                                                        |
 | 모션     | `duration-base`, `prefers-reduced-motion`이면 끔                                                                                                       |
 | 빈 상태  | `total`이 전부 0이면 차트 대신 `EmptyState` `EMPTY.dashboard.trend`                                                                                    |
 

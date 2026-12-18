@@ -47,7 +47,7 @@ UI 상태(Zustand `useQuickEntryStore`): `{ open, type: 'sale' \| 'expense' \| '
 
 ```
 ┌ [‹]  매출 입력                               [X] ┐
-│ 12월 18일 (목) 오늘  [CalendarDays]   (날짜 변경) │
+│ 12월 18일 (금) 오늘  [CalendarDays]   (날짜 변경) │
 │ 오늘 지금까지 482,000원          caption text-sub │
 │ ┌ 합계   150,000원   text-display-sm  aria-live ┐ │
 │ ├ 카드        120,000원  ◀ 활성(bg-primary-tint) ┤ │
