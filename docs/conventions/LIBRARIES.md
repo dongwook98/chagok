@@ -4,20 +4,20 @@
 
 ## 1. 무엇을 쓰나
 
-| 필요        | 쓰는 것                                         | 쓰지 않는 것                                   |
-| ----------- | ----------------------------------------------- | ---------------------------------------------- |
-| 서버 데이터 | TanStack Query 5                                | SWR, `useEffect` + `fetch`, Server Action (M1) |
-| UI 상태     | Zustand 5                                       | Redux, Context로 만든 전역 스토어              |
-| 폼          | React Hook Form 7 + `zodResolver`               | 직접 만든 `useState` 폼, Formik                |
-| 검증·타입   | Zod 4 (`packages/contracts`에만)                | Yup, 수동 `typeof` 검증                        |
-| 스타일      | Tailwind 4 + `cn()`                             | CSS 모듈, styled-components, `@apply`          |
-| UI 부품     | shadcn/ui (필요할 때 한 개씩 복사)              | MUI, Chakra 등 통째로 설치하는 UI 키트         |
-| 아이콘      | lucide-react                                    | 다른 아이콘 세트, 이모지                       |
-| 차트        | Recharts (shadcn `chart`)                       | Chart.js, D3 직접                              |
-| 날짜        | `Intl` + `shared/lib/date`                      | dayjs, date-fns, moment                        |
-| API 모킹    | MSW 2                                           | json-server, 하드코딩 목업                     |
-| 테스트      | Vitest + Testing Library + MSW                  | Jest, Enzyme                                   |
-| 에러 경계   | react-error-boundary (`AsyncBoundary` 안에서만) | 직접 만든 클래스 ErrorBoundary                 |
+| 필요        | 쓰는 것                                         | 쓰지 않는 것                              |
+| ----------- | ----------------------------------------------- | ----------------------------------------- |
+| 서버 데이터 | TanStack Query 5                                | SWR, `useEffect` + `fetch`, Server Action |
+| UI 상태     | Zustand 5                                       | Redux, Context로 만든 전역 스토어         |
+| 폼          | React Hook Form 7 + `zodResolver`               | 직접 만든 `useState` 폼, Formik           |
+| 검증·타입   | Zod 4 (`packages/contracts`에만)                | Yup, 수동 `typeof` 검증                   |
+| 스타일      | Tailwind 4 + `cn()`                             | CSS 모듈, styled-components, `@apply`     |
+| UI 부품     | shadcn/ui (필요할 때 한 개씩 복사)              | MUI, Chakra 등 통째로 설치하는 UI 키트    |
+| 아이콘      | lucide-react                                    | 다른 아이콘 세트, 이모지                  |
+| 차트        | Recharts (shadcn `chart`)                       | Chart.js, D3 직접                         |
+| 날짜        | `Intl` + `shared/lib/date`                      | dayjs, date-fns, moment                   |
+| API 모킹    | MSW 2                                           | json-server, 하드코딩 목업                |
+| 테스트      | Vitest + Testing Library + MSW                  | Jest, Enzyme                              |
+| 에러 경계   | react-error-boundary (`AsyncBoundary` 안에서만) | 직접 만든 클래스 ErrorBoundary            |
 
 ## 2. 새 라이브러리 추가
 

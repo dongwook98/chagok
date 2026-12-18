@@ -27,7 +27,8 @@ export const salesQueries = {
 ## 2. 조회
 
 - 화면 데이터는 **`useSuspenseQuery(salesQueries.list(params))`** 로 읽고, 로딩·에러는 `AsyncBoundary`가 맡아요 ([COMPONENTS 4](COMPONENTS.md#4-상태-4종)). 문자열 키를 컴포넌트에 쓰지 않아요.
-- `useQuery`는 두 곳에만 써요: 세션 가드(`['auth','me']`, [RENDERING 4](RENDERING.md#4-인증-가드))와 값이 없어도 화면이 그려지는 보조 조회(예: 입력 시트의 카테고리 목록 — 키패드는 바로 써야 해요).
+- `useQuery`는 두 곳에만 써요: 세션 확인(`['auth','me']`, [RENDERING 4](RENDERING.md#4-인증-가드))와 값이 없어도 화면이 그려지는 보조 조회(예: 입력 시트의 카테고리 목록 — 키패드는 바로 써야 해요).
+- 화면의 Suspense 쿼리는 `page.tsx`에서 prefetch해요 ([RENDERING 1](RENDERING.md#1-라우트별-방식)). prefetch한 쿼리는 서버 값으로 시작해서 브라우저가 다시 요청하지 않아요 (`staleTime` 안에서).
 - 키는 [ARCHITECTURE 5.1](../architecture/ARCHITECTURE.md) 표 그대로예요. 항상 도메인 이름(`all`)으로 시작해서 넓은 prefix부터 이어요. 키에 들어가는 값은 `queryFn`이 쓰는 값 전부예요.
 - 데이터 모양 바꾸기·일부만 쓰기는 `select`로 해요. 컴포넌트에서 매번 변환하지 않아요.
 - 같은 데이터를 여러 컴포넌트가 쓰면 각자 같은 `queryOptions`로 부르세요. props로 내려보내지 않아요.
@@ -108,4 +109,4 @@ export function useAdjustStock() {
 - 쿼리 오류는 `useSuspenseQuery`가 던지고 `AsyncBoundary`의 `ErrorState`가 받아요. "다시 시도"는 경계 리셋 + 재조회예요. 이미 데이터가 있는 상태에서 백그라운드 갱신이 실패하면 던지지 않고 기존 값을 계속 보여줘요.
 - mutation 오류는 던지지 않아요 (`throwOnError` 기본값 그대로). `onError`에서 문구로 처리해요.
 - 4xx는 재시도하지 않아요. 기본값은 `providers.tsx`에 있고 컴포넌트에서 덮어쓰지 않아요.
-- `UNAUTHORIZED`는 컴포넌트에서 처리하지 않아요. 세션 가드가 `/login`으로 보내요 ([RENDERING](RENDERING.md#4-인증-가드)).
+- `UNAUTHORIZED`는 컴포넌트에서 처리하지 않아요. `proxy.ts`·세션 확인이 `/login`으로 보내요 ([RENDERING](RENDERING.md#4-인증-가드)).

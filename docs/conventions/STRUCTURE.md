@@ -64,6 +64,6 @@
 
 ## 5. app/
 
-- `page.tsx`는 도메인 화면 하나를 그리고 끝나요. 로직·스타일·쿼리를 두지 않아요.
+- `page.tsx`는 화면 쿼리 prefetch + `HydrationBoundary` + 도메인 화면 하나예요 ([RENDERING 1](RENDERING.md#1-라우트별-방식)). 그 밖의 로직·스타일은 두지 않아요.
 - `layout.tsx`는 라우트 그룹 틀(`(app)` = `AppShell`)과 `metadata`만.
 - 예외: 개발 전용 라우트의 `_components/`는 그 라우트만 써요 (`/design`).
