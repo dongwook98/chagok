@@ -1,5 +1,6 @@
 import { LoaderCircle } from "lucide-react";
-import { forwardRef, type ButtonHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
+
 import { cn } from "../lib";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
@@ -18,26 +19,32 @@ const SIZES: Record<ButtonSize, string> = {
   sm: "h-10 px-4 text-label",
 };
 
-export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+/** React 19: `ref`는 일반 prop이라 ComponentProps에 포함돼요 (forwardRef 불필요). */
+export type ButtonProps = ComponentProps<"button"> & {
   variant?: ButtonVariant;
   size?: ButtonSize;
   loading?: boolean;
 };
 
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = "primary", size = "md", loading = false, disabled, className, children, type = "button", ...props },
-  ref,
-) {
+export function Button({
+  variant = "primary",
+  size = "md",
+  loading = false,
+  disabled,
+  className,
+  children,
+  type = "button",
+  ...props
+}: ButtonProps) {
   const isDisabled = disabled || loading;
   return (
     <button
-      ref={ref}
       type={type}
       disabled={isDisabled}
       aria-busy={loading || undefined}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-control transition-colors duration-fast ease-standard",
-        "disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-text-disabled",
+        "rounded-control duration-fast ease-standard inline-flex items-center justify-center gap-2 transition-colors",
+        "disabled:bg-surface-sunken disabled:text-text-disabled disabled:cursor-not-allowed",
         VARIANTS[variant],
         SIZES[size],
         className,
@@ -48,4 +55,4 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {children}
     </button>
   );
-});
+}

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+
 import { DesignShowcase } from "@/widgets/design-showcase";
 
 export default function DesignPage() {

@@ -12,24 +12,25 @@
 
 `main`에서 따요. 이름은 `<종류>/<짧은-설명>`.
 
-| 종류 | 예 |
-|---|---|
-| `feat/` | `feat/dashboard-summary` |
-| `fix/` | `fix/closing-cash-diff` |
-| `docs/` | `docs/screens` |
-| `chore/` | `chore/verify-review` |
+| 종류     | 예                       |
+| -------- | ------------------------ |
+| `feat/`  | `feat/dashboard-summary` |
+| `fix/`   | `fix/closing-cash-diff`  |
+| `docs/`  | `docs/screens`           |
+| `chore/` | `chore/verify-review`    |
 
 앞 PR에 의존하면 그 브랜치에서 따고 PR base를 그 브랜치로 둬요. 앞 PR을 머지한 뒤에는 **base 브랜치를 지우기 전에** 뒤 PR의 base를 `main`으로 바꿔요. 먼저 지우면 GitHub가 뒤 PR을 닫아요.
 
 ## 3. 커밋
 
 - 형식: `<종류>: <한국어 요약>` (예: `feat: 대시보드 요약 카드`). 종류는 feat, fix, docs, chore, refactor, test
-- 커밋할 때 `pnpm check`가 자동으로 돌아요. 실패하면 고치고 다시 커밋해요.
+- 커밋할 때 `pnpm check`가 자동으로 돌아요 (Prettier → ESLint 자동 수정 → 관련 테스트). 실패하면 고치고 다시 커밋해요.
+- 코드 규칙은 [conventions](conventions/README.md)를 따라요. 규칙을 바꾸려면 PR로 해요.
 
 ## 4. PR
 
 - 템플릿: `.github/pull_request_template.md`. 본문에 `Closes #이슈번호`
-- 올리기 전에 `pnpm verify`
+- 올리기 전에 `pnpm verify` (포맷 검사 + 타입 + lint + 테스트). 포맷 오류는 `pnpm format`으로 고쳐요
 - CI(GitHub Actions, `.github/workflows/ci.yml`)가 verify + 빌드를 돌려요
 
 ## 5. 리뷰와 머지
@@ -38,5 +39,6 @@
 
 ## 환경 메모
 
-- Node 20.10 (`.nvmrc`). 최신 버전이 Node 20.19+를 요구하는 패키지는 고정했어요: tailwindcss 4.3.3, eslint 9, vitest 3, jsdom 26, lint-staged 15
+- Node 20.10 (`.nvmrc`). 최신 버전이 Node 20.19+를 요구하는 패키지는 고정했어요: tailwindcss 4.3.3, eslint 9, vitest 3, jsdom 26, lint-staged 15, prettier-plugin-tailwindcss 0.6
+- Windows 체크아웃은 CRLF일 수 있어서 Prettier는 `endOfLine: "auto"`예요 (저장소 내용은 LF).
 - hook은 `pnpm install` 때 `prepare` 스크립트로 설치돼요. 안 걸리면 `pnpm prepare`

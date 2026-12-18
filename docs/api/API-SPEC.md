@@ -5,58 +5,64 @@
 
 ## 1. 공통
 
-| 항목 | 규칙 |
-|---|---|
-| Base URL | `/api/v1` |
-| 형식 | JSON, camelCase |
-| 인증 | 세션 쿠키 (M2). 모든 리소스는 현재 사용자의 매장 범위 (URL에 storeId 없음) |
-| 날짜 | `YYYY-MM-DD` (KST 영업일). 타임스탬프는 ISO-8601 UTC |
-| 금액 | 정수 원 (최대 9,999,999,999) |
-| 목록 정렬 | 최신순 |
-| 기간 필터 | `from`, `to` (양 끝 포함, 최대 92일) |
-| 페이지네이션 | activities만 `?limit=20&cursor=` |
+| 항목         | 규칙                                                                       |
+| ------------ | -------------------------------------------------------------------------- |
+| Base URL     | `/api/v1`                                                                  |
+| 형식         | JSON, camelCase                                                            |
+| 인증         | 세션 쿠키 (M2). 모든 리소스는 현재 사용자의 매장 범위 (URL에 storeId 없음) |
+| 날짜         | `YYYY-MM-DD` (KST 영업일). 타임스탬프는 ISO-8601 UTC                       |
+| 금액         | 정수 원 (최대 9,999,999,999)                                               |
+| 목록 정렬    | 최신순                                                                     |
+| 기간 필터    | `from`, `to` (양 끝 포함, 최대 92일)                                       |
+| 페이지네이션 | activities만 `?limit=20&cursor=`                                           |
 
 ### 오류 envelope
 
 ```json
-{ "error": { "code": "VALIDATION_ERROR", "message": "금액은 0보다 커야 해요", "details": [{ "path": ["amount"], "message": "금액은 0보다 커야 해요" }] } }
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "금액은 0보다 커야 해요",
+    "details": [{ "path": ["amount"], "message": "금액은 0보다 커야 해요" }]
+  }
+}
 ```
 
-| code | HTTP | 의미 |
-|---|---|---|
-| `VALIDATION_ERROR` | 400 | 입력 검증 실패 (`details`에 필드별 사유) |
-| `UNAUTHORIZED` | 401 | 로그인 필요 / 인증 실패 |
-| `FORBIDDEN` | 403 | 권한 없음 |
-| `NOT_FOUND` | 404 | 리소스 없음 |
-| `CONFLICT` | 409 | 중복 등 충돌 (예: 카테고리 이름 중복, 마지막 카테고리 보관) |
-| `DAY_CLOSED` | 409 | 마감된 날짜의 매출·지출 변경 |
-| `INSUFFICIENT_STOCK` | 409 | 재고가 0 미만이 되는 조정 |
-| `INTERNAL` | 500 | 서버 오류 |
+| code                 | HTTP | 의미                                                        |
+| -------------------- | ---- | ----------------------------------------------------------- |
+| `VALIDATION_ERROR`   | 400  | 입력 검증 실패 (`details`에 필드별 사유)                    |
+| `UNAUTHORIZED`       | 401  | 로그인 필요 / 인증 실패                                     |
+| `FORBIDDEN`          | 403  | 권한 없음                                                   |
+| `NOT_FOUND`          | 404  | 리소스 없음                                                 |
+| `CONFLICT`           | 409  | 중복 등 충돌 (예: 카테고리 이름 중복, 마지막 카테고리 보관) |
+| `DAY_CLOSED`         | 409  | 마감된 날짜의 매출·지출 변경                                |
+| `INSUFFICIENT_STOCK` | 409  | 재고가 0 미만이 되는 조정                                   |
+| `INTERNAL`           | 500  | 서버 오류                                                   |
 
 `message`는 사람이 읽는 해요체 문구예요. 예) `DAY_CLOSED` → "마감된 날은 수정할 수 없어요. 마감을 다시 열어주세요".
 
 ## 2. 엔드포인트 요약
 
-| 영역 | 메서드·경로 |
-|---|---|
-| Auth | `POST /auth/signup` `POST /auth/login` `POST /auth/logout` `GET /auth/me` |
-| Store | `GET /store` `PATCH /store` |
-| Dashboard | `GET /dashboard` |
-| Sales | `GET /sales` `POST /sales` `PATCH /sales/:id` `DELETE /sales/:id` `GET /sales/summary` |
-| Expenses | `GET /expenses` `POST /expenses` `PATCH /expenses/:id` `DELETE /expenses/:id` |
-| Categories | `GET /expense-categories` `POST` `PATCH /:id` `DELETE /:id` |
-| Inventory | `GET /inventory-items` `POST` `PATCH /:id` `DELETE /:id` `POST /inventory-items/:id/adjustments` |
-| Closings | `GET /closings/:date` `POST /closings/:date` `POST /closings/:date/reopen` |
-| Activities | `GET /activities` |
+| 영역       | 메서드·경로                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------ |
+| Auth       | `POST /auth/signup` `POST /auth/login` `POST /auth/logout` `GET /auth/me`                        |
+| Store      | `GET /store` `PATCH /store`                                                                      |
+| Dashboard  | `GET /dashboard`                                                                                 |
+| Sales      | `GET /sales` `POST /sales` `PATCH /sales/:id` `DELETE /sales/:id` `GET /sales/summary`           |
+| Expenses   | `GET /expenses` `POST /expenses` `PATCH /expenses/:id` `DELETE /expenses/:id`                    |
+| Categories | `GET /expense-categories` `POST` `PATCH /:id` `DELETE /:id`                                      |
+| Inventory  | `GET /inventory-items` `POST` `PATCH /:id` `DELETE /:id` `POST /inventory-items/:id/adjustments` |
+| Closings   | `GET /closings/:date` `POST /closings/:date` `POST /closings/:date/reopen`                       |
+| Activities | `GET /activities`                                                                                |
 
 ## 3. Auth
 
-| 엔드포인트 | contracts 스키마 |
-|---|---|
+| 엔드포인트          | contracts 스키마                      |
+| ------------------- | ------------------------------------- |
 | `POST /auth/signup` | `SignupInputSchema` → `SessionSchema` |
-| `POST /auth/login` | `LoginInputSchema` → `SessionSchema` |
-| `POST /auth/logout` | - (204) |
-| `GET /auth/me` | `SessionSchema` |
+| `POST /auth/login`  | `LoginInputSchema` → `SessionSchema`  |
+| `POST /auth/logout` | - (204)                               |
+| `GET /auth/me`      | `SessionSchema`                       |
 
 `POST /auth/signup` (201, 세션 쿠키 설정, 기본 카테고리 6개 생성)
 
@@ -104,32 +110,41 @@
   "compareYesterday": { "salesDiff": 52000 },
   "monthToDate": { "sales": 8420000, "expenses": 3150000 },
   "closing": { "status": "open" },
-  "salesTrend": [{ "date": "2026-12-12", "total": 410000 }, { "date": "2026-12-13", "total": 530000 }],
+  "salesTrend": [
+    { "date": "2026-12-12", "total": 410000 },
+    { "date": "2026-12-13", "total": 530000 }
+  ],
   "expenseByCategory": [{ "categoryId": "c_1", "name": "재료비", "amount": 1800000 }],
   "lowStock": [{ "id": "i_1", "name": "우유", "unit": "L", "quantity": 2, "minQuantity": 5 }],
   "recentActivities": [
-    { "id": "a_1", "type": "sale.created", "summary": "카드 매출 120,000원을 입력했어요", "refId": "sl_1", "createdAt": "2026-12-18T05:12:00Z" }
+    {
+      "id": "a_1",
+      "type": "sale.created",
+      "summary": "카드 매출 120,000원을 입력했어요",
+      "refId": "sl_1",
+      "createdAt": "2026-12-18T05:12:00Z"
+    }
   ]
 }
 ```
 
-| 필드 | 설명 |
-|---|---|
-| `compareYesterday.salesDiff` | 오늘 − 어제 매출 (음수 가능) |
-| `closing.status` | `open` \| `closed` \| `reopened` (기록 없음 = `open`) |
-| `salesTrend` | `range`일 동안 날짜 오름차순, 매출 없는 날은 `total: 0` |
-| `expenseByCategory` | 월 누적, 금액 내림차순 |
-| `recentActivities` | 최근 5건 |
+| 필드                         | 설명                                                    |
+| ---------------------------- | ------------------------------------------------------- |
+| `compareYesterday.salesDiff` | 오늘 − 어제 매출 (음수 가능)                            |
+| `closing.status`             | `open` \| `closed` \| `reopened` (기록 없음 = `open`)   |
+| `salesTrend`                 | `range`일 동안 날짜 오름차순, 매출 없는 날은 `total: 0` |
+| `expenseByCategory`          | 월 누적, 금액 내림차순                                  |
+| `recentActivities`           | 최근 5건                                                |
 
 ## 6. Sales
 
-| 엔드포인트 | contracts 스키마 |
-|---|---|
-| `GET /sales?from&to` | `SalesEntrySchema[]` |
-| `POST /sales` | `CreateSalesEntryInputSchema` → `SalesEntrySchema` (201) |
-| `PATCH /sales/:id` | `UpdateSalesEntryInputSchema` → `SalesEntrySchema` |
-| `DELETE /sales/:id` | 204 |
-| `GET /sales/summary?date=` | `SalesSummarySchema` |
+| 엔드포인트                 | contracts 스키마                                         |
+| -------------------------- | -------------------------------------------------------- |
+| `GET /sales?from&to`       | `SalesEntrySchema[]`                                     |
+| `POST /sales`              | `CreateSalesEntryInputSchema` → `SalesEntrySchema` (201) |
+| `PATCH /sales/:id`         | `UpdateSalesEntryInputSchema` → `SalesEntrySchema`       |
+| `DELETE /sales/:id`        | 204                                                      |
+| `GET /sales/summary?date=` | `SalesSummarySchema`                                     |
 
 ```json
 // POST /sales 요청
@@ -143,17 +158,21 @@
 `GET /sales/summary?date=2026-12-18`
 
 ```json
-{ "date": "2026-12-18", "total": 482000, "salesByMethod": { "card": 300000, "cash": 82000, "transfer": 0, "delivery": 100000 } }
+{
+  "date": "2026-12-18",
+  "total": 482000,
+  "salesByMethod": { "card": 300000, "cash": 82000, "transfer": 0, "delivery": 100000 }
+}
 ```
 
 ## 7. Expenses
 
-| 엔드포인트 | contracts 스키마 |
-|---|---|
-| `GET /expenses?from&to&categoryId` | `ExpenseSchema[]` |
-| `POST /expenses` | `CreateExpenseInputSchema` → `ExpenseSchema` (201) |
-| `PATCH /expenses/:id` | `UpdateExpenseInputSchema` → `ExpenseSchema` |
-| `DELETE /expenses/:id` | 204 |
+| 엔드포인트                         | contracts 스키마                                   |
+| ---------------------------------- | -------------------------------------------------- |
+| `GET /expenses?from&to&categoryId` | `ExpenseSchema[]`                                  |
+| `POST /expenses`                   | `CreateExpenseInputSchema` → `ExpenseSchema` (201) |
+| `PATCH /expenses/:id`              | `UpdateExpenseInputSchema` → `ExpenseSchema`       |
+| `DELETE /expenses/:id`             | 204                                                |
 
 ```json
 // POST /expenses 요청
@@ -166,12 +185,12 @@
 
 ## 8. Expense categories
 
-| 엔드포인트 | contracts 스키마 |
-|---|---|
-| `GET /expense-categories` | `ExpenseCategoryEntitySchema[]` (보관 제외, `sortOrder` 순) |
-| `POST /expense-categories` | `CreateExpenseCategoryInputSchema` → 201 |
-| `PATCH /expense-categories/:id` | `UpdateExpenseCategoryInputSchema` (이름 변경·`sortOrder`) |
-| `DELETE /expense-categories/:id` | 보관, 204 |
+| 엔드포인트                       | contracts 스키마                                            |
+| -------------------------------- | ----------------------------------------------------------- |
+| `GET /expense-categories`        | `ExpenseCategoryEntitySchema[]` (보관 제외, `sortOrder` 순) |
+| `POST /expense-categories`       | `CreateExpenseCategoryInputSchema` → 201                    |
+| `PATCH /expense-categories/:id`  | `UpdateExpenseCategoryInputSchema` (이름 변경·`sortOrder`)  |
+| `DELETE /expense-categories/:id` | 보관, 204                                                   |
 
 ```json
 // POST 요청
@@ -184,12 +203,12 @@
 
 ## 9. Inventory
 
-| 엔드포인트 | contracts 스키마 |
-|---|---|
-| `GET /inventory-items?lowStock=true` | `InventoryItemSchema[]` (보관 제외) |
-| `POST /inventory-items` | `CreateInventoryItemInputSchema` → 201 |
-| `PATCH /inventory-items/:id` | `UpdateInventoryItemInputSchema` |
-| `DELETE /inventory-items/:id` | 보관, 204 |
+| 엔드포인트                              | contracts 스키마                                           |
+| --------------------------------------- | ---------------------------------------------------------- |
+| `GET /inventory-items?lowStock=true`    | `InventoryItemSchema[]` (보관 제외)                        |
+| `POST /inventory-items`                 | `CreateInventoryItemInputSchema` → 201                     |
+| `PATCH /inventory-items/:id`            | `UpdateInventoryItemInputSchema`                           |
+| `DELETE /inventory-items/:id`           | 보관, 204                                                  |
 | `POST /inventory-items/:id/adjustments` | `CreateStockAdjustmentInputSchema` → `InventoryItemSchema` |
 
 ```json
@@ -210,11 +229,11 @@
 
 ## 10. Closings
 
-| 엔드포인트 | contracts 스키마 |
-|---|---|
-| `GET /closings/:date` | `ClosingSchema` |
-| `POST /closings/:date` | `CloseDayInputSchema` → `ClosingSchema` |
-| `POST /closings/:date/reopen` | → `ClosingSchema` |
+| 엔드포인트                    | contracts 스키마                        |
+| ----------------------------- | --------------------------------------- |
+| `GET /closings/:date`         | `ClosingSchema`                         |
+| `POST /closings/:date`        | `CloseDayInputSchema` → `ClosingSchema` |
+| `POST /closings/:date/reopen` | → `ClosingSchema`                       |
 
 `GET /closings/2026-12-18`: 마감 전이면 계산된 미리보기를 줘요. `startingCash`는 `Store.defaultStartingCash`로 채우고, `cashExpected = startingCash + 현금 매출`이에요.
 
@@ -252,7 +271,13 @@
 ```json
 {
   "items": [
-    { "id": "a_9", "type": "day.closed", "summary": "12월 17일을 마감했어요", "refId": "2026-12-17", "createdAt": "2026-12-17T14:00:00Z" }
+    {
+      "id": "a_9",
+      "type": "day.closed",
+      "summary": "12월 17일을 마감했어요",
+      "refId": "2026-12-17",
+      "createdAt": "2026-12-17T14:00:00Z"
+    }
   ],
   "nextCursor": "eyJpZCI6ImFfOCJ9"
 }
@@ -262,13 +287,13 @@
 
 ## M1 MSW 구현 메모
 
-| 항목 | 내용 |
-|---|---|
-| 구현 위치 | `apps/web/src/shared/mocks` |
-| 핸들러 | 이 명세와 같은 경로·응답·오류 envelope. 요청은 contracts 스키마로 검증 |
-| 데이터 | 메모리 DB, 약 30일치 카페 시드. 새로고침하면 초기화 |
-| 지연 | 응답마다 300~600ms 무작위 |
+| 항목            | 내용                                                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 구현 위치       | `apps/web/src/shared/mocks`                                                                                                |
+| 핸들러          | 이 명세와 같은 경로·응답·오류 envelope. 요청은 contracts 스키마로 검증                                                     |
+| 데이터          | 메모리 DB, 약 30일치 카페 시드. 새로고침하면 초기화                                                                        |
+| 지연            | 응답마다 300~600ms 무작위                                                                                                  |
 | 오류 시뮬레이션 | 쿼리 `?__error=1`(또는 `__error=<CODE>`) 또는 개발용 토글로 해당 요청을 `INTERNAL` 등 오류로 응답해 에러 상태를 테스트해요 |
-| 세션 | 로그인·가입은 입력과 관계없이 성공, 쿠키 플래그로 로그인 상태 표시 |
-| 규칙 | `DAY_CLOSED`, `INSUFFICIENT_STOCK`, 카테고리 중복·마지막 보관 등 도메인 규칙도 mock에서 똑같이 적용해요 |
-| 전환 | M2: MSW 비활성화 + `NEXT_PUBLIC_API_BASE_URL` 설정 |
+| 세션            | 로그인·가입은 입력과 관계없이 성공, 쿠키 플래그로 로그인 상태 표시                                                         |
+| 규칙            | `DAY_CLOSED`, `INSUFFICIENT_STOCK`, 카테고리 중복·마지막 보관 등 도메인 규칙도 mock에서 똑같이 적용해요                    |
+| 전환            | M2: MSW 비활성화 + `NEXT_PUBLIC_API_BASE_URL` 설정                                                                         |

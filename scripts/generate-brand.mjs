@@ -55,13 +55,18 @@ function textPath(font, text, size, trackingEm) {
     if (i < glyphs.length - 1) x += trackingEm * size;
   });
   const d = parts.join("");
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  let minX = Infinity,
+    minY = Infinity,
+    maxX = -Infinity,
+    maxY = -Infinity;
   // tracking 반영된 bbox: 개별 glyph path bbox 합집합
   x = 0;
   glyphs.forEach((g, i) => {
     const b = g.getPath(x, 0, size).getBoundingBox();
-    minX = Math.min(minX, b.x1); minY = Math.min(minY, b.y1);
-    maxX = Math.max(maxX, b.x2); maxY = Math.max(maxY, b.y2);
+    minX = Math.min(minX, b.x1);
+    minY = Math.min(minY, b.y1);
+    maxX = Math.max(maxX, b.x2);
+    maxY = Math.max(maxY, b.y2);
     x += (g.advanceWidth / font.unitsPerEm) * size;
     if (i < glyphs.length - 1) x += trackingEm * size;
   });
@@ -80,7 +85,12 @@ for (const [name, fill] of [
   ["symbol-white", C.white],
   ["symbol-black", C.text],
 ]) {
-  files[`${name}.svg`] = svg(24, 24, symbolBars({ fill, ops: name === "symbol-dark" ? OPACITY_DARK : OPACITY }), "차곡");
+  files[`${name}.svg`] = svg(
+    24,
+    24,
+    symbolBars({ fill, ops: name === "symbol-dark" ? OPACITY_DARK : OPACITY }),
+    "차곡",
+  );
 }
 
 // 워드마크
@@ -123,7 +133,8 @@ function appIcon({ rounded, symbolRatio = 0.56, gap = 1.25 }) {
   return svg(
     S,
     S,
-    `<rect width="${S}" height="${S}"${rx} fill="${C.primary}"/>` + symbolBars({ fill: C.white, x0, y0, s, gap }),
+    `<rect width="${S}" height="${S}"${rx} fill="${C.primary}"/>` +
+      symbolBars({ fill: C.white, x0, y0, s, gap }),
     "차곡",
   );
 }
@@ -137,7 +148,10 @@ for (const [n, c] of Object.entries(files)) fs.writeFileSync(path.join(OUT, n), 
 
 // PNG
 const png = (src, size, out) =>
-  sharp(Buffer.from(files[src]), { density: 300 }).resize(size, size).png().toFile(path.join(OUT, out));
+  sharp(Buffer.from(files[src]), { density: 300 })
+    .resize(size, size)
+    .png()
+    .toFile(path.join(OUT, out));
 await png("app-icon.svg", 180, "apple-touch-icon.png");
 await png("app-icon.svg", 192, "icon-192.png");
 await png("app-icon.svg", 512, "icon-512.png");
@@ -146,16 +160,25 @@ await png("app-icon.svg", 1024, "app-icon-1024.png");
 // favicon.ico (16/32/48, PNG 엔트리)
 const sizes = [16, 32, 48];
 const bufs = await Promise.all(
-  sizes.map((sz) => sharp(Buffer.from(files["favicon.svg"]), { density: 300 }).resize(sz, sz).png().toBuffer()),
+  sizes.map((sz) =>
+    sharp(Buffer.from(files["favicon.svg"]), { density: 300 }).resize(sz, sz).png().toBuffer(),
+  ),
 );
 const header = Buffer.alloc(6 + 16 * sizes.length);
-header.writeUInt16LE(0, 0); header.writeUInt16LE(1, 2); header.writeUInt16LE(sizes.length, 4);
+header.writeUInt16LE(0, 0);
+header.writeUInt16LE(1, 2);
+header.writeUInt16LE(sizes.length, 4);
 let off = header.length;
 sizes.forEach((sz, i) => {
   const e = 6 + 16 * i;
-  header.writeUInt8(sz, e); header.writeUInt8(sz, e + 1); header.writeUInt8(0, e + 2); header.writeUInt8(0, e + 3);
-  header.writeUInt16LE(1, e + 4); header.writeUInt16LE(32, e + 6);
-  header.writeUInt32LE(bufs[i].length, e + 8); header.writeUInt32LE(off, e + 12);
+  header.writeUInt8(sz, e);
+  header.writeUInt8(sz, e + 1);
+  header.writeUInt8(0, e + 2);
+  header.writeUInt8(0, e + 3);
+  header.writeUInt16LE(1, e + 4);
+  header.writeUInt16LE(32, e + 6);
+  header.writeUInt32LE(bufs[i].length, e + 8);
+  header.writeUInt32LE(off, e + 12);
   off += bufs[i].length;
 });
 fs.writeFileSync(path.join(OUT, "favicon.ico"), Buffer.concat([header, ...bufs]));

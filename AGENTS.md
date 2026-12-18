@@ -4,7 +4,8 @@
 
 ## 명령어
 
-- 검증: `pnpm verify` (typecheck + lint + test, 전체 워크스페이스), 빌드까지 `pnpm verify:full`, 커밋 전 빠른 검사 `pnpm check`
+- 검증: `pnpm verify` (format:check + typecheck + lint + test, 전체 워크스페이스), 빌드까지 `pnpm verify:full`, 커밋 전 빠른 검사 `pnpm check`
+- 포맷: `pnpm format` (Prettier로 전체 정리), 확인만 `pnpm format:check`
 - 개발 서버: `pnpm dev` (http://localhost:3000)
 - 빌드: `pnpm --filter @chagok/web build`
 
@@ -19,13 +20,13 @@
 
 위 레이어에서 아래 레이어로만 import해요. ESLint(`apps/web/eslint.config.mjs`)가 강제해요.
 
-| 레이어 | import 가능 |
-|---|---|
-| `app` | widgets, features, entities, shared |
-| `widgets` | features, entities, shared |
-| `features` | entities, shared |
-| `entities` | shared |
-| `shared` | 없음 (외부 라이브러리만) |
+| 레이어     | import 가능                         |
+| ---------- | ----------------------------------- |
+| `app`      | widgets, features, entities, shared |
+| `widgets`  | features, entities, shared          |
+| `features` | entities, shared                    |
+| `entities` | shared                              |
+| `shared`   | 없음 (외부 라이브러리만)            |
 
 - 다른 슬라이스는 반드시 `index.ts`(공개 API)로만 가져와요. 예) `@/features/x/ui/Y` 금지 → `@/features/x`
 - `app/`은 라우트만 두고 얇게 유지해요. 로직·UI는 아래 레이어에 둬요.
@@ -46,11 +47,11 @@
 
 ## 검증 단계
 
-| 단계 | 언제 | 명령 | 내용 |
-|---|---|---|---|
-| 빠른 검사 | 커밋할 때 자동 (pre-commit hook) | `pnpm check` | 스테이징된 파일 lint 자동 수정 + 관련 테스트 |
-| 전체 검사 | PR 올리기 전 (로컬) | `pnpm verify` | 타입 검사 + lint + 전체 테스트 |
-| CI | PR마다 (GitHub Actions) | `pnpm verify:full` | verify + 빌드 |
+| 단계      | 언제                             | 명령               | 내용                                                          |
+| --------- | -------------------------------- | ------------------ | ------------------------------------------------------------- |
+| 빠른 검사 | 커밋할 때 자동 (pre-commit hook) | `pnpm check`       | 스테이징된 파일 포맷(Prettier) → lint 자동 수정 → 관련 테스트 |
+| 전체 검사 | PR 올리기 전 (로컬)              | `pnpm verify`      | 포맷 검사 + 타입 검사 + lint + 전체 테스트                    |
+| CI        | PR마다 (GitHub Actions)          | `pnpm verify:full` | verify + 빌드                                                 |
 
 - hook을 건너뛰지 않아요 (`--no-verify`, `SKIP_SIMPLE_GIT_HOOKS` 금지).
 - **CI가 통과하지 않은 PR은 머지하지 않아요.** (비공개 무료 플랜이라 GitHub가 막아 주지 않아요. 규칙으로 지켜요.)
@@ -67,6 +68,7 @@
 
 ## 문서
 
+- 코드 컨벤션: [docs/conventions/README.md](docs/conventions/README.md) (컴포넌트·TypeScript·Next.js·라이브러리·테스트·백엔드. 불변 규칙이 우선)
 - 제품·디자인 결정(기준 문서): [docs/design/DECISIONS.md](docs/design/DECISIONS.md)
 - 디자인 시스템: [docs/design/DESIGN-SYSTEM.md](docs/design/DESIGN-SYSTEM.md) (색·타이포 [COLOR-TYPOGRAPHY](docs/design/COLOR-TYPOGRAPHY.md), [COMPONENT-GUIDE](docs/design/COMPONENT-GUIDE.md), [RESPONSIVE-GUIDE](docs/design/RESPONSIVE-GUIDE.md))
 - 브랜드: [docs/design/BRAND-GUIDE.md](docs/design/BRAND-GUIDE.md)

@@ -1,6 +1,7 @@
 import js from "@eslint/js";
 import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
+import simpleImportSort from "eslint-plugin-simple-import-sort";
 import tseslint from "typescript-eslint";
 
 /**
@@ -43,6 +44,60 @@ function layerRule(layer) {
   };
 }
 
+/**
+ * 코드 컨벤션 규칙 (docs/conventions). 문서의 "(lint)" 표시 규칙이 여기서 강제돼요.
+ * 같은 설정이 packages/contracts/eslint.config.mjs에도 있어요. 바꿀 때 같이 바꿔요.
+ */
+const IMPORT_GROUPS = [
+  ["^\\u0000"], // 부수 효과 import (CSS 등)
+  ["^node:"],
+  ["^@?\\w"], // 외부 패키지
+  ["^@chagok/"], // 워크스페이스 패키지
+  ["^@/app", "^@/widgets", "^@/features", "^@/entities", "^@/shared"], // 레이어 순서
+  ["^\\."], // 상대 경로
+];
+
+/** Next.js가 default export를 요구하는 파일 + 설정 파일 */
+const DEFAULT_EXPORT_ALLOWED = [
+  "src/app/**/{page,layout,loading,error,global-error,not-found,template,default,route,manifest,icon,apple-icon,opengraph-image,sitemap,robots}.{ts,tsx}",
+  "*.config.{js,mjs,cjs,ts,mts}",
+];
+
+const conventionRules = {
+  files: ["**/*.{ts,tsx,mjs,mts}"],
+  plugins: { "simple-import-sort": simpleImportSort },
+  rules: {
+    "simple-import-sort/imports": ["error", { groups: IMPORT_GROUPS }],
+    "simple-import-sort/exports": "error",
+    "no-restricted-exports": [
+      "error",
+      {
+        restrictDefaultExports: {
+          direct: true,
+          named: true,
+          defaultFrom: true,
+          namedFrom: true,
+          namespaceFrom: true,
+        },
+      },
+    ],
+    "@typescript-eslint/consistent-type-imports": [
+      "error",
+      { prefer: "type-imports", fixStyle: "inline-type-imports" },
+    ],
+    "@typescript-eslint/consistent-type-definitions": ["error", "type"],
+    "@typescript-eslint/no-non-null-assertion": "error",
+    "no-restricted-syntax": [
+      "error",
+      {
+        selector: "TSEnumDeclaration",
+        message:
+          "enum 대신 `as const` 배열/객체와 Zod enum을 써요. (docs/conventions/TYPESCRIPT.md)",
+      },
+    ],
+  },
+};
+
 const eslintConfig = [
   { ignores: [".next/**", "node_modules/**", "public/mockServiceWorker.js", "next-env.d.ts"] },
   js.configs.recommended,
@@ -50,6 +105,8 @@ const eslintConfig = [
   ...nextCoreWebVitals,
   ...nextTypescript,
   { rules: { "@typescript-eslint/no-explicit-any": "error" } },
+  conventionRules,
+  { files: DEFAULT_EXPORT_ALLOWED, rules: { "no-restricted-exports": "off" } },
   ...LAYERS.map(layerRule),
 ];
 
