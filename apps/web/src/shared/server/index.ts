@@ -6,6 +6,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 
 import { makeQueryClient } from "@/shared/api";
+import { todayKst } from "@/shared/lib";
 
 /**
  * 요청마다 하나인 서버용 QueryClient. 요청의 쿠키를 QueryClient에 담아 두면
@@ -16,3 +17,6 @@ export const getServerQueryClient = cache(async (): Promise<QueryClient> => {
   const cookie = (await cookies()).toString();
   return makeQueryClient({ forwardHeaders: cookie ? { cookie } : {}, isServerPrefetch: true });
 });
+
+/** 요청마다 한 번 계산하는 서버의 영업일. layout(Provider)과 page(prefetch)가 같은 값을 써요 */
+export const getServerBusinessDate = cache(() => todayKst());

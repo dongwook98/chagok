@@ -12,5 +12,5 @@ export {
   todayKst,
 } from "./date";
 export { formatManWon, formatQuantity, formatSignedWon, formatWon } from "./format";
-export { useBusinessDate } from "./use-business-date";
+export { BusinessDateProvider, useBusinessDate } from "./use-business-date";
 export { useNow } from "./use-now";

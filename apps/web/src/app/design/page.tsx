@@ -12,7 +12,9 @@ export default async function DesignPage() {
   await queryClient.prefetchQuery(healthQueries.status());
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <DesignShowcase />
+      <div className="pt-safe pb-safe">
+        <DesignShowcase />
+      </div>
     </HydrationBoundary>
   );
 }

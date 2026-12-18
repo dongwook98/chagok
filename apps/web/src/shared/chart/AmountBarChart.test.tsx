@@ -90,4 +90,33 @@ describe("AmountBarChart", () => {
     fireEvent.mouseLeave(first);
     expect(screen.queryByText("12월 16일 (수)")).not.toBeInTheDocument();
   });
+
+  it("구간이 바뀌어 data가 새로 오면 탭 순서는 다시 오늘(마지막) 막대예요 (30일 → 7일, 7일 → 30일)", () => {
+    function make(count: number): AmountBarDatum[] {
+      return Array.from({ length: count }, (_, i) => ({
+        id: `d${count}-${i}`,
+        axisLabel: `${i}`,
+        value: 1000 * (i + 1),
+        ariaLabel: `${count}일 중 ${i + 1}번째`,
+        tooltipTitle: `${i}`,
+      }));
+    }
+    const d30 = make(30);
+    const d7 = make(7);
+    const { rerender } = render(<AmountBarChart data={d30} ariaLabel="매출 추이" height={200} />);
+    const tabStops = () =>
+      screen
+        .getAllByRole("img")
+        .flatMap((bar, i) => (bar.getAttribute("tabindex") === "0" ? [i] : []));
+    expect(tabStops()).toEqual([29]);
+    // 25번째 막대에 포커스한 뒤 7일로 줄여도 탭 정류장이 사라지지 않아요
+    fireEvent.focus(screen.getAllByRole("img")[25] as HTMLElement);
+    expect(tabStops()).toEqual([25]);
+    rerender(<AmountBarChart data={d7} ariaLabel="매출 추이" height={200} />);
+    expect(tabStops()).toEqual([6]);
+    fireEvent.focus(screen.getAllByRole("img")[2] as HTMLElement);
+    expect(tabStops()).toEqual([2]);
+    rerender(<AmountBarChart data={d30} ariaLabel="매출 추이" height={200} />);
+    expect(tabStops()).toEqual([29]);
+  });
 });

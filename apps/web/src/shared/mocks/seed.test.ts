@@ -91,4 +91,19 @@ describe("createEmptyDb", () => {
     expect(db.salesEntries).toEqual([]);
     expect(db.activities).toEqual([]);
   });
+
+  it("자정 직후에 시드해도 오늘 기록 시각이 어제(KST)로 넘어가지 않아요", () => {
+    const justAfterMidnight = createSeedDb(new Date("2026-12-18T15:05:00Z")); // KST 12/19 00:05
+    const midnight = new Date("2026-12-19T00:00:00+09:00").getTime();
+    const todays = justAfterMidnight.salesEntries.filter((e) => e.businessDate === "2026-12-19");
+    expect(todays.length).toBeGreaterThan(0);
+    for (const entry of todays) {
+      expect(new Date(entry.createdAt).getTime()).toBeGreaterThanOrEqual(midnight);
+    }
+    for (const expense of justAfterMidnight.expenses.filter(
+      (e) => e.businessDate === "2026-12-19",
+    )) {
+      expect(new Date(expense.createdAt).getTime()).toBeGreaterThanOrEqual(midnight);
+    }
+  });
 });

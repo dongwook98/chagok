@@ -60,8 +60,10 @@ function kstTimestamp(date: IsoDate, hour: number, minute = 0): string {
   return new Date(`${date}T${hh}:${mm}:00+09:00`).toISOString();
 }
 
+/** `now`보다 `minutes`분 전. 자정 직후에 시드해도 어제로 넘어가지 않게 오늘 KST 00:00 이후로 맞춰요 */
 function agoTimestamp(now: Date, minutes: number): string {
-  return new Date(now.getTime() - minutes * 60_000).toISOString();
+  const midnight = new Date(`${todayKst(now)}T00:00:00+09:00`).getTime();
+  return new Date(Math.max(now.getTime() - minutes * 60_000, midnight)).toISOString();
 }
 
 function createCategories(): ExpenseCategory[] {

@@ -180,6 +180,21 @@ describe("DashboardScreen (기본 데이터)", () => {
   });
 });
 
+describe("DashboardScreen (구간 전환 시 공지)", () => {
+  it("캐시된 다른 구간으로 바꿔도 옛 값 차이를 공지하지 않아요", async () => {
+    const data7 = seeded();
+    const client = renderScreen(data7);
+    client.setQueryData(dashboardKeys.detail(TODAY, 30), {
+      ...buildDashboard(createSeedDb(new Date()), { date: TODAY, range: 30 }),
+      today: { ...data7.today, sales: data7.today.sales + 70000 },
+    });
+    const status = screen.getAllByRole("status").find((el) => el.className.includes("sr-only"));
+    fireEvent.click(screen.getByRole("radio", { name: "30일" }));
+    await screen.findByText(/^최근 30일 /);
+    expect(status).toBeEmptyDOMElement();
+  });
+});
+
 describe("DashboardScreen (신규 매장)", () => {
   const empty = buildDashboard(createEmptyDb(), { date: TODAY, range: 7 });
 
@@ -189,6 +204,20 @@ describe("DashboardScreen (신규 매장)", () => {
     expect(screen.getByText("오늘 첫 매출을 입력해 보세요")).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: "매출 입력" })[0] as HTMLElement);
     expect(useQuickEntryStore.getState()).toMatchObject({ isOpen: true, kind: "sale" });
+  });
+
+  it("운영 기록이 있으면 오늘·이번 달이 0이어도 신규 안내가 없어요 (쉬었다 온 매장)", () => {
+    const withActivity = seeded();
+    renderScreen({
+      ...empty,
+      recentActivities: withActivity.recentActivities.slice(0, 1),
+    });
+    expect(screen.queryByText("오늘 첫 매출을 입력해 보세요")).not.toBeInTheDocument();
+  });
+
+  it("추이에 매출이 있어도 오늘·이번 달·기록이 모두 비면 신규 안내가 보여요 (구간과 무관)", () => {
+    renderScreen({ ...empty, salesTrend: seeded().salesTrend });
+    expect(screen.getByText("오늘 첫 매출을 입력해 보세요")).toBeInTheDocument();
   });
 
   it("블록마다 빈 상태 문구를 보여줘요", () => {

@@ -33,7 +33,7 @@ export function BottomTabs() {
   return (
     <nav
       aria-label="하단 메뉴"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface pb-safe lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface pr-safe pb-safe pl-safe lg:hidden"
     >
       <div className="mx-auto flex max-w-lg">
         {TAB_ITEMS_BEFORE.map((item) => (

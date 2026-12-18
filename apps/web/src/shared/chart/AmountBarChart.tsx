@@ -43,6 +43,8 @@ const TOOLTIP_WIDTH_REM = 8;
 /** 오른쪽 여백: 30일처럼 막대가 촘촘할 때 오늘 막대의 값·축 라벨이 가장자리에서 잘리지 않게 해요 */
 const MARGIN = { top: 24, right: 20, bottom: 0, left: 0 } as const;
 const AXIS_HEIGHT = 32;
+/** 포커스 링(`stroke-2` = 2px)이 SVG 밖으로 잘리지 않게 안쪽으로 들이는 양 (선 굵기의 절반) */
+const RING_INSET = 1;
 const AXIS_LINE = { stroke: "var(--border)", strokeWidth: 1 } as const;
 const Y_DOMAIN: [number, "dataMax"] = [0, "dataMax"];
 
@@ -115,7 +117,8 @@ function BarShape({ x = 0, y = 0, width = 0, height: barHeight = 0, index = 0 }:
       {datum.valueLabel ? (
         <text
           x={x + width / 2}
-          y={y - 6}
+          y={y}
+          dy="-0.4em"
           textAnchor="middle"
           className="fill-text text-caption font-semibold"
         >
@@ -124,10 +127,10 @@ function BarShape({ x = 0, y = 0, width = 0, height: barHeight = 0, index = 0 }:
       ) : null}
       <rect
         x={hitX}
-        y={1}
+        y={RING_INSET}
         width={hitWidth}
-        height={height - 2}
-        rx={8}
+        height={height - RING_INSET * 2}
+        style={{ rx: "var(--radius-control)" }}
         className="fill-none stroke-transparent stroke-2 group-focus-visible:stroke-primary"
       />
     </g>
@@ -175,21 +178,26 @@ function renderTick(props: TickProps) {
 export function AmountBarChart({ data, ariaLabel, height }: AmountBarChartProps) {
   const reducedMotion = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const [lastFocused, setLastFocused] = useState<number | null>(null);
+  // 포커스했던 막대는 그 data에 대해서만 기억해요: 구간이 바뀌어 data가 새로 오면 오늘(마지막) 막대로 돌아가요
+  const [lastFocused, setLastFocused] = useState<{ data: AmountBarDatum[]; index: number } | null>(
+    null,
+  );
+  const lastIndex = data.length - 1;
+  const tabStop = lastFocused?.data === data ? Math.min(lastFocused.index, lastIndex) : lastIndex;
   const active = activeIndex === null ? undefined : data[activeIndex];
 
   const state = useMemo<ChartState>(
     () => ({
       data,
       height,
-      tabStop: lastFocused ?? data.length - 1,
+      tabStop,
       onActivate: setActiveIndex,
       onFocusBar: (index) => {
         setActiveIndex(index);
-        setLastFocused(index);
+        setLastFocused({ data, index });
       },
     }),
-    [data, height, lastFocused],
+    [data, height, tabStop],
   );
 
   return (

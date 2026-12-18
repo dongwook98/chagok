@@ -3,9 +3,10 @@ import { BTN, EMPTY } from "@/shared/config";
 import { Button, Card, EmptyState } from "@/shared/ui";
 
 import { useDashboard } from "../hooks/use-dashboard";
-import { hasTrendSales } from "../model/trend";
 
-/** 신규 매장(오늘·이번 달 데이터가 모두 0, 추이도 전부 0): 화면 맨 위에 첫 입력을 안내해요 (DASHBOARD 10) */
+/**
+ * 신규 매장(오늘·이번 달 데이터가 모두 0이고 최근 기록도 없어요): 화면 맨 위에 첫 입력을 안내해요 (DASHBOARD 10) * 7일/30일 구간(`salesTrend`)과 상관없이 정해요: 구간을 바꿔도 안내가 깜빡이지 않고, 쉬었다 와도 오해하지 않아요.
+ */
 export function NewStoreNotice() {
   const openQuickEntry = useQuickEntryStore((s) => s.open);
   const { data: isNewStore } = useDashboard(
@@ -14,7 +15,7 @@ export function NewStoreNotice() {
       d.today.expenses === 0 &&
       d.monthToDate.sales === 0 &&
       d.monthToDate.expenses === 0 &&
-      !hasTrendSales(d.salesTrend),
+      d.recentActivities.length === 0,
   );
   if (!isNewStore) return null;
   return (
