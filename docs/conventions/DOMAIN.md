@@ -2,7 +2,7 @@
 
 차곡은 돈과 날짜를 다루는 앱이라 "대충 맞는" 코드가 곧 버그예요. 아래는 이미 결정된 규칙이에요. 근거 문서: [DATA-MODEL](../architecture/DATA-MODEL.md) · [API-SPEC](../api/API-SPEC.md) · [UX-WRITING](../UX-WRITING.md) · [GLOSSARY](../GLOSSARY.md).
 
-> 표시한 헬퍼(`shared/lib/date`, `shared/lib/money`, `shared/lib/quantity`)는 **아직 없어요.** 해당 기능을 처음 만드는 도메인 작업에서 같이 추가하고 테스트를 붙여요.
+> `shared/lib/date`는 대시보드 슬라이스에서 만들었어요. `shared/lib/money`, `shared/lib/quantity`는 **아직 없어요.** 해당 기능을 처음 만드는 도메인 작업에서 같이 추가하고 테스트를 붙여요.
 
 ## 1. 영업일은 KST 문자열이에요
 
@@ -15,17 +15,20 @@ const today = new Date().toISOString().slice(0, 10);
 const today = new Date().toLocaleDateString("sv-SE");
 
 // ✅ shared/lib/date
-const today = getBusinessDate(); // "2026-12-18"
+const today = todayKst(); // "2026-12-18"
 ```
 
 `shared/lib/date`가 내보내는 헬퍼만 써요. 영업일(`IsoDate`)에 `Date` 산술을 직접 하지 않아요.
 
-| 헬퍼                          | 역할                                                                       |
-| ----------------------------- | -------------------------------------------------------------------------- |
-| `getBusinessDate(now?: Date)` | KST 오늘. `new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" })`   |
-| `addDays(date, n)`            | 달력 날짜 ± n일. 시각 없이 UTC 자정 기준으로 계산해서 시간대 영향이 없어요 |
-| `startOfMonth(date)`          | `"2026-12-18"` → `"2026-12-01"` (월 누적 범위의 시작)                      |
-| `formatKoreanDate(date)`      | `"12월 18일 (금)"`. 요일은 손으로 쓰지 말고 이 함수에서만 만들어요         |
+| 헬퍼                                 | 역할                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `todayKst(now?: Date)`               | KST 오늘. `Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" })`로 연·월·일을 읽어요                |
+| `addDays(date, n)`                   | 달력 날짜 ± n일. 시각 없이 UTC 자정 기준으로 계산해서 시간대 영향이 없어요                              |
+| `monthStart(date)`                   | `"2026-12-18"` → `"2026-12-01"` (월 누적 범위의 시작)                                                   |
+| `formatKoreanDate(date, now?)`       | `"12월 18일 (금)"`. 요일은 손으로 쓰지 말고 이 함수에서만 만들어요                                      |
+| `formatShortDate(date)`              | `"2026-12-08"` → `"12/8"` (차트 축 라벨)                                                                |
+| `formatRelativeTime(timestamp, now)` | UX-WRITING 2의 상대 시간 (`방금 전` `N분 전` `오후 2:12` `어제 오후 2:12` `12월 17일`). 날짜 경계는 KST |
+| `dayOfWeek(date)`                    | 0(일)~6(토)                                                                                             |
 
 - `now`를 인자로 받는 건 **테스트에서 시각을 고정**하기 위해서예요. 컴포넌트에서 `new Date()`를 직접 만들지 않아요.
 - 테스트 필수 케이스: `2026-12-17T15:30:00Z`(= KST 12-18 00:30)는 `"2026-12-18"`, 월말·연말 `addDays`.

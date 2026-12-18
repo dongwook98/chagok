@@ -1,0 +1,27 @@
+import { z } from "zod";
+
+import { WonSchema } from "./primitives";
+
+export const BUSINESS_TYPES = ["cafe", "dessert", "bakery", "restaurant", "etc"] as const;
+export const BusinessTypeSchema = z.enum(BUSINESS_TYPES);
+export type BusinessType = z.infer<typeof BusinessTypeSchema>;
+
+export const BUSINESS_TYPE_LABELS: Record<BusinessType, string> = {
+  cafe: "카페",
+  dessert: "디저트",
+  bakery: "베이커리",
+  restaurant: "음식점",
+  etc: "기타",
+};
+
+/** 매장 (DATA-MODEL 3.2). `userId`·`createdAt`은 응답에 싣지 않아요 */
+export const StoreSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1, { error: "매장 이름을 입력해 주세요" }).max(30, {
+    error: "매장 이름은 30자까지 입력할 수 있어요",
+  }),
+  businessType: BusinessTypeSchema,
+  /** 마감 화면 시작 시재의 기본값 */
+  defaultStartingCash: WonSchema,
+});
+export type Store = z.infer<typeof StoreSchema>;

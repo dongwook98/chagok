@@ -1,6 +1,6 @@
 # 스택 함정
 
-설치된 버전(next 16.5, react 19.3, @tanstack/react-query 5.108, zod 4.6, tailwind-merge 3.7, msw 2.15)에서 직접 확인한 것만 적어요. 각 항목은 **증상 / 원인 / 규칙**이에요. recharts는 아직 설치 전이라 확인하지 못한 것은 "첫 차트를 만들 때 확인"으로 표시했어요.
+설치된 버전(next 16.5, react 19.3, @tanstack/react-query 5.108, zod 4.6, tailwind-merge 3.7, msw 2.15)에서 직접 확인한 것만 적어요. 각 항목은 **증상 / 원인 / 규칙**이에요. recharts 3.11도 첫 차트(대시보드)에서 확인했어요 (아래 10).
 
 ## 1. tailwind-merge가 커스텀 토큰을 오해해요
 
@@ -16,7 +16,7 @@
 - **원인** `shared/ui/index.ts`는 모든 UI를 모은 barrel이에요. Next 문서(`guides/local-development.md`)는 barrel을 빌드를 느리게 하는 원인으로 꼽고, `optimizePackageImports`는 **설치된 패키지**용이라 우리 로컬 barrel에는 적용되지 않아요. 로컬 barrel이 얼마나 tree-shake되는지는 확인하지 못했어서 **예방 차원의 규칙**으로 둬요.
 - **규칙** 차트·에디터처럼 무겁거나 브라우저 전용 모듈은 `shared/ui/index.ts`에서 export하지 않아요. 별도 세그먼트 `shared/chart/index.ts`로 두고 (lint가 `shared/ui/chart` 하위 경로 import를 막아요), 쓰는 컴포넌트(`domains/dashboard`의 `SalesTrendChart`)가 `next/dynamic`으로 불러와요.
 - `dynamic(..., { ssr: false })`는 **Client Component 안에서만** 동작해요 (Next 문서 `lazy-loading.md`). 그 컴포넌트 파일에 `"use client"`를 붙여요.
-- 첫 차트를 만들 때 `next build` 출력의 라우트별 크기로 효과를 확인하고, 이 항목을 확정으로 고쳐요.
+- **확인함** (recharts 3.11, Node >=18, React 19 peer 허용, Node 20.10에서 설치·빌드·테스트 통과): 차트는 `dynamic(..., { ssr: false })`라서 서버 HTML에는 고정 높이의 로딩 자리만 있어요. `next build`는 라우트별 크기를 더 이상 출력하지 않아서, 대신 빌드 산출물로 확인했어요: Recharts 청크(약 370KB, 압축 전)는 `/dashboard`의 `react-loadable-manifest.json`에만 있고 다른 라우트의 client reference manifest에는 없어요.
 
 ## 3. `"use client"` 경계
 
@@ -33,18 +33,18 @@
 - **원인** 5.108의 기본 `retry`는 브라우저에서 3, `staleTime`은 0, `gcTime`은 5분이에요 (`retryer.js`, `removable.js`로 확인). mutation의 기본은 재시도 없음이에요.
 - **규칙** 기본값은 `shared/api`의 `makeQueryClient` **한 곳**(브라우저는 `app/providers.tsx`가 `getQueryClient()`로, 서버는 `getServerQueryClient()`로 사용)에서 정하고, 리소스별 예외만 `queryOptions`에 이유와 함께 적어요 (첫 화면을 구현할 때 같이 만들어요).
 
-| 항목                                                     | 값                                                                            | 이유                                                                                  |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `retry`                                                  | `(count, err) => !(err instanceof ApiError && err.status < 500) && count < 2` | 4xx는 다시 해도 같아요. 네트워크·5xx만 2번                                            |
-| `staleTime` (기본)                                       | `30_000`                                                                      | 서버에서 hydrate한 데이터를 바로 다시 받지 않아요                                     |
-| mutation `retry`                                         | `0`                                                                           | 매출·지출 POST를 자동 재시도하면 **중복 저장**돼요                                    |
-| `['dashboard', date, …]`                                 | `staleTime: 0`, `refetchOnWindowFocus: true`                                  | 탭에 돌아오면 최신 숫자를 봐야 해요                                                   |
-| 목록 (`sales` `expenses` `inventory-items` `activities`) | `staleTime: 30_000`                                                           | 화면 전환마다 재요청하지 않되, 입력 후엔 invalidate가 갱신                            |
-| `['closings', date]`                                     | `staleTime: 0`                                                                | 다른 탭에서 마감했을 수 있어요 ([DOMAIN 5](DOMAIN.md#5-마감한-날은-두-겹으로-막아요)) |
-| `['expense-categories']`, `['store']`                    | `staleTime: 300_000`                                                          | 설정에서만 바뀌고, 바꾸면 invalidate해요                                              |
+| 항목                                                     | 값                                                                            | 이유                                                                                                                                  |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `retry`                                                  | `(count, err) => !(err instanceof ApiError && err.status < 500) && count < 2` | 4xx는 다시 해도 같아요. 네트워크·5xx만 2번                                                                                            |
+| `staleTime` (기본)                                       | `30_000`                                                                      | 서버에서 hydrate한 데이터를 바로 다시 받지 않아요                                                                                     |
+| mutation `retry`                                         | `0`                                                                           | 매출·지출 POST를 자동 재시도하면 **중복 저장**돼요                                                                                    |
+| `['dashboard', date, …]`                                 | `staleTime: 30_000`, `refetchOnWindowFocus: true`                             | 입력·마감 mutation이 invalidate하고, 탭에 돌아오면 30초가 지났을 때 최신으로 받아요 ([DASHBOARD 3](../screens/DASHBOARD.md#3-데이터)) |
+| 목록 (`sales` `expenses` `inventory-items` `activities`) | `staleTime: 30_000`                                                           | 화면 전환마다 재요청하지 않되, 입력 후엔 invalidate가 갱신                                                                            |
+| `['closings', date]`                                     | `staleTime: 0`                                                                | 다른 탭에서 마감했을 수 있어요 ([DOMAIN 5](DOMAIN.md#5-마감한-날은-두-겹으로-막아요))                                                 |
+| `['expense-categories']`, `['store']`                    | `staleTime: 300_000`                                                          | 설정에서만 바뀌고, 바꾸면 invalidate해요                                                                                              |
 
 - invalidate는 `xxxKeys.all` prefix 단위로 해요. 어떤 mutation이 무엇을 비우는지는 [ARCHITECTURE 5.2](../architecture/ARCHITECTURE.md#52-mutation--무효화)가 기준이에요.
-- **`staleTime`이 0이면 hydrate한 데이터를 클라이언트가 마운트 직후 다시 받아요.** 서버 prefetch를 쓰니 기본 `staleTime`은 0보다 커야 해요 (위 30초). `staleTime: 0`인 쿼리(`dashboard`, `closings`)는 hydrate 직후 한 번 더 요청하는 걸 감수해요.
+- **`staleTime`이 0이면 hydrate한 데이터를 클라이언트가 마운트 직후 다시 받아요.** 서버 prefetch를 쓰니 기본 `staleTime`은 0보다 커야 해요 (위 30초). `staleTime: 0`인 쿼리(`closings`)는 hydrate 직후 한 번 더 요청하는 걸 감수해요.
 - 낙관적 업데이트는 써도 돼요 (정책은 [QUERY](QUERY.md)의 "낙관적 업데이트"). 단 서버가 계산하는 집계(대시보드 합계, 월 누적, 마감 `cashExpected`·차액)는 낙관적으로 바꾸지 않고 invalidate해요.
 
 ## 5. Next 16은 알던 것과 달라요
@@ -84,3 +84,11 @@
 ## 9. 환경
 
 - Node 20.10 고정, Windows CRLF(Prettier `endOfLine: "auto"`)는 [CONTRIBUTING 환경 메모](../CONTRIBUTING.md#환경-메모)를 따라요. 의존성을 추가하기 전에 `engines`가 Node 20.10을 허용하는지 확인해요.
+
+## 10. Recharts (3.11)
+
+- **증상** 막대에 포커스를 두거나 호버하면 막대가 통째로 다시 그려져서 포커스가 사라져요.
+- **원인** `Bar`의 `shape`·`XAxis`의 `tick`에 렌더마다 새로 만든 함수를 넘기면 Recharts가 다시 등록하면서 막대 DOM을 새로 만들어요. `data` 배열을 렌더마다 새로 만들어도 같아요.
+- **규칙** `shape`·`tick` 함수는 모듈 수준에 고정하고, 바뀌는 값(활성 막대 등)은 context로 읽어요. `data`는 안정된 참조로 넘겨요 (`useDashboard`의 `select`가 구조 공유로 같은 값이면 같은 배열을 줘요). 키보드 접근은 기본 `accessibilityLayer` 대신 `shape` 안의 `<g tabIndex role="img" aria-label>`로 직접 만들어요 (0원인 날도 포커스돼요).
+- **jsdom 테스트**: `ResizeObserver`와 `matchMedia`가 없어서 `ResponsiveContainer`가 그리지 못해요. 스텁으로 크기를 알려줘요 (`shared/chart/AmountBarChart.test.tsx`).
+- **스트리밍**: 큰 Suspense 경계는 Next가 첫 flush에서 fallback만 보내고 본문을 같은 응답 뒤쪽에 이어 보내요(`<!--$?-->`). 내용은 같은 응답에 들어 있지만, 헤드리스 Chrome `--virtual-time-budget` 스크린샷은 실제 네트워크를 기다리지 않아서 로딩 상태가 찍힐 수 있어요. 스크린샷은 `--remote-debugging-port`로 실제 시간 동안 기다렸다가 찍어요.

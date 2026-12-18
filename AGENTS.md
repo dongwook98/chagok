@@ -33,14 +33,14 @@ apps/web/src/
 2. **공개 API(`index.ts`)로만.** 다른 도메인(`@/domains/sales`)과 shared 세그먼트(`@/shared/ui`, `@/shared/lib` …)는 `index.ts`로만 가져와요. `@/domains/sales/components/X`, `@/shared/ui/Button`은 안 돼요. 같은 도메인·같은 shared 세그먼트 안에서는 상대 경로로 어느 파일이든 가져와도 돼요.
 3. **도메인끼리는 허용된 방향만.** 아래 표에 없는 도메인 간 import는 에러예요. 새 의존이 필요하면 표와 ARCHITECTURE.md 3.3을 먼저 고쳐요. `import/no-cycle`이 순환을 한 번 더 막아요.
 
-   | 도메인                                        | import 가능한 다른 도메인                     |
-   | --------------------------------------------- | --------------------------------------------- |
-   | `dashboard`                                   | sales, expenses, inventory, closing, activity |
-   | `app-shell`                                   | sales, expenses, inventory, store             |
-   | `sales`                                       | closing                                       |
-   | `expenses`                                    | closing                                       |
-   | `store`                                       | expenses                                      |
-   | `auth` · `inventory` · `closing` · `activity` | 없음                                          |
+   | 도메인                                        | import 가능한 다른 도메인                                |
+   | --------------------------------------------- | -------------------------------------------------------- |
+   | `dashboard`                                   | sales, expenses, inventory, closing, activity, app-shell |
+   | `app-shell`                                   | sales, expenses, inventory, store                        |
+   | `sales`                                       | closing                                                  |
+   | `expenses`                                    | closing                                                  |
+   | `store`                                       | expenses                                                 |
+   | `auth` · `inventory` · `closing` · `activity` | 없음                                                     |
 
 4. **`app/` 라우트는 `@/domains/<x>`(공개 API)와 `@/shared/<세그먼트>`만** 가져와 화면 컴포넌트 하나를 그려요. 도메인 내부로 가는 상대 경로(`../../domains/sales/components/X`)도 막혀요. 예외는 하나예요. 개발 전용 `/design` 라우트처럼 `app/<라우트>/_components`(Next 비공개 폴더)는 **그 라우트의 파일에서만** 상대 경로로 가져와요.
 

@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#F3F4F2",
+  viewportFit: "cover",
 };
 
 const PRETENDARD_CSS =
@@ -24,7 +25,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
         <link rel="stylesheet" href={PRETENDARD_CSS} />
       </head>
-      <body>
+      <body className="pr-safe pl-safe">
         <Providers>{children}</Providers>
       </body>
     </html>

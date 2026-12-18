@@ -17,7 +17,7 @@
 | 두 번째 사용처가 없는데 제네릭 폼·팩토리 훅 만들기                   | 구체적으로 쓰고, 두 번째 사용처가 생기면 공유 위치로 ([STRUCTURE](STRUCTURE.md))                              |
 | `apps/api` 수정, `DECISIONS.md`·`API-SPEC.md`를 구현하다 말고 고치기 | 계약·결정이 막히면 구현을 멈추고 질문해요. 바꾸려면 문서를 먼저, 별도 PR로                                    |
 | 데이터가 있을 때 화면만 만들기                                       | **로딩 · 빈 · 에러 · 마감(읽기 전용)** 4상태 모두 ([DOMAIN 5](DOMAIN.md#5-마감한-날은-두-겹으로-막아요))      |
-| `new Date().toISOString().slice(0, 10)`, `new Date()`로 날짜 산술    | `getBusinessDate()`, `addDays()` ([DOMAIN 1](DOMAIN.md#1-영업일은-kst-문자열이에요))                          |
+| `new Date().toISOString().slice(0, 10)`, `new Date()`로 날짜 산술    | `todayKst()`, `addDays()` ([DOMAIN 1](DOMAIN.md#1-영업일은-kst-문자열이에요))                                 |
 | `Number("12,000")`, `price * 1.1`, `toFixed(0)`로 금액 처리          | `parseWon`, 정수 원, 합계는 서버 값 ([DOMAIN 3](DOMAIN.md#3-금액은-정수-원이에요))                            |
 | 재고 수량을 `a + b`로 더하기                                         | `addQuantity` (centi 정수 산술)                                                                               |
 | `toMatchSnapshot()`                                                  | 보이는 텍스트·role·동작을 검사 ([TESTING](TESTING.md))                                                        |
@@ -34,7 +34,7 @@
 
 - [ ] `pnpm verify` 통과 (format · typecheck · lint · test)
 - [ ] 새 파일은 [STRUCTURE](docs/conventions/STRUCTURE.md)에 맞는 도메인·세그먼트에 있어요
-- [ ] 날짜는 `getBusinessDate`/`addDays`만 써요 (UTC `toISOString` 없음)
+- [ ] 날짜는 `todayKst`/`addDays`만 써요 (UTC `toISOString` 없음)
 - [ ] 금액은 정수 원이고 합계를 화면에서 다시 더하지 않아요 (폼 미리보기 제외)
 - [ ] 라벨·문구는 contracts 상수와 `copy.ts`에서 가져와요 (하드코딩 없음)
 - [ ] 로딩 · 빈 · 에러 · 마감 상태를 모두 만들었어요

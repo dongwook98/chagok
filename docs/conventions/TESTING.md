@@ -6,15 +6,15 @@ Vitest 3 + jsdom + React Testing Library. 전체 전략은 [ARCHITECTURE 10절](
 
 돈과 날짜가 틀리면 사용자가 바로 손해를 봐요. 아래는 **반드시** 단위 테스트를 둬요.
 
-| 대상                                   | 케이스                                                                                  |
-| -------------------------------------- | --------------------------------------------------------------------------------------- |
-| `shared/lib/date`                      | `2026-12-17T15:30:00Z` → `"2026-12-18"` (KST 새벽), 월말·연말 `addDays`, `startOfMonth` |
-| `parseWon` / `formatWon`               | 쉼표, 소수점·음수·빈 문자열 → `null`, 9,999,999,999 경계, 10자리 초과                   |
-| `shared/lib/quantity`                  | `addQuantity(0.1, 0.2) === 0.3`, 2자리 초과 거절, 0 미만 방지                           |
-| 마감 계산 (`cashExpected`, `cashDiff`) | 부족·남음·딱 맞음, 음수 차액 부호 (`formatSignedWon`)                                   |
-| `getSalesComparison`                   | `CMP.*` 6가지 + 경계 (오늘 0 / 어제 0)                                                  |
-| contracts 스키마                       | 경계값과 해요체 오류 메시지 (`safeParse`)                                               |
-| `cn` 토큰 목록                         | `FONT_SIZE_TOKENS` ↔ `globals.css` 일치 (이미 있음). 새 토큰 시 케이스 추가             |
+| 대상                                   | 케이스                                                                                |
+| -------------------------------------- | ------------------------------------------------------------------------------------- |
+| `shared/lib/date`                      | `2026-12-17T15:30:00Z` → `"2026-12-18"` (KST 새벽), 월말·연말 `addDays`, `monthStart` |
+| `parseWon` / `formatWon`               | 쉼표, 소수점·음수·빈 문자열 → `null`, 9,999,999,999 경계, 10자리 초과                 |
+| `shared/lib/quantity`                  | `addQuantity(0.1, 0.2) === 0.3`, 2자리 초과 거절, 0 미만 방지                         |
+| 마감 계산 (`cashExpected`, `cashDiff`) | 부족·남음·딱 맞음, 음수 차액 부호 (`formatSignedWon`)                                 |
+| `getSalesComparison`                   | `CMP.*` 6가지 + 경계 (오늘 0 / 어제 0)                                                |
+| contracts 스키마                       | 경계값과 해요체 오류 메시지 (`safeParse`)                                             |
+| `cn` 토큰 목록                         | `FONT_SIZE_TOKENS` ↔ `globals.css` 일치 (이미 있음). 새 토큰 시 케이스 추가           |
 
 ## 2. 훅·화면 컴포넌트는 MSW로
 

@@ -30,23 +30,23 @@
 
 ## 3. 결정 표
 
-| 코드                                                                       | 위치                                       |
-| -------------------------------------------------------------------------- | ------------------------------------------ |
-| `SalesEntry`, `CreateSalesEntrySchema`, `PAYMENT_METHOD_LABELS`            | `packages/contracts/src/sales.contract.ts` |
-| `formatWon`, `parseWon`, `getBusinessDate`, `toCenti`                      | `shared/lib`                               |
-| `Button`, `Card`, `Amount`, `NumberKeypad`, `BottomSheet`, `AsyncBoundary` | `shared/ui`                                |
-| 차트 래퍼 (Recharts)                                                       | `shared/chart` (별도 세그먼트, lazy)       |
-| fetch 클라이언트, `ApiError`                                               | `shared/api`                               |
-| 화면 문구 상수 (`ERR.*`, `TOAST.*`)                                        | `shared/config/copy.ts`                    |
-| MSW 핸들러·메모리 DB·시드·테스트 빌더                                      | `shared/mocks`                             |
-| 재고 부족 판정 `isLowStock`, 재고 배지                                     | `domains/inventory/model`, `components`    |
-| "어제보다 …원 더 벌었어요" 계산                                            | `domains/sales/model/sales-comparison.ts`  |
-| 매출 추가 폼 + `useAddSale`                                                | `domains/sales/components`, `api`          |
-| 마감 여부 확인 (매출·지출 수정 막기)                                       | `domains/closing` 공개 API (`useClosing`)  |
-| 지출 카테고리 관리 UI (설정 화면에서 사용)                                 | `domains/expenses` → `store`가 import      |
-| 대시보드 요약 카드·차트 조합                                               | `domains/dashboard/components`             |
-| 사이드바·하단 탭·헤더, ＋입력 시트, 시트 열림 스토어                       | `domains/app-shell`                        |
-| 라우트 `app/(app)/sales/page.tsx`                                          | `app/` — `<SalesScreen />` 한 줄           |
+| 코드                                                                       | 위치                                                                                                  |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `SalesEntry`, `CreateSalesEntrySchema`, `PAYMENT_METHOD_LABELS`            | `packages/contracts/src/sales.contract.ts`                                                            |
+| `formatWon`, `parseWon`, `todayKst`, `toCenti`                             | `shared/lib`                                                                                          |
+| `Button`, `Card`, `Amount`, `NumberKeypad`, `BottomSheet`, `AsyncBoundary` | `shared/ui`                                                                                           |
+| 차트 래퍼 (Recharts)                                                       | `shared/chart` (별도 세그먼트, lazy)                                                                  |
+| fetch 클라이언트, `ApiError`                                               | `shared/api`                                                                                          |
+| 화면 문구 상수 (`ERR.*`, `TOAST.*`)                                        | `shared/config/copy.ts`                                                                               |
+| MSW 핸들러·메모리 DB·시드·테스트 빌더                                      | `shared/mocks`                                                                                        |
+| 재고 부족 판정 `isLowStock`, 재고 배지                                     | `domains/inventory/model`, `components`                                                               |
+| "어제보다 …원 더 벌었어요" 계산                                            | `domains/dashboard/model/sales-comparison.ts` (`sales` 도메인에 S1 말고 쓰는 곳이 생기면 그때 옮겨요) |
+| 매출 추가 폼 + `useAddSale`                                                | `domains/sales/components`, `api`                                                                     |
+| 마감 여부 확인 (매출·지출 수정 막기)                                       | `domains/closing` 공개 API (`useClosing`)                                                             |
+| 지출 카테고리 관리 UI (설정 화면에서 사용)                                 | `domains/expenses` → `store`가 import                                                                 |
+| 대시보드 요약 카드·차트 조합                                               | `domains/dashboard/components`                                                                        |
+| 사이드바·하단 탭·헤더, ＋입력 시트, 시트 열림 스토어                       | `domains/app-shell`                                                                                   |
+| 라우트 `app/(app)/sales/page.tsx`                                          | `app/` — `<SalesScreen />` 한 줄                                                                      |
 
 ## 4. 도메인끼리
 

@@ -9,6 +9,7 @@ export const ROUTES = {
   settings: "/settings",
 } as const;
 
+export { ANNOUNCE, BTN, CMP, EMPTY, ERR, LABEL, NAV, TEXT } from "./copy";
 export { DARK_TOKENS, LIGHT_TOKENS, type TokenName } from "./tokens";
 
 /**

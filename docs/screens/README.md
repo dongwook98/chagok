@@ -59,6 +59,8 @@
 | 데스크탑(≥1024)         | 좌측 사이드바 240px: 상단 "＋ 입력" 버튼(메뉴 아님, `primary`) → 메뉴 6개 대시보드(`LayoutDashboard`)·매출(`TrendingUp`)·지출(`Receipt`)·재고(`Package`)·마감(`CalendarCheck`)·설정(`Settings`) + 상단 헤더(매장 이름, 날짜) |
 
 - 현재 메뉴는 `aria-current="page"`, 선택 항목 `bg-primary-tint text-primary`.
+- 매장 이름은 `store` 조회가 생기면(설정 슬라이스) 데스크탑 헤더 왼쪽에 넣어요. 그 전까지 헤더에는 오늘 날짜만 있어요.
+- ＋입력 버튼은 `useQuickEntryStore.open()`을 불러요. 시트 본체는 다음 슬라이스([QUICK-ENTRY](QUICK-ENTRY.md))에서 만들어서, 그 전까지는 눌러도 화면이 바뀌지 않아요.
 - 기록 탭은 `/sales`와 `/expenses`를 `SegmentedControl`(매출 | 지출)로 전환해요.
 - 화면 내부에 `primary` 버튼이 따로 있으면(예: 마감하기) 사이드바의 "＋ 입력" 버튼은 `secondary`로 낮춰요 ("화면당 primary 하나" 규칙).
 
@@ -68,7 +70,6 @@
 
 | 컴포넌트                         | 쓰임                                                  | 비고                                                    |
 | -------------------------------- | ----------------------------------------------------- | ------------------------------------------------------- |
-| `ErrorState`                     | 조회 실패                                             | `EmptyState`와 같은 구조 + `role="alert"`               |
 | `TextField` / `MoneyField`       | 폼 입력, 금액 입력 (`inputMode="numeric"`, 쉼표 포맷) | shadcn Input 기반, 오류·도움말 연결(`aria-describedby`) |
 | `Select` / `DateField`           | 카테고리·단위·업종 / 날짜 (`<input type="date">`)     | 모바일은 네이티브 우선                                  |
 | `ConfirmDialog`                  | 삭제·재오픈 확인                                      | shadcn AlertDialog 기반                                 |

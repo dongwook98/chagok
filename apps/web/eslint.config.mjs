@@ -20,7 +20,7 @@ import tseslint from "typescript-eslint";
  * 의존 목록을 바꾸면 docs/architecture/ARCHITECTURE.md 3.3과 AGENTS.md도 같이 고쳐요.
  */
 const DOMAIN_EDGES = {
-  dashboard: ["sales", "expenses", "inventory", "closing", "activity"],
+  dashboard: ["sales", "expenses", "inventory", "closing", "activity", "app-shell"],
   "app-shell": ["sales", "expenses", "inventory", "store"],
   sales: ["closing"],
   expenses: ["closing"],

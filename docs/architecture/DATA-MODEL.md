@@ -260,16 +260,22 @@ erDiagram
 
 > 현금 지출은 시재에 반영하지 않아요(M1). 결정 근거는 [PRD 결정된 질문](../product/PRD.md#9-결정된-질문)을 참고해요.
 
-## 5. contracts 매핑 (4단계에서 추가)
+## 5. contracts 매핑
 
-| 엔티티                         | 파일                                    |
-| ------------------------------ | --------------------------------------- |
-| Store, User                    | `auth.contract.ts`, `store.contract.ts` |
-| SalesEntry                     | `sales.contract.ts`                     |
-| Expense, ExpenseCategory       | `expenses.contract.ts`                  |
-| InventoryItem, StockAdjustment | `inventory.contract.ts`                 |
-| DailyClosing                   | `closing.contract.ts`                   |
-| Activity                       | `activity.contract.ts`                  |
-| 대시보드 응답                  | `dashboard.contract.ts`                 |
+`packages/contracts/src/`에 도메인당 `*.contract.ts` 하나예요. ✅는 만들어 둔 것이고, 나머지는 해당 슬라이스에서 추가해요.
 
-> 현재 `primitives.ts`의 `ExpenseCategorySchema`는 `z.string()`이에요. 카테고리가 엔티티(`id`+`name`)가 되므로 4단계에서 `expenses.contract.ts`로 대체해요.
+| 엔티티                         | 파일                                                                                       | 상태 |
+| ------------------------------ | ------------------------------------------------------------------------------------------ | ---- |
+| Store                          | `store.contract.ts` (`StoreSchema`)                                                        | ✅   |
+| User                           | `auth.contract.ts`                                                                         |      |
+| SalesEntry                     | `sales.contract.ts` (`SalesEntrySchema`, `SalesByMethodSchema`)                            | ✅   |
+| Expense, ExpenseCategory       | `expenses.contract.ts` (`ExpenseSchema`, `ExpenseCategoryEntitySchema`)                    | ✅   |
+| InventoryItem, StockAdjustment | `inventory.contract.ts` (`InventoryItemSchema`, `StockAdjustmentSchema`, `QuantitySchema`) | ✅   |
+| DailyClosing                   | `closing.contract.ts` (`ClosingSchema`, API 모양: `date`·`open` 포함)                      | ✅   |
+| Activity                       | `activity.contract.ts` (`ActivitySchema`)                                                  | ✅   |
+| 대시보드 응답·쿼리             | `dashboard.contract.ts` (`DashboardSchema`, `DashboardQuerySchema`)                        | ✅   |
+
+- 지금은 엔티티(응답) 스키마만 있어요. `Create*Input`·`Update*Input`은 각 슬라이스에서 추가해요.
+- 응답에는 `storeId`·`archivedAt`·`passwordHash`를 싣지 않아요 (단일 매장, 보관된 항목은 목록에서 빠져요). `archivedAt`은 보관 기능을 만들 때 DB 쪽 타입에만 더해요.
+- `ExpenseCategoryEntitySchema`가 카테고리 엔티티예요 (이전의 문자열 `ExpenseCategorySchema`는 없앴어요). 기본 6개 이름은 `DEFAULT_EXPENSE_CATEGORIES`로 남아 있어요.
+- `IsoDateSchema`는 형식에 더해 `2026-02-31` 같은 없는 날짜도 거절해요.
