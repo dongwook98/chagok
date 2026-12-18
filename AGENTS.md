@@ -10,26 +10,28 @@
 
 ## 모노레포 지도
 
-- `apps/web` — Next.js(App Router) + TypeScript + Tailwind. FSD 구조 (`src/app, widgets, features, entities, shared`)
+- `apps/web` — Next.js(App Router) + TypeScript + Tailwind. 도메인 폴더 구조 (`src/app, domains, shared`)
 - `apps/api` — 자리만 있음. NestJS + Prisma + PostgreSQL은 다음 단계 (지금은 건드리지 않음)
 - `packages/contracts` — 공유 Zod 스키마와 타입 (`@chagok/contracts`, 소스 직접 import)
 - `docs/design/` — 제품·디자인 결정, `docs/exec-plans/` — 실행 계획
 
-## FSD 레이어 import 규칙
+## 폴더 구조와 import 규칙
 
-위 레이어에서 아래 레이어로만 import해요. ESLint(`apps/web/eslint.config.mjs`)가 강제해요.
+```
+apps/web/src/
+  app/       라우트만 (얇게). providers·layout·globals.css도 여기
+  domains/   auth · store · sales · expenses · inventory · closing · activity
+             dashboard · app-shell (다른 도메인을 조합하는 화면)
+  shared/    ui · lib · api · config · mocks (도메인 지식 없음)
+```
 
-| 레이어 | import 가능 |
-|---|---|
-| `app` | widgets, features, entities, shared |
-| `widgets` | features, entities, shared |
-| `features` | entities, shared |
-| `entities` | shared |
-| `shared` | 없음 (외부 라이브러리만) |
+- 도메인 안에는 필요한 세그먼트만 둬요: `components/` `hooks/` `api/`(queryOptions·mutation 훅) `model/`(zustand·순수 함수), 그리고 공개 API `index.ts`. 빈 폴더는 만들지 않아요.
+- 경로 별칭 `@/*` → `apps/web/src/*`. ESLint(`apps/web/eslint.config.mjs`)가 아래 4가지를 강제해요.
 
-- 다른 슬라이스는 반드시 `index.ts`(공개 API)로만 가져와요. 예) `@/features/x/ui/Y` 금지 → `@/features/x`
-- `app/`은 라우트만 두고 얇게 유지해요. 로직·UI는 아래 레이어에 둬요.
-- 경로 별칭 `@/*` → `apps/web/src/*`
+1. **방향은 `app` → `domains` → `shared`.** `shared`는 `domains`·`app`을, `domains`는 `app`을 import하지 않아요.
+2. **다른 도메인은 공개 API로만.** `@/domains/sales`는 되고 `@/domains/sales/components/X`는 안 돼요. 도메인 안에서는 상대 경로를 쓰되, 도메인 밖으로 나가는 상대 경로(`../../sales`)는 금지예요.
+3. **도메인끼리 순환 import 금지** (`import/no-cycle`). 조합이 필요하면 `dashboard`·`app-shell`에서 해요.
+4. **`app/` 라우트는 `@/domains/<x>`와 `@/shared/**`만** 가져와 화면 컴포넌트 하나를 그려요.
 
 ## 불변 규칙
 

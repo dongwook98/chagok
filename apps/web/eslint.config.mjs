@@ -4,44 +4,76 @@ import nextTypescript from "eslint-config-next/typescript";
 import tseslint from "typescript-eslint";
 
 /**
- * FSD 레이어 규칙: app → widgets → features → entities → shared (위에서 아래로만 import)
- * 다른 슬라이스는 반드시 그 슬라이스의 index.ts(공개 API)를 통해서만 가져와요.
+ * 도메인 폴더 규칙
+ * 1) 방향: app → domains → shared (아래로만 import)
+ * 2) 다른 도메인은 공개 API(`@/domains/<x>`)로만. 도메인 안에서는 상대 경로, 도메인 밖으로 나가는 상대 경로는 금지
+ * 3) 도메인끼리 순환 import 금지 (import/no-cycle, eslint-config-next가 plugin을 등록해 둬요)
+ *    - 순환이 생기면 한쪽을 조합 도메인(dashboard·app-shell)으로 올리거나 공통 코드를 shared로 내려요
  */
-const LAYERS = ["app", "widgets", "features", "entities", "shared"];
-const ALLOWED = {
-  shared: [],
-  entities: ["shared"],
-  features: ["entities", "shared"],
-  widgets: ["features", "entities", "shared"],
-  app: ["widgets", "features", "entities", "shared"],
+const DEEP_IMPORT = {
+  group: ["@/domains/*/**"],
+  message:
+    "다른 도메인 내부를 직접 import하지 마세요. 공개 API인 index.ts를 통해서만 가져와요. 예) '@/domains/sales/components/AddSaleForm' 대신 '@/domains/sales'. 같은 도메인 안에서는 상대 경로를 써요.",
 };
 
-const list = (names) => names.join(", ") || "없음";
-
-function layerRule(layer) {
-  const allowed = ALLOWED[layer];
-  const forbidden = LAYERS.filter((l) => l !== layer && !allowed.includes(l));
-  const hint = allowed.length
-    ? `'${layer}' 레이어는 ${list(allowed)} 레이어만 import할 수 있어요.`
-    : `'${layer}' 레이어는 다른 레이어를 import할 수 없어요 (같은 레이어 안에서는 상대 경로).`;
-
-  const patterns = forbidden.map((l) => ({
-    group: [`@/${l}`, `@/${l}/**`, `**/${l}/**`],
-    message: `${hint} 상위 레이어를 가져오면 안 돼요. 값이 필요하면 위에서 props/콜백으로 내려주거나, 공통 로직이면 더 아래 레이어로 옮겨요.`,
-  }));
-
-  // 슬라이스 deep import 금지 (shared는 세그먼트 단위)
-  patterns.push({
-    group: ["@/widgets/*/*", "@/features/*/*", "@/entities/*/*", "@/shared/*/*"],
+const SHARED_PATTERNS = [
+  DEEP_IMPORT,
+  {
+    group: ["@/domains", "@/domains/**", "@/app", "@/app/**", "**/domains/**", "**/app/**"],
     message:
-      "다른 슬라이스(세그먼트) 내부를 직접 import하지 마세요. 공개 API인 index.ts를 통해서만 가져와요. 예) '@/features/sales-form/ui/Form' 대신 '@/features/sales-form'. 같은 슬라이스 안에서는 상대 경로를 써요.",
-  });
+      "shared는 도메인이나 app을 import할 수 없어요. 도메인 지식이 필요하면 값을 props/콜백으로 받거나, 그 코드를 해당 도메인으로 옮겨요.",
+  },
+];
 
+const DOMAIN_PATTERNS = [
+  DEEP_IMPORT,
+  {
+    group: ["@/app", "@/app/**"],
+    message:
+      "도메인은 app을 import할 수 없어요. 라우트에서 필요한 값은 props로 내려주고, 공통 로직이면 shared로 옮겨요.",
+  },
+];
+
+const MAX_DOMAIN_DEPTH = 6;
+
+/** 도메인 폴더 안 `depth`단계 깊이의 파일이 도메인 밖으로 나가는 상대 경로를 막아요. */
+function domainDepthRule(depth) {
+  const dirs = "*/".repeat(depth - 1);
   return {
-    files: [`src/${layer}/**/*.{ts,tsx}`],
-    rules: { "no-restricted-imports": ["error", { patterns }] },
+    files: [`src/domains/*/${dirs}*.{ts,tsx}`],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            ...DOMAIN_PATTERNS,
+            {
+              regex: `^(\\.\\./){${depth}}`,
+              message:
+                "상대 경로로 도메인 밖으로 나가지 마세요. 다른 도메인은 공개 API('@/domains/<이름>'), 공통 코드는 '@/shared/...'로 가져와요.",
+            },
+          ],
+        },
+      ],
+    },
   };
 }
+
+const domainRules = [
+  {
+    files: ["src/shared/**/*.{ts,tsx}"],
+    rules: { "no-restricted-imports": ["error", { patterns: SHARED_PATTERNS }] },
+  },
+  {
+    files: ["src/app/**/*.{ts,tsx}"],
+    rules: { "no-restricted-imports": ["error", { patterns: [DEEP_IMPORT] }] },
+  },
+  ...Array.from({ length: MAX_DOMAIN_DEPTH }, (_, i) => domainDepthRule(i + 1)),
+  {
+    files: ["src/domains/**/*.{ts,tsx}"],
+    rules: { "import/no-cycle": ["error", { ignoreExternal: true }] },
+  },
+];
 
 const eslintConfig = [
   { ignores: [".next/**", "node_modules/**", "public/mockServiceWorker.js", "next-env.d.ts"] },
@@ -50,7 +82,7 @@ const eslintConfig = [
   ...nextCoreWebVitals,
   ...nextTypescript,
   { rules: { "@typescript-eslint/no-explicit-any": "error" } },
-  ...LAYERS.map(layerRule),
+  ...domainRules,
 ];
 
 export default eslintConfig;
