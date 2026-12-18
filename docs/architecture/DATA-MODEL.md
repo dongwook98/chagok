@@ -222,7 +222,7 @@ erDiagram
 
 - `closed`인 날짜의 매출·지출 생성·수정·삭제는 **409 `DAY_CLOSED`**.
 - 재오픈 가능. 다시 마감하면 스냅샷을 덮어써요.
-- 마감 기록이 없는 날은 "마감 전"이에요 (미리보기는 계산 값).
+- 마감 기록이 없는 날은 "마감 전"이에요 (미리보기는 계산 값). API 응답에서는 `status: "open"`으로 내려가요 (저장되는 enum은 `closed` `reopened`).
 
 ### 3.9 Activity (append-only)
 
@@ -254,7 +254,7 @@ erDiagram
 | 일 지출 합계 | 해당 날짜 Expense.amount 합 |
 | 월 누적 | 해당 월 1일~기준일 합 |
 | 지출 카테고리별 | 월 누적 기준 groupBy categoryId, 금액 내림차순 |
-| 재고 부족 | `quantity < minQuantity` |
+| 재고 부족 | `quantity < minQuantity` (API: 품목 필드 `isLow`, 목록 필터 `lowStock`) |
 | 예상 현금 | `cashExpected = startingCash + 해당 날짜 현금 매출 합계` |
 | 현금 차액 | `cashDiff = cashCounted − cashExpected` (음수 가능) |
 
