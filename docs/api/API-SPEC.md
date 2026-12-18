@@ -128,13 +128,14 @@
 }
 ```
 
-| 필드                         | 설명                                                    |
-| ---------------------------- | ------------------------------------------------------- |
-| `compareYesterday.salesDiff` | 오늘 − 어제 매출 (음수 가능)                            |
-| `closing.status`             | `open` \| `closed` \| `reopened` (기록 없음 = `open`)   |
-| `salesTrend`                 | `range`일 동안 날짜 오름차순, 매출 없는 날은 `total: 0` |
-| `expenseByCategory`          | 월 누적, 금액 내림차순                                  |
-| `recentActivities`           | 최근 5건                                                |
+| 필드                         | 설명                                                                                                |
+| ---------------------------- | --------------------------------------------------------------------------------------------------- |
+| `compareYesterday.salesDiff` | 오늘 − 어제 매출 (음수 가능)                                                                        |
+| `closing.status`             | `open` \| `closed` \| `reopened` (기록 없음 = `open`)                                               |
+| `salesTrend`                 | `range`일 동안 날짜 오름차순, 매출 없는 날은 `total: 0`                                             |
+| `expenseByCategory`          | 월 누적, 금액 내림차순                                                                              |
+| `recentActivities`           | 최근 5건 (`date`와 무관하게 최신순)                                                                 |
+| `lowStock`                   | `quantity < minQuantity`인 활성 품목 전부 (서버는 정렬·개수 제한을 하지 않아요, 정렬은 화면이 해요) |
 
 ## 6. Sales
 
