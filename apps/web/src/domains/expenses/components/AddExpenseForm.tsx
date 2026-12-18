@@ -2,7 +2,9 @@
 
 import type { IsoDate } from "@chagok/contracts";
 
-import { QUICK } from "@/shared/config";
+import { useAddExpense } from "../api/use-add-expense";
+import { toCreateInput } from "../model/expense-form";
+import { ExpenseForm } from "./ExpenseForm";
 
 export type AddExpenseFormProps = {
   /** 처음 보여줄 영업일 (`YYYY-MM-DD`). 폼 안의 날짜 필드가 이후 값을 가져요 */
@@ -18,15 +20,28 @@ export type AddExpenseFormProps = {
 };
 
 /**
- * ＋입력 시트 2단계-B 슬롯: 지출 입력 폼. **지금은 자리표시 스텁이에요** — 지출 슬라이스가 실제 폼으로 바꿔요.
- * props 계약은 `docs/screens/QUICK-ENTRY.md`의 "슬롯 계약"이에요. 레이아웃 약속은 `AddSaleForm`과 같아요
- * (루트 `flex min-h-0 flex-1 flex-col`, 하단 고정 영역 `shrink-0 px-5 pb-5`).
+ * ＋입력 시트 2단계-B 슬롯: 지출 입력 폼 (QUICK-ENTRY "슬롯 계약").
+ * 성공하면 `useAddExpense`가 토스트·무효화를 하고, 이 폼은 `onDone({ categoryId })`로 알려요.
  */
-export function AddExpenseForm(props: AddExpenseFormProps) {
-  void props;
+export function AddExpenseForm({
+  date,
+  defaultCategoryId,
+  onDone,
+  onCancel,
+  onDirtyChange,
+}: AddExpenseFormProps) {
+  const addExpense = useAddExpense();
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <p className="px-5 py-10 text-center text-body text-text-sub">{QUICK.placeholder}</p>
-    </div>
+    <ExpenseForm
+      defaultValues={{ businessDate: date, categoryId: "", amount: 0, memo: "" }}
+      preferredCategoryId={defaultCategoryId}
+      onCancel={onCancel}
+      onDirtyChange={onDirtyChange}
+      onSave={async (values) => {
+        const saved = await addExpense.mutateAsync(toCreateInput(values));
+        onDirtyChange?.(false);
+        onDone({ categoryId: saved.categoryId });
+      }}
+    />
   );
 }
