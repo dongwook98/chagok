@@ -1,0 +1,17 @@
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
+
+/**
+ * 도메인 api가 다른 도메인의 쿼리를 무효화할 때 쓰는 **리터럴 키 prefix** (ARCHITECTURE 5.1·5.2).
+ * 이유: 대시보드 키(`dashboardKeys`)를 가져오려면 `sales`·`expenses`·`inventory`가 `dashboard`를 import해야 하는데,
+ * 허용 방향은 그 반대(dashboard → sales …)예요. 운영 기록(`activities`)은 api 세그먼트가 아직 없어요.
+ * 그래서 공통 상위인 `shared/api`에 prefix만 두고, `dashboardKeys.all`과 같은 값인지는 dashboard 쪽 테스트가 지켜요.
+ */
+export const DASHBOARD_QUERY_KEY = ["dashboard"] as const;
+export const ACTIVITIES_QUERY_KEY = ["activities"] as const;
+
+/** 여러 prefix를 한꺼번에 무효화하고 모두 끝나면 resolve해요. `onSuccess`에서 return하면 `isPending`이 그때 풀려요 */
+export function invalidateKeys(queryClient: QueryClient, keys: readonly QueryKey[]): Promise<void> {
+  return Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey }))).then(
+    () => undefined,
+  );
+}

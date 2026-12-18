@@ -136,6 +136,8 @@ API `message`는 서버가 해요체로 내려줘요. UI는 아래 표의 문구
 | `VAL.quantity.min`              | 현재 수량             | ≥ 0                          | 수량은 0 이상이어야 해요                                              |
 | `VAL.minQuantity.min`           | 최소 수량             | ≥ 0                          | 최소 수량은 0 이상이어야 해요                                         |
 | `VAL.quantity.decimals`         | 수량·최소 수량·조정량 | 소수 둘째 자리까지           | 소수 둘째 자리까지 입력할 수 있어요                                   |
+| `VAL.quantity.max`              | 수량·최소 수량·조정량 | ≤ 99,999,999.99              | 수량이 너무 커요                                                      |
+| `VAL.update.empty`              | 수정 요청 (API)       | 바꿀 필드 하나 이상          | 수정할 내용을 입력해 주세요                                           |
 | `VAL.delta.required`            | 조정량                | ≠ 0                          | 조정할 수량을 입력해 주세요                                           |
 | `VAL.delta.insufficient`        | 조정 미리보기         | 결과 ≥ 0                     | 재고가 부족해서 줄일 수 없어요 (`ERR.INSUFFICIENT_STOCK`와 같은 문구) |
 | `VAL.startingCash.min`          | 시작 시재             | 0 이상 정수                  | 시작 시재는 0원 이상이어야 해요                                       |

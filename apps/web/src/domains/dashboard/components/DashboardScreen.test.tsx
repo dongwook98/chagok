@@ -203,7 +203,7 @@ describe("DashboardScreen (신규 매장)", () => {
     expect(screen.getByText("아직 기록이 없어요")).toBeInTheDocument();
     expect(screen.getByText("오늘 첫 매출을 입력해 보세요")).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: "매출 입력" })[0] as HTMLElement);
-    expect(useQuickEntryStore.getState()).toMatchObject({ isOpen: true, kind: "sale" });
+    expect(useQuickEntryStore.getState()).toMatchObject({ isOpen: true, type: "sale" });
   });
 
   it("운영 기록이 있으면 오늘·이번 달이 0이어도 신규 안내가 없어요 (쉬었다 온 매장)", () => {

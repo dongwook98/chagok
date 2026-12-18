@@ -208,6 +208,42 @@
   padding-bottom: calc(3.5rem + env(safe-area-inset-bottom) + 1.5rem);
 }
 
+/* 시트·다이얼로그·토스트 모션. reduced-motion이면 아래 전역 규칙이 꺼요 */
+@keyframes chagok-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes chagok-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes chagok-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes chagok-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.motion-fade-in {
+  animation: chagok-fade-in var(--duration-base) var(--ease-standard);
+}
+.motion-sheet-in {
+  animation: chagok-sheet-in var(--duration-base) var(--ease-standard);
+}
+.motion-dialog-in {
+  animation: chagok-dialog-in var(--duration-base) var(--ease-standard);
+}
+.motion-toast-in {
+  animation: chagok-toast-in var(--duration-base) var(--ease-standard);
+}
+
 /* 금액·수치는 자릿수가 맞도록 tabular-nums */
 .num {
   font-variant-numeric: tabular-nums;

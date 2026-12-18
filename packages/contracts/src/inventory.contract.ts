@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+import { MAX_QUANTITY, quantityInput } from "./input-fields";
+import { VAL } from "./validation";
+
 export const INVENTORY_UNITS = ["ea", "kg", "L"] as const;
 export const InventoryUnitSchema = z.enum(INVENTORY_UNITS);
 export type InventoryUnit = z.infer<typeof InventoryUnitSchema>;
@@ -47,3 +50,59 @@ export const StockAdjustmentSchema = z.object({
   createdAt: z.iso.datetime(),
 });
 export type StockAdjustment = z.infer<typeof StockAdjustmentSchema>;
+
+const ItemNameInputSchema = z
+  .string({ error: VAL.itemName.required })
+  .trim()
+  .min(1, { error: VAL.itemName.required })
+  .max(30, { error: VAL.itemName.max });
+
+const UnitInputSchema = z.enum(INVENTORY_UNITS, { error: VAL.unit.required });
+
+/** `POST /inventory-items` (API-SPEC 9). 현재 수량은 추가할 때만 정해요 */
+export const CreateInventoryItemInputSchema = z.object({
+  name: ItemNameInputSchema,
+  unit: UnitInputSchema,
+  quantity: quantityInput(VAL.quantity.min),
+  minQuantity: quantityInput(VAL.minQuantity.min),
+});
+export type CreateInventoryItemInput = z.input<typeof CreateInventoryItemInputSchema>;
+
+/**
+ * `PATCH /inventory-items/:id`. 수량은 여기서 바꾸지 않고 조정(`adjustments`)으로만 바꿔요
+ * (운영 기록·StockAdjustment와 맞추려고요). 그래서 `quantity`를 보내면 거절해요 (`strictObject`).
+ */
+export const UpdateInventoryItemInputSchema = z
+  .strictObject({
+    name: ItemNameInputSchema.optional(),
+    unit: UnitInputSchema.optional(),
+    minQuantity: quantityInput(VAL.minQuantity.min).optional(),
+  })
+  .refine((value) => Object.values(value).some((field) => field !== undefined), {
+    error: VAL.update.empty,
+  });
+export type UpdateInventoryItemInput = z.input<typeof UpdateInventoryItemInputSchema>;
+
+/** `GET /inventory-items?lowStock=true` 쿼리. 쿼리 문자열 `"true"`·`"false"`만 받아요 */
+export const InventoryListParamsSchema = z.object({
+  lowStock: z
+    .enum(["true", "false"], { error: "lowStock은 true 또는 false여야 해요" })
+    .transform((value) => value === "true")
+    .optional(),
+});
+/** 웹이 쓰는 모양 (`lowStock`을 생략하면 전체) */
+export type InventoryListParams = { lowStock?: boolean };
+
+/** `GET /inventory-items` 응답 (보관 제외) */
+export const InventoryItemListSchema = z.object({ items: z.array(InventoryItemSchema) });
+export type InventoryItemList = z.infer<typeof InventoryItemListSchema>;
+
+/** `POST /inventory-items/:id/adjustments`. `delta`는 0이 아닌 +/- 증감량, 소수 둘째 자리까지 */
+export const CreateStockAdjustmentInputSchema = z.object({
+  delta: z
+    .number({ error: VAL.delta.required })
+    .refine((value) => value !== 0, { error: VAL.delta.required })
+    .refine((value) => Math.abs(value) <= MAX_QUANTITY, { error: VAL.quantity.max })
+    .multipleOf(0.01, { error: VAL.quantity.decimals }),
+});
+export type CreateStockAdjustmentInput = z.input<typeof CreateStockAdjustmentInputSchema>;

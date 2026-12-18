@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+/** 금액 상한 (DATA-MODEL 2). 입력 스키마가 검사해요 */
+export const MAX_WON = 9_999_999_999;
+
 /** 원화 금액. 0 이상의 정수 (소수점 없음). 표기는 UI에서 `482,000원` */
 export const WonSchema = z.number().int().nonnegative();
 export type Won = z.infer<typeof WonSchema>;

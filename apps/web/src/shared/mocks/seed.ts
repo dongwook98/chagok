@@ -86,6 +86,7 @@ export function createEmptyDb(): MockDb {
     stockAdjustments: [],
     closings: [],
     activities: [],
+    archived: { expenseCategories: [], inventoryItems: [] },
   };
 }
 

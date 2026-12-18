@@ -68,39 +68,39 @@ return (
 방법은 하나로 정해요 (캐시 조작 방식).
 
 ```ts
-export function useAdjustStock() {
+export function useAdjustStock(itemId: string) {
   const queryClient = useQueryClient();
+  const mutationKey = ["stock-adjust", itemId] as const;
   return useMutation({
-    mutationFn: adjustStock,
-    onMutate: async (input) => {
+    mutationKey,
+    scope: { id: `stock-${itemId}` }, // 서버에는 순서대로 보내요 (onMutate는 바로 실행돼요)
+    mutationFn: ({ delta }: { delta: number }) => adjustStock(itemId, delta),
+    onMutate: async ({ delta }) => {
       await queryClient.cancelQueries({ queryKey: inventoryKeys.all }); // 1. 진행 중인 조회 취소
-      const previous = queryClient.getQueriesData<InventoryItemList>({
-        queryKey: inventoryKeys.all,
-      }); // 2. 스냅샷
-      queryClient.setQueriesData<InventoryItemList>(
-        { queryKey: inventoryKeys.all },
-        (old) => old && applyAdjust(old, input),
-      ); // 3. 즉시 반영
-      return { previous };
+      applyToCaches(queryClient, itemId, delta); // 2. 즉시 반영 (순수 함수 applyAdjust)
     },
-    onError: (error, _input, context) => {
-      context?.previous.forEach(([key, data]) => queryClient.setQueryData(key, data)); // 4. 롤백
+    onError: (error, { delta }) => {
+      applyToCaches(queryClient, itemId, -delta); // 3. 이 탭의 delta만 되돌려요 (스냅샷 전체 복원 금지)
       showErrorToast(error);
     },
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: inventoryKeys.all }), // 5. 성공·실패 모두 서버 값으로 맞춤
+    onSettled: () => {
+      // 4. 줄 선 탭이 남아 있으면 건너뛰어요. 서버의 중간 값이 뒤 탭의 낙관적 값을 덮어쓰지 않게
+      if (queryClient.isMutating({ mutationKey }) > 1) return; // 자기 자신 포함
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: inventoryKeys.all }), // 5. 마지막에 서버 값으로 맞춤
         queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
         queryClient.invalidateQueries({ queryKey: ["activities"] }),
-      ]),
+      ]);
+    },
   });
 }
 ```
 
-- 5단계(취소 → 스냅샷 → 반영 → 롤백 → `onSettled` 무효화)를 빠뜨리지 않아요.
+- 단계(취소 → 반영 → 실패 시 되돌리기 → 마지막 요청에서 `onSettled` 무효화)를 빠뜨리지 않아요. 같은 항목에 요청이 하나뿐이면 스냅샷을 떠서 통째로 복원해도 되지만, **연속 탭이 가능한 곳은 스냅샷 복원 대신 자기 변경분만 되돌려요** (앞 탭의 롤백이 뒤 탭의 낙관적 값까지 지우기 때문이에요).
 - 캐시를 바꾸는 계산(`applyAdjust`)은 `model/`의 순수 함수로 빼고 테스트해요. 금액·수량 계산은 [DOMAIN](DOMAIN.md) 규칙(정수 원, 정수 hundredths)을 따라요.
 - 실패하면 롤백 + 오류 토스트. 사용자가 입력한 값을 조용히 버리지 않아요.
-- 같은 항목을 빠르게 여러 번 바꾸는 경우(재고 연속 탭)는 `scope: { id: \`stock-${itemId}\` }`로 순서대로 보내요.
+- 같은 항목을 빠르게 여러 번 바꾸는 경우(재고 연속 탭)는 `scope: { id: \`stock-${itemId}\` }`로 서버에 순서대로 보내고, 위처럼 `mutationKey` 개수로 마지막 요청에서만 무효화해요.
+- 파라미터가 다른 목록 캐시(예: `lowStock: true`)는 `getQueriesData`로 키마다 돌며 반영해요. 조건에서 빠지는 항목은 목록에서 빼고, 새로 들어올 항목은 재조회에 맡겨요.
 - 새 항목 **생성**은 낙관적으로 하지 않아요 (서버가 `id`를 정해요). 저장 버튼 로딩으로 충분해요.
 - 테스트: 성공 시 값, 실패 시 롤백, `onSettled` 무효화를 MSW `?__error=`로 확인해요.
 

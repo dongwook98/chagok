@@ -20,3 +20,10 @@ describe("dashboardQueries.detail", () => {
     expect(options.staleTime).toBe(30_000);
   });
 });
+
+describe("무효화 prefix", () => {
+  it("shared/api의 DASHBOARD_QUERY_KEY가 dashboardKeys.all과 같아요 (다른 도메인이 리터럴로 무효화해요)", async () => {
+    const { DASHBOARD_QUERY_KEY } = await import("@/shared/api");
+    expect(DASHBOARD_QUERY_KEY).toEqual(dashboardKeys.all);
+  });
+});

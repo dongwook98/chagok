@@ -4,18 +4,49 @@
  */
 
 export const BTN = {
+  save: "저장",
+  cancel: "취소",
+  delete: "삭제",
+  add: "추가",
   retry: "다시 시도",
+  close: "닫기",
+  back: "이전",
   addSale: "매출 입력",
   addExpense: "지출 입력",
+  adjustStock: "재고 조정",
+  addItem: "품목 추가",
+  closeDay: "마감하기",
+  closeDayAgain: "다시 마감하기",
+  reopen: "마감 다시 열기",
+  reopenConfirm: "다시 열기",
+  keepEditing: "계속 입력",
   viewAll: "모두 보기",
   showMore: "더 보기",
   goClosing: "마감하러 가기",
   quickEntry: "입력",
 } as const;
 
+/** 필드 검증 문구(`VAL.*`)는 contracts 스키마와 같은 값을 써요 (한 곳에서만 정해요) */
+export { VAL } from "@chagok/contracts";
+
+/** UX-WRITING 4. 서버 `message`가 있으면 그것을 우선하지만, 기본 문구는 이 표예요 */
 export const ERR = {
+  VALIDATION_ERROR: "입력한 내용을 다시 확인해 주세요",
+  UNAUTHORIZED: "로그인이 필요해요",
+  LOGIN_FAILED: "이메일 또는 비밀번호를 확인해 주세요",
+  FORBIDDEN: "이 작업을 할 수 없어요",
+  NOT_FOUND: "찾을 수 없어요. 이미 삭제됐을 수 있어요",
+  CONFLICT: "이미 처리된 요청이에요. 새로고침한 뒤 다시 해 주세요",
+  CONFLICT_EMAIL: "이미 가입된 이메일이에요",
+  CONFLICT_CATEGORY_NAME: "이미 있는 카테고리예요",
+  CONFLICT_LAST_CATEGORY: "카테고리는 하나 이상 있어야 해요",
+  CONFLICT_ALREADY_CLOSED: "이미 마감한 날이에요",
+  CONFLICT_NOT_CLOSED: "마감하지 않은 날이에요",
+  DAY_CLOSED: "마감된 날은 수정할 수 없어요. 마감을 다시 열어주세요",
+  INSUFFICIENT_STOCK: "재고가 부족해서 줄일 수 없어요",
   INTERNAL: "문제가 생겼어요. 잠시 후 다시 시도해 주세요",
   NETWORK: "연결이 불안정해요. 인터넷 연결을 확인하고 다시 시도해 주세요",
+  LOAD: "불러오지 못했어요",
 } as const;
 
 export const LABEL = {
@@ -23,6 +54,9 @@ export const LABEL = {
   lowStock: "재고 부족",
   lowStockRemaining: (quantity: string) => `${quantity} 남았어요`,
   lowStockMin: (quantity: string) => `최소 ${quantity}`,
+  today: "오늘",
+  loading: "불러오고 있어요",
+  saving: "저장하고 있어요",
 } as const;
 
 /** 대시보드 어제 비교 (UX-WRITING 6). 금액은 `formatWon`으로 만든 문자열을 받아요 */
@@ -56,6 +90,88 @@ export const EMPTY = {
     title: "아직 운영 기록이 없어요",
     description: "입력하거나 마감하면 여기에 쌓여요",
   },
+  sales: { title: "아직 매출 기록이 없어요", description: "오늘 첫 매출을 입력해 보세요" },
+  salesFiltered: { title: "이 기간에는 매출이 없어요", description: "기간을 바꿔 보세요" },
+  expenses: { title: "아직 지출 기록이 없어요", description: "오늘 쓴 비용을 기록해 보세요" },
+  expensesFiltered: {
+    title: "조건에 맞는 지출이 없어요",
+    description: "기간이나 카테고리를 바꿔 보세요",
+  },
+  inventory: {
+    title: "아직 등록한 품목이 없어요",
+    description: "자주 확인하는 재료부터 등록해 보세요",
+  },
+  inventoryLowStock: {
+    title: "재고 부족 품목이 없어요",
+    description: "모든 품목이 최소 수량 이상이에요",
+  },
+  stockPicker: {
+    title: "등록한 품목이 없어요",
+    description: "먼저 재고 화면에서 품목을 추가해 주세요",
+  },
+  closingNoRecords: {
+    title: "오늘 입력한 기록이 없어요",
+    description: "기록이 없어도 마감할 수 있어요",
+  },
+} as const;
+
+/** 토스트 (UX-WRITING 8). 성공은 `role="status"`, 오류 토스트는 `ERR.*`를 그대로 써요. 수량·날짜는 포맷한 문자열을 받아요 */
+export const TOAST = {
+  sale: {
+    created: "매출을 저장했어요",
+    updated: "매출을 수정했어요",
+    deleted: "매출을 삭제했어요",
+  },
+  expense: {
+    created: "지출을 저장했어요",
+    updated: "지출을 수정했어요",
+    deleted: "지출을 삭제했어요",
+  },
+  stock: {
+    /** delta는 단위까지 포맷한 문자열 (예: "3L") */
+    increased: (name: string, delta: string) => `${name} 수량을 ${delta} 늘렸어요`,
+    decreased: (name: string, delta: string) => `${name} 수량을 ${delta} 줄였어요`,
+  },
+  item: {
+    created: "품목을 추가했어요",
+    updated: "품목을 수정했어요",
+    deleted: "품목을 삭제했어요",
+  },
+  closing: {
+    /** date는 "12월 18일" 형식 */
+    closed: (date: string) => `${date}을 마감했어요`,
+    reopened: "마감을 다시 열었어요",
+  },
+  category: {
+    created: "카테고리를 추가했어요",
+    updated: "카테고리 이름을 바꿨어요",
+    deleted: "카테고리를 삭제했어요",
+  },
+  store: { updated: "매장 정보를 저장했어요" },
+} as const;
+
+/** 확인 다이얼로그 (UX-WRITING 9). 제목은 질문, 본문은 결과 설명 */
+export const CONFIRM = {
+  deleteSale: { title: "이 매출을 삭제할까요?", description: "삭제하면 되돌릴 수 없어요" },
+  deleteExpense: { title: "이 지출을 삭제할까요?", description: "삭제하면 되돌릴 수 없어요" },
+  deleteItem: (name: string) => ({
+    title: `${name} 품목을 삭제할까요?`,
+    description: "목록에서 사라져요. 지난 기록은 그대로 남아요",
+  }),
+  deleteCategory: (name: string) => ({
+    title: `${name} 카테고리를 삭제할까요?`,
+    description: "새 지출에는 쓸 수 없어요. 지난 지출에는 이름이 그대로 남아요",
+  }),
+  /** date는 "12월 18일" 형식 */
+  reopen: (date: string) => ({
+    title: "마감을 다시 열까요?",
+    description: `다시 열면 ${date} 기록을 수정할 수 있어요. 수정한 뒤에는 다시 마감해 주세요`,
+  }),
+  /** 확인 버튼은 "닫기"(`BTN.close`), 취소 자리는 "계속 입력"(`BTN.keepEditing`) */
+  discardSheet: {
+    title: "입력한 내용을 닫을까요?",
+    description: "지금 닫으면 입력한 내용이 사라져요",
+  },
 } as const;
 
 /** 값이 바뀌었을 때 스크린 리더에 알리는 문구 (DASHBOARD 13). 금액은 `formatWon` 문자열 */
@@ -68,6 +184,16 @@ export const TEXT = {
   /** TEXT.dayClosed.link */
   dayClosedLink: "마감 화면으로",
   closedNotice: "오늘 기록은 수정할 수 없어요",
+} as const;
+
+/** ＋입력 시트 (QUICK-ENTRY 7) */
+export const QUICK = {
+  title: "입력하기",
+  sale: { title: "매출 입력", description: "카드·현금·계좌이체·배달앱" },
+  expense: { title: "지출 입력", description: "재료비·인건비 등" },
+  stock: { title: "재고 조정", description: "수량 늘리기·줄이기" },
+  /** 슬롯(폼) 자리표시. 각 슬라이스가 실제 폼으로 바꿔요 */
+  placeholder: "곧 입력할 수 있어요",
 } as const;
 
 export const NAV = {
