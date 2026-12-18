@@ -1,0 +1,53 @@
+# 차곡 (chagok)
+
+소상공인(1인 카페·디저트·베이커리·소규모 음식점)을 위한 무료 매장 운영 관리 웹앱. 오늘 매출·지출을 입력하면 대시보드에 바로 반영돼요.
+
+## 명령어
+
+- 검증: `pnpm verify` (typecheck + lint + test, 전체 워크스페이스)
+- 개발 서버: `pnpm dev` (http://localhost:3000)
+- 빌드: `pnpm --filter @chagok/web build`
+
+## 모노레포 지도
+
+- `apps/web` — Next.js(App Router) + TypeScript + Tailwind. FSD 구조 (`src/app, widgets, features, entities, shared`)
+- `apps/api` — 자리만 있음. NestJS + Prisma + PostgreSQL은 다음 단계 (지금은 건드리지 않음)
+- `packages/contracts` — 공유 Zod 스키마와 타입 (`@chagok/contracts`, 소스 직접 import)
+- `docs/design/` — 제품·디자인 결정, `docs/exec-plans/` — 실행 계획
+
+## FSD 레이어 import 규칙
+
+위 레이어에서 아래 레이어로만 import해요. ESLint(`apps/web/eslint.config.mjs`)가 강제해요.
+
+| 레이어 | import 가능 |
+|---|---|
+| `app` | widgets, features, entities, shared |
+| `widgets` | features, entities, shared |
+| `features` | entities, shared |
+| `entities` | shared |
+| `shared` | 없음 (외부 라이브러리만) |
+
+- 다른 슬라이스는 반드시 `index.ts`(공개 API)로만 가져와요. 예) `@/features/x/ui/Y` 금지 → `@/features/x`
+- `app/`은 라우트만 두고 얇게 유지해요. 로직·UI는 아래 레이어에 둬요.
+- 경로 별칭 `@/*` → `apps/web/src/*`
+
+## 불변 규칙
+
+- `any` 금지 (`@typescript-eslint/no-explicit-any: error`)
+- 단방향 import, 공개 API는 `index.ts`로만
+- 파생 상태에 `useEffect`를 쓰지 않아요 (렌더 중 계산 / `useMemo`)
+- 서버 데이터는 TanStack Query, UI 상태만 Zustand
+- Zod 스키마는 `packages/contracts`에만 둬요 (web·api가 같이 사용)
+- 화면 문구는 담백한 해요체 (예: "어제보다 52,000원 더 벌었어요")
+- 금액은 `482,000원` 형식, `tabular-nums` 적용
+- 아이콘은 Lucide 선 아이콘만 (이모지·일러스트 금지)
+- 모바일 우선, 키보드 조작, `focus-visible`, WCAG AA 대비
+
+## 작업을 끝내기 전에
+
+반드시 `pnpm verify`를 실행해서 통과시켜요.
+
+## 문서
+
+- 제품·디자인 결정(기준 문서): [docs/design/DECISIONS.md](docs/design/DECISIONS.md)
+- 현재 실행 계획: [docs/exec-plans/active/001-mvp.md](docs/exec-plans/active/001-mvp.md)

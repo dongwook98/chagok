@@ -1,0 +1,14 @@
+{
+  "name": "chagok",
+  "private": true,
+  "packageManager": "pnpm@12.29.0",
+  "engines": { "node": ">=20.10.0" },
+  "scripts": {
+    "dev": "pnpm --filter @chagok/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "verify": "pnpm typecheck && pnpm lint && pnpm test"
+  }
+}
