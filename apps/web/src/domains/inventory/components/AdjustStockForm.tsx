@@ -29,7 +29,7 @@ export type AdjustStockFormProps = {
  */
 export function AdjustStockForm({ itemId, onDone, onCancel, onDirtyChange }: AdjustStockFormProps) {
   const [selectedId, setSelectedId] = useState<string | null>(itemId ?? null);
-  const { data, isPending, isError, refetch } = useQuery(inventoryQueries.list());
+  const { data, isError, refetch } = useQuery(inventoryQueries.list());
   const item = data?.items.find((candidate) => candidate.id === selectedId);
   const canChangeItem = itemId === undefined;
 
@@ -38,13 +38,14 @@ export function AdjustStockForm({ itemId, onDone, onCancel, onDirtyChange }: Adj
     onDirtyChange?.(id !== null && canChangeItem);
   }
 
-  if (selectedId !== null && isPending)
+  // 데이터가 이미 있으면 백그라운드 재조회가 실패해도 폼(입력값)을 그대로 둬요
+  if (selectedId !== null && !data && !isError)
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         <LoadingState className="py-6" />
       </div>
     );
-  if (selectedId !== null && isError)
+  if (selectedId !== null && !data)
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         <ErrorState title={STOCK.loadError} onRetry={() => void refetch()} className="py-6" />

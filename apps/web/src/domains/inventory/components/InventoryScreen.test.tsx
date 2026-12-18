@@ -114,6 +114,53 @@ describe("InventoryScreen", () => {
     expect(await screen.findByText("3개")).toBeInTheDocument();
   });
 
+  it("필터를 바꿨다 돌아오면 부족이 풀린 품목은 더 이상 남지 않아요", async () => {
+    navigation.params = new URLSearchParams("filter=lowStock");
+    const { wrapper: Wrapper } = createQueryWrapper();
+    const view = render(
+      <Wrapper>
+        <InventoryScreen />
+      </Wrapper>,
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: STOCK.stepper.increase("휘핑크림", "L") }),
+    );
+    await screen.findByText("3개");
+    for (const params of ["", "filter=lowStock"]) {
+      navigation.params = new URLSearchParams(params);
+      view.rerender(
+        <Wrapper>
+          <InventoryScreen />
+        </Wrapper>,
+      );
+    }
+    expect(rowNames()).toEqual(["우유", "원두", "일회용 컵"]);
+  });
+
+  it("최대 수량이면 [+]는 aria-disabled예요", async () => {
+    server.use(
+      http.get("*/api/v1/inventory-items", () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: "i_1",
+              name: "컵",
+              unit: "ea",
+              quantity: 99_999_999.5,
+              minQuantity: 5,
+              isLow: false,
+              updatedAt: "2026-12-18T03:00:00.000Z",
+            },
+          ],
+        }),
+      ),
+    );
+    renderScreen();
+    const plus = await screen.findByRole("button", { name: STOCK.stepper.increase("컵", "개") });
+    expect(plus).toHaveAttribute("aria-disabled", "true");
+    expect(plus).toHaveAccessibleDescription("수량이 너무 커요");
+  });
+
   it("품목이 없으면 빈 상태와 품목 추가 버튼을 보여줘요", async () => {
     setMockScenario("empty");
     renderScreen();

@@ -3,9 +3,9 @@
 import { Minus, Plus, TriangleAlert } from "lucide-react";
 import { type MouseEvent, useId } from "react";
 
-import { INVENTORY_UNIT_LABELS, type InventoryItem } from "@chagok/contracts";
+import { INVENTORY_UNIT_LABELS, type InventoryItem, MAX_QUANTITY } from "@chagok/contracts";
 
-import { LABEL, STOCK } from "@/shared/config";
+import { LABEL, STOCK, VAL } from "@/shared/config";
 import { addQuantity, formatQuantity, toCenti } from "@/shared/lib";
 import { Badge } from "@/shared/ui";
 
@@ -36,9 +36,12 @@ export function InventoryRow({ item, onEdit, onAdjust, onStep }: InventoryRowPro
   const unit = INVENTORY_UNIT_LABELS[item.unit];
   const quantityText = formatQuantity(item.quantity, unit);
   const canDecrease = toCenti(item.quantity) >= 100;
+  // 최대 수량을 넘기면 서버가 거절하고, 낙관적 반영도 건너뛰어서 롤백이 값을 틀리게 만들어요. 미리 막아요
+  const canIncrease = toCenti(addQuantity(item.quantity, 1)) <= toCenti(MAX_QUANTITY);
+  const maxReasonId = useId();
 
   function step(delta: 1 | -1, event: MouseEvent<HTMLButtonElement>) {
-    if (delta < 0 && !canDecrease) return;
+    if ((delta < 0 && !canDecrease) || (delta > 0 && !canIncrease)) return;
     const button = event.currentTarget;
     adjust.mutate({ delta });
     onStep(item, addQuantity(item.quantity, delta));
@@ -89,6 +92,8 @@ export function InventoryRow({ item, onEdit, onAdjust, onStep }: InventoryRowPro
         <button
           type="button"
           aria-label={STOCK.stepper.increase(item.name, unit)}
+          aria-disabled={canIncrease ? undefined : true}
+          aria-describedby={canIncrease ? undefined : maxReasonId}
           onClick={(event) => step(1, event)}
           className={STEP_BUTTON}
         >
@@ -97,6 +102,11 @@ export function InventoryRow({ item, onEdit, onAdjust, onStep }: InventoryRowPro
         {canDecrease ? null : (
           <span id={reasonId} className="sr-only">
             {STOCK.stepper.cannotDecrease}
+          </span>
+        )}
+        {canIncrease ? null : (
+          <span id={maxReasonId} className="sr-only">
+            {VAL.quantity.max}
           </span>
         )}
       </div>

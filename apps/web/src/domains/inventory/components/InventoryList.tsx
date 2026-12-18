@@ -50,6 +50,8 @@ export function InventoryList({
     filter,
     ids: new Set(),
   });
+  // 필터가 바뀌면 렌더 중에 비워요 (React의 "props 변화에 state 맞추기" 패턴, effect 없이)
+  if (stepped.filter !== filter) setStepped({ filter, ids: new Set() });
   const keep = stepped.filter === filter ? stepped.ids : new Set<string>();
   const summaryId = useId();
   const { regionRef, announce } = useAnnouncer();

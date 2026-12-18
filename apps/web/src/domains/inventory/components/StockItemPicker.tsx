@@ -27,10 +27,10 @@ type StockItemPickerProps = {
  */
 export function StockItemPicker({ onSelect, onLeave }: StockItemPickerProps) {
   const [search, setSearch] = useState("");
-  const { data, isPending, isError, refetch } = useQuery(inventoryQueries.list());
+  const { data, isError, refetch } = useQuery(inventoryQueries.list());
 
-  if (isPending) return <LoadingState className="py-6" />;
-  if (isError)
+  if (!data && !isError) return <LoadingState className="py-6" />;
+  if (!data)
     return <ErrorState title={STOCK.loadError} onRetry={() => void refetch()} className="py-6" />;
   if (data.items.length === 0)
     return (

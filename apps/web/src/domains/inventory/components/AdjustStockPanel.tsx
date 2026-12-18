@@ -53,7 +53,6 @@ export function AdjustStockPanel({
   const unit = INVENTORY_UNIT_LABELS[item.unit];
   const [direction, setDirection] = useState<AdjustDirection>(DEFAULT_DIRECTION);
   const [text, setText] = useState("");
-  const [submitted, setSubmitted] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   // 저장 중에는 낙관적 갱신 전 수량으로 미리보기를 계산해요
   const [frozenQuantity, setFrozenQuantity] = useState<number | null>(null);
@@ -62,11 +61,9 @@ export function AdjustStockPanel({
 
   const current = frozenQuantity ?? item.quantity;
   const preview = getAdjustPreview({ current, text, direction });
-  // 빈 수량은 저장을 시도한 뒤에만 오류로 보여줘요. 부족·자릿수 오류는 미리보기라 바로 보여요
+  // 빈 수량은 저장 버튼 비활성으로만 알려요 (입력 중 빨갛게 깜빡이지 않게). 부족·자릿수 오류는 미리보기라 바로 보여요
   const fieldError =
-    !preview.valid && (submitted || preview.error !== VAL.delta.required)
-      ? preview.error
-      : undefined;
+    !preview.valid && preview.error !== VAL.delta.required ? preview.error : undefined;
   const afterText = formatQuantity(preview.valid ? preview.after : current, unit);
 
   function change(next: { direction?: AdjustDirection; text?: string }) {
@@ -88,7 +85,6 @@ export function AdjustStockPanel({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSubmitted(true);
     if (!preview.valid || adjust.isPending) return;
     setFrozenQuantity(item.quantity);
     adjust.mutate(

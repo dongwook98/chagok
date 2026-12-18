@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useIsMutating, useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -30,6 +30,8 @@ export function InventoryScreen() {
   const filter = parseInventoryFilter(searchParams.get("filter"));
   const [sheet, setSheet] = useState<SheetState>(null);
   const close = () => setSheet(null);
+  // 재고 조정 저장 중에는 시트를 닫지 않아요 (응답 전에 닫으면 실패를 보여줄 수 없어요). 키는 `useAdjustStock`의 mutationKey prefix
+  const isAdjusting = useIsMutating({ mutationKey: ["stock-adjust"] }) > 0;
 
   function changeFilter(next: InventoryFilter) {
     const params = new URLSearchParams(searchParams.toString());
@@ -60,7 +62,12 @@ export function InventoryScreen() {
           onAdjustItem={(itemId) => setSheet({ type: "adjust", itemId })}
         />
       </AsyncBoundary>
-      <GuardedSheet open={sheet?.type === "adjust"} title={QUICK.stock.title} onClose={close}>
+      <GuardedSheet
+        open={sheet?.type === "adjust"}
+        title={QUICK.stock.title}
+        onClose={close}
+        busy={isAdjusting}
+      >
         {({ setDirty, requestClose }) =>
           sheet?.type === "adjust" ? (
             <AdjustStockForm
