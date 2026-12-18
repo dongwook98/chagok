@@ -69,6 +69,7 @@ describe("SalesScreen", () => {
     if (!first) throw new Error("행이 없어요");
     fireEvent.click(first);
     const dialog = await screen.findByRole("dialog", { name: "매출 수정" });
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "저장" })).toBeEnabled());
     fireEvent.change(within(dialog).getByLabelText("현금"), { target: { value: "1234" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -81,7 +82,10 @@ describe("SalesScreen", () => {
     if (!first) throw new Error("행이 없어요");
     fireEvent.click(first);
     const dialog = await screen.findByRole("dialog", { name: "매출 수정" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "삭제" }));
+    const del = within(dialog).getByRole("button", { name: "삭제" });
+    // 마감 여부를 확인하는 동안은 막혀 있어요
+    await waitFor(() => expect(del).toBeEnabled());
+    fireEvent.click(del);
     const confirm = await screen.findByRole("alertdialog", { name: "이 매출을 삭제할까요?" });
     fireEvent.click(within(confirm).getByRole("button", { name: "삭제" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

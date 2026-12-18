@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeQueryClient } from "@/shared/api";
 import { addDays, todayKst } from "@/shared/lib";
+import { buildClosing } from "@/shared/mocks";
 import { setupMockApi } from "@/shared/test";
 
 import { AddSaleForm } from "./AddSaleForm";
@@ -83,11 +84,19 @@ describe("AddSaleForm (모바일 키패드)", () => {
   });
 
   it("서버가 DAY_CLOSED를 돌려줘도 같은 안내를 보여주고 값을 그대로 둬요", async () => {
+    // 폼을 연 뒤 다른 탭에서 마감한 상황: 저장하면 409, 마감 조회는 그때부터 closed
+    let closedNow = false;
     server.use(
-      http.post("*/api/v1/sales", () =>
-        HttpResponse.json(
+      http.post("*/api/v1/sales", () => {
+        closedNow = true;
+        return HttpResponse.json(
           { error: { code: "DAY_CLOSED", message: "마감된 날이에요" } },
           { status: 409 },
+        );
+      }),
+      http.get("*/api/v1/closings/:date", ({ params }) =>
+        HttpResponse.json(
+          buildClosing({ date: String(params.date), status: closedNow ? "closed" : "open" }),
         ),
       ),
     );
@@ -96,6 +105,9 @@ describe("AddSaleForm (모바일 키패드)", () => {
     fireEvent.click(screen.getByRole("button", { name: "저장" }));
     expect(await screen.findByText(/마감된 날은 수정할 수 없어요/)).toBeInTheDocument();
     expect(screen.getByLabelText("카드")).toHaveValue("7");
+    // 마감 조회를 다시 받은 뒤에도 같은 상태예요
+    await waitFor(() => expect(screen.getByRole("button", { name: "저장" })).toBeDisabled());
+    expect(screen.getByText(/마감된 날은 수정할 수 없어요/)).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();
   });
 

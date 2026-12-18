@@ -37,7 +37,7 @@ export function SaleRow({ sale, onSelect }: SaleRowProps) {
         </span>
         <span className="min-w-0 flex-1">
           <Amount value={sale.total} className="block text-body-strong" />
-          <span className="block truncate text-label text-text-sub">{description}</span>
+          <span className="num block truncate text-label text-text-sub">{description}</span>
         </span>
         <span className="shrink-0 text-caption text-text-sub">
           {formatSaleTime(sale.createdAt)}

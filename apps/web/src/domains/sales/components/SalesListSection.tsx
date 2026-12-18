@@ -5,19 +5,19 @@ import { type ReactNode, useDeferredValue, useState } from "react";
 
 import type { SalesEntry, SalesListParams } from "@chagok/contracts";
 
-import { EMPTY } from "@/shared/config";
 import { cn, formatKoreanDate } from "@/shared/lib";
-import { Amount, Card, EmptyState } from "@/shared/ui";
+import { Amount, Card } from "@/shared/ui";
 
 import { salesQueries } from "../api/sales.queries";
 import { groupSalesByDate } from "../model/sales-list";
 import { EditSaleSheet } from "./EditSaleSheet";
 import { SaleRow } from "./SaleRow";
+import { SalesEmpty } from "./SalesEmpty";
 import { SalesSummaryCard } from "./SalesSummaryCard";
 
 type SalesListSectionProps = {
   params: SalesListParams;
-  /** 이번 달이 비어 있으면 첫 사용으로 보고 입력 CTA를 보여줘요. 다른 기간이면 "이 기간에는 …" */
+  /** 이번 달을 보고 있는지 (빈 상태가 첫 사용일 수 있는지, `SalesEmpty`) */
   firstUse: boolean;
   addAction?: ReactNode;
 };
@@ -31,16 +31,13 @@ export function SalesListSection({ params, firstUse, addAction }: SalesListSecti
   const { data } = useSuspenseQuery(salesQueries.list(deferred));
   const [selected, setSelected] = useState<SalesEntry | null>(null);
   const isStale = deferred.from !== params.from || deferred.to !== params.to;
+  // 고른 행은 최신 목록에서 다시 찾아요. 지워졌으면(다른 기기 포함) 시트가 닫혀요
+  const current = selected ? (data.items.find((sale) => sale.id === selected.id) ?? null) : null;
 
   if (data.items.length === 0) {
-    const empty = firstUse ? EMPTY.sales : EMPTY.salesFiltered;
     return (
       <Card aria-busy={isStale || undefined}>
-        <EmptyState
-          title={empty.title}
-          description={empty.description}
-          action={firstUse ? addAction : undefined}
-        />
+        <SalesEmpty firstUse={firstUse} addAction={addAction} />
       </Card>
     );
   }
@@ -74,7 +71,7 @@ export function SalesListSection({ params, firstUse, addAction }: SalesListSecti
           </section>
         ))}
       </Card>
-      <EditSaleSheet sale={selected} onClose={() => setSelected(null)} />
+      <EditSaleSheet sale={current} onClose={() => setSelected(null)} />
     </div>
   );
 }

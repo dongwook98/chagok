@@ -1,12 +1,13 @@
 import { Lock } from "lucide-react";
 import Link from "next/link";
+import type { MouseEvent } from "react";
 
 import { ERR, ROUTES, TEXT } from "@/shared/config";
 
 type DayClosedNoticeProps = {
   id?: string;
   /** "마감 화면으로"를 눌렀을 때 (시트 닫기 요청) */
-  onNavigate?: () => void;
+  onNavigate?: (event: MouseEvent<HTMLAnchorElement>) => void;
 };
 
 /** 마감한 날 안내 (`warning-tint`, `role="alert"`). 마감 조회로 알았을 때와 서버 `DAY_CLOSED` 때 같아요 (DOMAIN 5) */

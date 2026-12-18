@@ -18,7 +18,7 @@ export const useSalesPeriodStore = create<SalesPeriodState>()((set) => ({
   preset: "thisMonth",
   custom: null,
   selectPreset: (preset) => set({ preset }),
-  selectCustom: (initial) => set((s) => ({ preset: "custom", custom: s.custom ?? initial })),
+  selectCustom: (initial) => set({ preset: "custom", custom: initial }),
   setCustom: (range) => set({ custom: range }),
   reset: () => set({ preset: "thisMonth", custom: null }),
 }));

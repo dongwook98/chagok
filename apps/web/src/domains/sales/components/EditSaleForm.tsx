@@ -7,6 +7,7 @@ import { useState } from "react";
 import type { SalesEntry } from "@chagok/contracts";
 
 import { closingQueries, isDayClosedError } from "@/domains/closing";
+import { ApiError } from "@/shared/api";
 import { BTN, CONFIRM, LABEL } from "@/shared/config";
 import { Badge, Button, ConfirmDialog } from "@/shared/ui";
 
@@ -33,7 +34,11 @@ export function EditSaleForm({ sale, onDone, onCancel, onDirtyChange }: EditSale
   const deleteSale = useDeleteSale();
   const [confirming, setConfirming] = useState(false);
   const original = useQuery(closingQueries.status(sale.businessDate));
-  const locked = original.data?.status === "closed" || isDayClosedError(deleteSale.error);
+  const closed =
+    original.data?.status === "closed" ||
+    (isDayClosedError(deleteSale.error) && original.isFetching);
+  // 마감 여부를 모르는 동안에도 입력을 막아요 (마감한 날에 값을 바꿔 놓고 읽기 전용이 되지 않게)
+  const locked = closed || original.isPending;
 
   return (
     <>
@@ -58,13 +63,13 @@ export function EditSaleForm({ sale, onDone, onCancel, onDirtyChange }: EditSale
         onCancel={onCancel}
         onDirtyChange={onDirtyChange}
         header={
-          locked ? (
+          closed ? (
             <div className="flex flex-col gap-2">
               <Badge tone="primary" className="self-start">
                 <Lock className="size-3.5" aria-hidden="true" />
                 {LABEL.closing.closed}
               </Badge>
-              <DayClosedNotice onNavigate={onCancel} />
+              <DayClosedNotice onNavigate={() => onCancel?.()} />
             </div>
           ) : null
         }
@@ -94,7 +99,11 @@ export function EditSaleForm({ sale, onDone, onCancel, onDirtyChange }: EditSale
               onDirtyChange?.(false);
               onDone();
             },
-            onError: () => setConfirming(false),
+            onError: (error) => {
+              setConfirming(false);
+              // 다른 기기에서 이미 지웠으면 시트를 닫아요 (목록도 새로 받아요)
+              if (error instanceof ApiError && error.code === "NOT_FOUND") onDone();
+            },
           })
         }
         onCancel={() => setConfirming(false)}

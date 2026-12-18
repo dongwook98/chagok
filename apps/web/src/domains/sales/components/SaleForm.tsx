@@ -99,7 +99,9 @@ export function SaleForm({
   const date = values.businessDate ?? "";
   const validDate = IsoDateSchema.safeParse(date).success;
   const closing = useQuery({ ...closingQueries.status(date), enabled: validDate });
-  const dayClosed = closing.data?.status === "closed" || isDayClosedError(submitError);
+  // 서버 DAY_CLOSED는 마감 조회를 다시 받는 동안만 믿어요. 받은 뒤에는 조회 결과(다시 열었으면 open)를 따라요
+  const dayClosed =
+    closing.data?.status === "closed" || (isDayClosedError(submitError) && closing.isFetching);
   const readOnly = locked;
   const saveDisabled = locked || dayClosed;
   // 입력 중 미리보기 합계 (저장 값 아님, DOMAIN 3)
@@ -131,19 +133,18 @@ export function SaleForm({
         try {
           await onSave(input);
         } catch (error) {
-          const details = error instanceof ApiError ? (error.details ?? []) : [];
-          const mapped = error instanceof ApiError && error.code === "VALIDATION_ERROR";
-          let handled = false;
-          if (mapped) {
-            for (const detail of details) {
-              const name = detail.path[0];
-              if (isFieldName(name)) {
-                setError(name, { message: detail.message });
-                handled = true;
-              }
-            }
+          const details =
+            error instanceof ApiError && error.code === "VALIDATION_ERROR"
+              ? (error.details ?? [])
+              : [];
+          let unmapped = details.length === 0;
+          for (const detail of details) {
+            const name = detail.path[0];
+            if (isFieldName(name)) setError(name, { message: detail.message });
+            else if (name === "total") setError("root.total", { message: detail.message });
+            else unmapped = true;
           }
-          if (!handled) setSubmitError(error);
+          if (unmapped) setSubmitError(error);
         }
       },
       (invalid) => {
@@ -177,7 +178,14 @@ export function SaleForm({
           {renderDaySummary && validDate ? renderDaySummary(date) : null}
         </div>
         {dayClosed && !locked ? (
-          <DayClosedNotice id={closedNoticeId} onNavigate={onCancel} />
+          <DayClosedNotice
+            id={closedNoticeId}
+            onNavigate={(event) => {
+              // 입력값이 있으면 이동하지 않고 닫기 확인부터 물어요 (확인 없이 값을 잃지 않게)
+              if (isDirty) event.preventDefault();
+              onCancel?.();
+            }}
+          />
         ) : null}
         {formError ? (
           <p role="alert" className="rounded-control bg-danger-tint px-4 py-3 text-label text-text">
@@ -251,7 +259,7 @@ export function SaleForm({
             className="flex-1"
             loading={isSubmitting}
             disabled={saveDisabled}
-            aria-describedby={dayClosed ? closedNoticeId : undefined}
+            aria-describedby={dayClosed && !locked ? closedNoticeId : undefined}
           >
             {BTN.save}
           </Button>
@@ -269,7 +277,7 @@ export function SaleForm({
 
 /** 합계 오류 (`VAL.sale.anyPositive`). 스키마가 `path: ["total"]`로 내려서 폼 필드 타입에는 없는 자리예요 */
 function totalMessage(errors: unknown): string | undefined {
-  const value: unknown = get(errors, "total");
+  const value: unknown = get(errors, "total") ?? get(errors, "root.total");
   if (typeof value !== "object" || value === null || !("message" in value)) return undefined;
   return typeof value.message === "string" ? value.message : undefined;
 }
