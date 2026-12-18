@@ -1,7 +1,7 @@
 # ＋ 입력 시트 (Quick Entry)
 
 > 공통: [README](README.md) · 문구: [UX-WRITING](../UX-WRITING.md) · 컴포넌트: `BottomSheet` `NumberKeypad` `SegmentedControl` ([COMPONENT-GUIDE](../design/COMPONENT-GUIDE.md))
-> 위젯: `widgets/quick-entry-sheet` (features `add-sale` `add-expense` `adjust-stock` 조합). 라우트가 아니라 모든 `(app)` 화면에서 여는 전역 시트예요.
+> 구현: `domains/app-shell`의 `QuickEntrySheet` (sales의 `AddSaleForm`, expenses의 `AddExpenseForm`, inventory의 `AdjustStockForm` 조합). 라우트가 아니라 모든 `(app)` 화면에서 여는 전역 시트예요.
 
 ## 1. 목적 · 핵심 숫자 · 핵심 CTA
 

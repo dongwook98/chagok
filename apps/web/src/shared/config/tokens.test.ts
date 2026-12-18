@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { contrastRatio } from "../lib/contrast";
+import { contrastRatio } from "@/shared/lib";
 import { DARK_TOKENS, LIGHT_TOKENS } from "./tokens";
 
 const css = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8");
