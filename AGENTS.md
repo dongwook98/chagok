@@ -51,3 +51,7 @@
 
 - 제품·디자인 결정(기준 문서): [docs/design/DECISIONS.md](docs/design/DECISIONS.md)
 - 현재 실행 계획: [docs/exec-plans/active/001-mvp.md](docs/exec-plans/active/001-mvp.md)
+- 제품 요구사항: [docs/product/PRD.md](docs/product/PRD.md)
+- 아키텍처: [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md)
+- 데이터 모델: [docs/architecture/DATA-MODEL.md](docs/architecture/DATA-MODEL.md)
+- API 명세: [docs/api/API-SPEC.md](docs/api/API-SPEC.md)
