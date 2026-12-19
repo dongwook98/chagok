@@ -49,7 +49,17 @@ export async function verifyPassword(password: string, stored: string): Promise<
 
 /** 없는 사용자에게도 같은 비용의 비교를 해서 응답 시간으로 가입 여부를 짐작하지 못하게 해요 */
 let dummyHash: Promise<string> | undefined;
+function getDummyHash(): Promise<string> {
+  // 실패하면 캐시를 비워서 다음 호출이 다시 시도해요 (거부된 Promise가 영구히 남지 않게)
+  dummyHash ??= hashPassword("chagok-dummy-password").catch((error: unknown) => {
+    dummyHash = undefined;
+    throw error;
+  });
+  return dummyHash;
+}
+// 모듈을 불러올 때 미리 만들어 둬서 첫 요청도 틀린 비밀번호와 같은 비용(비교 1번)이 들어요
+getDummyHash().catch(() => undefined);
+
 export async function verifyDummyPassword(password: string): Promise<void> {
-  dummyHash ??= hashPassword("chagok-dummy-password");
-  await verifyPassword(password, await dummyHash);
+  await verifyPassword(password, await getDummyHash());
 }

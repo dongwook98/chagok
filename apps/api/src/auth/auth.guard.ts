@@ -53,10 +53,12 @@ export class AuthGuard implements CanActivate {
 
     if (shouldRenewSession(session.expiresAt)) {
       // 슬라이딩 갱신: 하루에 한 번 정도 만료를 30일 뒤로 미루고 쿠키도 다시 내려요
-      await this.prisma.session.update({
+      // updateMany: 그사이 다른 요청이 로그아웃했으면 count 0 → 500 대신 401
+      const { count } = await this.prisma.session.updateMany({
         where: { id },
         data: { expiresAt: new Date(Date.now() + SESSION_MAX_AGE_MS) },
       });
+      if (count === 0) throw new DomainError("UNAUTHORIZED");
       const response = context.switchToHttp().getResponse<Response>();
       response.cookie(SESSION_COOKIE, token, {
         ...sessionCookieOptions(),

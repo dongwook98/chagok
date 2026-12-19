@@ -37,10 +37,13 @@ export class StoreService {
     const next = applyStoreUpdate(await this.get(storeId), input);
     const row = await this.prisma.store.update({
       where: { id: storeId },
+      // 보낸 필드만 써요. 안 보낸 필드까지 쓰면 동시 PATCH가 서로의 변경을 되돌려요
       data: {
-        name: next.name,
-        businessType: next.businessType,
-        defaultStartingCash: numberToBigint(next.defaultStartingCash),
+        ...(input.name !== undefined && { name: next.name }),
+        ...(input.businessType !== undefined && { businessType: next.businessType }),
+        ...(input.defaultStartingCash !== undefined && {
+          defaultStartingCash: numberToBigint(next.defaultStartingCash),
+        }),
       },
       select: SELECT,
     });

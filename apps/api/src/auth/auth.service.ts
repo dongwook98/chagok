@@ -14,11 +14,15 @@ import { DomainError } from "../shared/domain-error";
 import { hashPassword, verifyDummyPassword, verifyPassword } from "./password";
 import { hashSessionToken, newSessionToken, SESSION_MAX_AGE_MS } from "./session";
 
-/** 같은 이메일로 동시에 가입하면 사전 조회를 지나쳐도 DB 유니크가 막아요 (Prisma P2002) */
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === "object" && error !== null && (error as { code?: unknown }).code === "P2002"
-  );
+/**
+ * 같은 이메일로 동시에 가입하면 사전 조회를 지나쳐도 DB 유니크가 막아요 (Prisma P2002).
+ * 다른 유니크 충돌(세션·카테고리 등)은 이메일 중복으로 숨기지 않고 그대로 던져요.
+ * driver adapter마다 meta 모양이 달라서 meta 안에 email 컬럼이 언급됐는지로 판단해요.
+ */
+function isEmailUniqueViolation(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const { code, meta } = error as { code?: unknown; meta?: unknown };
+  return code === "P2002" && JSON.stringify(meta ?? null).includes("email");
 }
 
 type SessionRecord = {
@@ -81,7 +85,7 @@ export class AuthService {
       if (!user.store) throw new Error("가입 직후 매장이 없어요");
       return { session: toSession({ ...user, store: user.store }), token };
     } catch (error) {
-      if (isUniqueViolation(error)) {
+      if (isEmailUniqueViolation(error)) {
         throw new DomainError("CONFLICT", ERROR_MESSAGES.CONFLICT_EMAIL, [
           { path: ["email"], message: ERROR_MESSAGES.CONFLICT_EMAIL },
         ]);
