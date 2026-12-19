@@ -12,13 +12,13 @@
 | `surface-sunken`     | `#ECEEEB` | -                         | 입력창·키패드·secondary 버튼 배경                |
 | `border`             | `#E3E6E2` | -                         | 구분선·입력창 테두리만 (카드에는 쓰지 않아요)    |
 | `text`               | `#191C1A` | 17.18 / 15.57             | 본문                                             |
-| `text-sub`           | `#66706B` | 5.13 / 4.65               | 보조 텍스트 (초안 `#6B7570`에서 조정)            |
+| `text-sub`           | `#636D68` | 5.36 / 4.86               | 보조 텍스트 (sunken 위 4.59, #40에서 조정)       |
 | `text-disabled`      | `#A3ABA7` | 2.35 / 2.13               | 비활성 (대비 규칙 예외, 정보 전달에 쓰지 않아요) |
 | `primary`            | `#0B7D56` | 5.14 / 4.66               | CTA, 오늘 강조, 링크 (초안 `#0E8A60`에서 조정)   |
 | `primary-hover`      | `#09704D` | 6.11 / 5.54               | hover                                            |
 | `primary-pressed`    | `#075E40` | 7.82 / 7.09               | pressed                                          |
 | `primary-foreground` | `#FFFFFF` | primary 위 5.14           | primary 배경 위 글자                             |
-| `primary-tint`       | `#E1F4EC` | -                         | 지난 날 차트 막대, 아이콘 배경, 선택 상태        |
+| `primary-tint`       | `#E5F6EF` | primary 글자 4.60         | 지난 날 차트 막대, 아이콘 배경, 선택 상태        |
 | `primary-on-dark`    | `#3CC48C` | -                         | 어두운 배경 위 심볼·강조                         |
 | `expense`            | `#5C6561` | 6.02 / 5.46               | 지출 금액·아이콘                                 |
 | `expense-tint`       | `#ECEEEB` | -                         | 지출 아이콘 배경                                 |
