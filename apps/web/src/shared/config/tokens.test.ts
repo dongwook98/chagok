@@ -58,6 +58,18 @@ describe.each([
     expect(contrastRatio(token(vars, name), token(vars, "background"))).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("text-sub는 surface-sunken 위에서 4.5:1 이상이에요 (칩·세그먼트·배지)", () => {
+    expect(
+      contrastRatio(token(vars, "text-sub"), token(vars, "surface-sunken")),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("primary는 primary-tint 위에서 4.5:1 이상이에요 (선택 상태)", () => {
+    expect(
+      contrastRatio(token(vars, "primary"), token(vars, "primary-tint")),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("primary-foreground는 primary 위에서 4.5:1 이상이에요", () => {
     expect(
       contrastRatio(token(vars, "primary-foreground"), token(vars, "primary")),
