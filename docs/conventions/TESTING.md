@@ -1,6 +1,6 @@
 # 테스트 결정
 
-Vitest 3 + jsdom + React Testing Library. 전체 전략은 [ARCHITECTURE 10절](../architecture/ARCHITECTURE.md#10-테스트-전략)이에요. 커밋 전에는 `pnpm check`가 관련 테스트만, `pnpm verify`가 전부 돌려요.
+Vitest 5 + jsdom + React Testing Library. 전체 전략은 [ARCHITECTURE 10절](../architecture/ARCHITECTURE.md#10-테스트-전략)이에요. 커밋 전에는 `pnpm check`가 관련 테스트만, `pnpm verify`가 전부 돌려요.
 
 ## 1. 무엇을 꼭 테스트하나
 

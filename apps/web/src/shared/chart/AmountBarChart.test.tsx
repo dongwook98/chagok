@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { AmountBarChart, type AmountBarDatum } from "./AmountBarChart";
 
 beforeAll(() => {
-  // jsdom에는 ResizeObserver·matchMedia가 없어요. Recharts가 크기를 재도록 고정 크기를 알려줘요.
+  // jsdom에는 ResizeObserver가 없어요 (matchMedia는 vitest.setup.ts가 false로 고정). Recharts가 크기를 재도록 고정 크기를 알려줘요.
   vi.stubGlobal(
     "ResizeObserver",
     class {

@@ -43,8 +43,8 @@
 UI가 바뀐 PR은 `apps/web/scripts/screenshot.mjs`로 찍어요 (Chrome이 설치돼 있어야 하고, `CHROME_PATH`로 위치를 바꿀 수 있어요). 먼저 `pnpm dev`를 띄우고:
 
 ```bash
-node apps/web/scripts/screenshot.mjs --url http://localhost:3000/dashboard --out docs/screenshots/<이름>/dashboard-mobile.png --width 390
-node apps/web/scripts/screenshot.mjs --url http://localhost:3000/dashboard --out docs/screenshots/<이름>/quick-entry-desktop.png --width 1280 --click "입력"
+pnpm exec node apps/web/scripts/screenshot.mjs --url http://localhost:3000/dashboard --out docs/screenshots/<이름>/dashboard-mobile.png --width 390
+pnpm exec node apps/web/scripts/screenshot.mjs --url http://localhost:3000/dashboard --out docs/screenshots/<이름>/quick-entry-desktop.png --width 1280 --click "입력"
 ```
 
 옵션: `--height`(기본 844), `--full`(전체 높이), `--click "<버튼 이름>"`(여러 번 가능, 접근성 이름이 같은 버튼을 순서대로 눌러요), `--wait <ms>`(기본 1500, 목업 API 지연 때문에 실제 시간을 기다려요). 로딩·빈·에러 상태는 `POST /__mock/scenario`로 바꾼 뒤 찍어요.
