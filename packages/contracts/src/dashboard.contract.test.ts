@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { DashboardQuerySchema, DashboardSchema } from "./index";
+import {
+  ActivitiesQuerySchema,
+  ActivityPageSchema,
+  DashboardQuerySchema,
+  DashboardSchema,
+} from "./index";
 
 describe("DashboardQuerySchema", () => {
   it("아무것도 안 보내면 date 없이 range 7이에요", () => {
@@ -76,5 +81,48 @@ describe("DashboardSchema", () => {
     expect(
       DashboardSchema.safeParse({ ...valid, recentActivities: Array(6).fill(activity) }).success,
     ).toBe(false);
+  });
+});
+
+describe("ActivitiesQuerySchema", () => {
+  it("아무것도 안 보내면 limit 20이에요", () => {
+    expect(ActivitiesQuerySchema.parse({})).toEqual({ limit: 20 });
+  });
+
+  it("쿼리 문자열 limit을 숫자로 바꾸고 cursor는 그대로 둬요", () => {
+    expect(ActivitiesQuerySchema.parse({ limit: "50", cursor: "abc" })).toEqual({
+      limit: 50,
+      cursor: "abc",
+    });
+  });
+
+  it.each(["0", "51", "-1", "2.5", "", "abc"])("limit=%j는 거절해요", (limit) => {
+    const result = ActivitiesQuerySchema.safeParse({ limit });
+    expect(result.success).toBe(false);
+    if (!result.success)
+      expect(result.error.issues[0]?.message).toBe("limit은 1~50 사이의 정수여야 해요");
+  });
+
+  it("빈 cursor는 거절해요", () => {
+    expect(ActivitiesQuerySchema.safeParse({ cursor: "" }).success).toBe(false);
+  });
+});
+
+describe("ActivityPageSchema", () => {
+  const item = {
+    id: "a_1",
+    type: "day.closed",
+    summary: "12월 17일을 마감했어요",
+    refId: "2026-12-17",
+    createdAt: "2026-12-17T14:00:00.000Z",
+  };
+
+  it("마지막 페이지는 nextCursor가 null이에요", () => {
+    expect(ActivityPageSchema.safeParse({ items: [item], nextCursor: null }).success).toBe(true);
+    expect(ActivityPageSchema.safeParse({ items: [item], nextCursor: "abc" }).success).toBe(true);
+  });
+
+  it("nextCursor가 없으면 거절해요", () => {
+    expect(ActivityPageSchema.safeParse({ items: [item] }).success).toBe(false);
   });
 });
