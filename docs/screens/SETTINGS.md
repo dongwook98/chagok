@@ -54,7 +54,7 @@
 | 이름 변경·순서 | `PATCH /expense-categories/:id` `{ name }` 또는 `{ sortOrder }` → 같은 invalidate                                                                                                     |
 | 삭제(보관)     | `DELETE /expense-categories/:id` → 같은 invalidate                                                                                                                                    |
 | 이메일         | `['auth', 'me']` (`SessionSchema.user.email`)                                                                                                                                         |
-| 로그아웃       | `POST /auth/logout` → 전체 캐시 초기화 → `/login`                                                                                                                                     |
+| 로그아웃       | `POST /auth/logout` → `/login` 이동 → 전체 캐시 초기화                                                                                                                                |
 
 ## 4. 상태
 
@@ -101,7 +101,7 @@ Tab 순서: 매장 이름 → 업종(화살표로 이동) → 기본 시작 시�
 
 ### 구현 메모
 
-- 순서 변경은 이웃한 두 카테고리의 `sortOrder`를 맞바꾸는 `PATCH` 두 번이에요. 이름 변경 토스트는 띄우지 않고 `aria-live`로만 알려요.
+- 순서 변경은 새 순서를 계산해 `sortOrder`가 새 위치(index)와 다른 카테고리만 차례로 `PATCH { sortOrder: index }` 해요(겹친 값도 이때 정리돼요). 실패하면 에러 토스트로 알려요. 이름 변경 토스트는 띄우지 않고 `aria-live`로만 알려요.
 - 인라인 이름 수정에는 Enter·Esc 말고도 터치용 저장(`Check`)·취소(`X`) 아이콘 버튼이 있어요 (`aria-label`에 이름 포함).
 - 모바일(<768)에서 기본 시작 시재는 `MoneyField`가 OS 키보드를 막아서, 입력칸에 포커스가 가면 카드 안에 `NumberKeypad`가 나타나요.
 - 조회 중에는 카드마다 `LoadingState`만 보여요 (폼은 데이터가 온 뒤에 그려서 로딩 중 입력은 애초에 없어요).

@@ -116,9 +116,8 @@ function CategoryManager({ items }: { items: ExpenseCategory[] }) {
     const current = items[index];
     const neighbour = items[direction === "up" ? index - 1 : index + 1];
     if (!current || !neighbour) return;
-    const [first, second] = direction === "up" ? [neighbour, current] : [current, neighbour];
     reorder.mutate(
-      { first, second },
+      { categories: items, index, direction },
       {
         onSuccess: () => {
           const order = direction === "up" ? index : index + 2;

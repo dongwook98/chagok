@@ -9,7 +9,7 @@ import { storeKeys, storeQueries } from "./store.queries";
 import { useReorderExpenseCategories } from "./use-reorder-expense-categories";
 import { useUpdateStore } from "./use-update-store";
 
-setupMockApi();
+const server = setupMockApi();
 afterEach(() => vi.restoreAllMocks());
 
 const stale = (client: ReturnType<typeof createQueryWrapper>["client"], key: readonly unknown[]) =>
@@ -39,6 +39,7 @@ describe("useUpdateStore", () => {
     const { client, wrapper } = createQueryWrapper();
     client.setQueryData(["closings", "2026-12-18"], { seeded: true });
     client.setQueryData(["dashboard", "2026-12-18"], { seeded: true });
+    client.setQueryData(["auth", "me"], { seeded: true });
     const { result } = renderHook(() => useUpdateStore(), { wrapper });
     await act(() => result.current.mutateAsync({ name: "새 이름", defaultStartingCash: 70000 }));
     expect(success).toHaveBeenCalledWith("매장 정보를 저장했어요");
@@ -49,6 +50,7 @@ describe("useUpdateStore", () => {
     expect(stale(client, storeKeys.all)).toBe(true);
     expect(stale(client, ["closings", "2026-12-18"])).toBe(true);
     expect(stale(client, ["dashboard", "2026-12-18"])).toBe(false);
+    expect(stale(client, ["auth", "me"])).toBe(true);
   });
 
   it("잘못된 값은 VALIDATION_ERROR로 거절돼요 (토스트 없음)", async () => {
@@ -65,15 +67,23 @@ describe("useUpdateStore", () => {
 });
 
 describe("useReorderExpenseCategories", () => {
-  it("이웃한 두 카테고리의 sortOrder를 맞바꾸고 토스트 없이 카테고리 키를 무효화해요", async () => {
+  const cat = (id: string, sortOrder: number) => ({
+    id,
+    name: id,
+    sortOrder,
+    isDefault: true,
+  });
+
+  it("새 순서에서 sortOrder가 달라진 카테고리만 index로 PATCH하고 토스트 없이 무효화해요", async () => {
     const success = vi.spyOn(toast, "success");
     const { client, wrapper } = createQueryWrapper();
     client.setQueryData(["expense-categories"], { seeded: true });
     const { result } = renderHook(() => useReorderExpenseCategories(), { wrapper });
     await act(() =>
       result.current.mutateAsync({
-        first: { id: "c_1", name: "재료비", sortOrder: 0, isDefault: true },
-        second: { id: "c_2", name: "인건비", sortOrder: 1, isDefault: true },
+        categories: [cat("c_1", 0), cat("c_2", 1), cat("c_3", 2)],
+        index: 0,
+        direction: "down",
       }),
     );
     expect(success).not.toHaveBeenCalled();
@@ -82,6 +92,47 @@ describe("useReorderExpenseCategories", () => {
     const list = await fetch("http://localhost:4000/api/v1/expense-categories").then((r) =>
       r.json(),
     );
-    expect(list.items.slice(0, 2).map((c: { id: string }) => c.id)).toEqual(["c_2", "c_1"]);
+    expect(list.items.slice(0, 3).map((c: { id: string }) => c.id)).toEqual(["c_2", "c_1", "c_3"]);
+  });
+
+  it("sortOrder가 겹쳐 있어도 새 위치 index로 정리해요 (PATCH 대상은 달라진 것만)", async () => {
+    const patched: Array<{ id: string; sortOrder: number }> = [];
+    server.events.on("request:start", async ({ request }) => {
+      if (request.method !== "PATCH") return;
+      const body = (await request.clone().json()) as { sortOrder: number };
+      patched.push({ id: new URL(request.url).pathname.split("/").pop() ?? "", ...body });
+    });
+    const { wrapper } = createQueryWrapper();
+    const { result } = renderHook(() => useReorderExpenseCategories(), { wrapper });
+    await act(() =>
+      result.current.mutateAsync({
+        categories: [cat("c_1", 0), cat("c_2", 0), cat("c_3", 2)],
+        index: 2,
+        direction: "up",
+      }),
+    );
+    // 새 순서: c_1(0) c_3(1) c_2(2) → c_1은 그대로, c_3·c_2만 PATCH
+    expect(patched).toEqual([
+      { id: "c_3", sortOrder: 1 },
+      { id: "c_2", sortOrder: 2 },
+    ]);
+  });
+
+  it("실패하면 에러 토스트를 띄우고 그래도 카테고리 키를 무효화해요", async () => {
+    const error = vi.spyOn(toast, "error");
+    const { client, wrapper } = createQueryWrapper();
+    client.setQueryData(["expense-categories"], { seeded: true });
+    const { result } = renderHook(() => useReorderExpenseCategories(), { wrapper });
+    await act(async () => {
+      await expect(
+        result.current.mutateAsync({
+          categories: [cat("c_missing", 0), cat("c_2", 1)],
+          index: 0,
+          direction: "down",
+        }),
+      ).rejects.toBeDefined();
+    });
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(stale(client, ["expense-categories"])).toBe(true);
   });
 });

@@ -148,9 +148,10 @@ function StoreInfoForm({ store }: { store: Store }) {
         className="flex flex-col gap-3"
         onFocus={() => setKeypadOpen(true)}
         onBlur={(event) => {
-          // 키패드 키를 누르는 동안은 열어 둬요. 포커스가 이 영역 밖의 다른 요소로 갔을 때만 닫아요
+          // 포커스가 이 영역 밖으로 갔을 때(빈 곳을 눌러 `relatedTarget`이 null인 경우 포함) 닫아요.
+          // 키패드 키는 아래 `onMouseDown`이 포커스를 뺏지 못하게 막아서 여기로 오지 않아요
           const next = event.relatedTarget;
-          if (next instanceof Node && !event.currentTarget.contains(next)) setKeypadOpen(false);
+          if (!(next instanceof Node) || !event.currentTarget.contains(next)) setKeypadOpen(false);
         }}
       >
         <MoneyField
@@ -163,12 +164,15 @@ function StoreInfoForm({ store }: { store: Store }) {
           disabled={update.isPending}
         />
         {!isWide && keypadOpen ? (
-          <NumberKeypad
-            disabled={update.isPending}
-            onInput={(action) =>
-              change("defaultStartingCash", applyKeypadWon(values.defaultStartingCash, action))
-            }
-          />
+          // 키를 눌러도 입력창 포커스를 유지해요 (포커스가 빠지면 키패드가 닫혀요)
+          <div onMouseDown={(event) => event.preventDefault()}>
+            <NumberKeypad
+              disabled={update.isPending}
+              onInput={(action) =>
+                change("defaultStartingCash", applyKeypadWon(values.defaultStartingCash, action))
+              }
+            />
+          </div>
         ) : null}
       </div>
 
