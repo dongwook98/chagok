@@ -10,5 +10,5 @@ import { authKeys } from "./auth.queries";
  */
 export function startSession(queryClient: QueryClient, session: Session): void {
   queryClient.clear();
-  queryClient.setQueryData(authKeys.me(), session);
+  queryClient.setQueryData(authKeys.me, session);
 }

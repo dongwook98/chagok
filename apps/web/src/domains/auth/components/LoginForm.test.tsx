@@ -76,7 +76,7 @@ describe("LoginForm", () => {
     submit();
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
     expect(client.getQueryData(["sales"])).toBeUndefined();
-    expect(client.getQueryData(authKeys.me())).toMatchObject({ user: { email: "a@b.co" } });
+    expect(client.getQueryData(authKeys.me)).toMatchObject({ user: { email: "a@b.co" } });
   });
 
   it("로그인 실패: 상단 알림, 비밀번호만 비우고 비밀번호로 포커스", async () => {
