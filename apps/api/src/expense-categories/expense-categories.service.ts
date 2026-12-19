@@ -8,9 +8,9 @@ import {
 } from "@chagok/contracts";
 import { checkCanArchiveCategory, checkCategoryName, nextCategorySortOrder } from "@chagok/domain";
 
-import type { Prisma } from "../generated/prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { DomainError, unwrap } from "../shared/domain-error";
+import { lockStore } from "../shared/store-lock";
 
 type CategoryRow = { id: string; name: string; sortOrder: number; isDefault: boolean };
 
@@ -24,14 +24,6 @@ function toCategory(row: CategoryRow): ExpenseCategory {
 }
 
 const ACTIVE_ORDER = [{ sortOrder: "asc" }, { id: "asc" }] as const;
-
-/**
- * 같은 매장의 카테고리 변경을 한 줄로 세워요. 이름 중복과 "마지막 하나는 보관 불가"는
- * 읽고 나서 쓰는 규칙이라 동시에 들어오면 서로의 변경을 못 봐서 어겨질 수 있어요.
- */
-async function lockStore(tx: Prisma.TransactionClient, storeId: string): Promise<void> {
-  await tx.$queryRaw`SELECT id FROM "Store" WHERE id = ${storeId} FOR UPDATE`;
-}
 
 @Injectable()
 export class ExpenseCategoriesService {

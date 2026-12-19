@@ -20,6 +20,7 @@ import {
   dateToBusinessDate,
   numberToBigint,
 } from "../shared/serialize";
+import { lockStore } from "../shared/store-lock";
 
 const INCLUDE = { category: { select: { name: true } } } as const;
 
@@ -91,6 +92,7 @@ export class ExpensesService {
   /** 마감한 날이면 `DAY_CLOSED`, 보관됐거나 없는(다른 매장 포함) 카테고리면 `VALIDATION_ERROR` */
   async create(storeId: string, input: CreateExpenseInput): Promise<Expense> {
     return this.prisma.$transaction(async (tx) => {
+      await lockStore(tx, storeId);
       await assertDaysOpen(tx, storeId, input.businessDate);
       const categories = await categoryListsFor(tx, storeId, input.categoryId);
       const draft = unwrap(newExpense(input, categories, "pending", new Date()));
@@ -120,6 +122,7 @@ export class ExpensesService {
   /** 원래 날짜와 옮겨 갈 날짜가 모두 열려 있어야 해요. 카테고리를 바꿀 때만 보관 여부를 확인해요 */
   async update(storeId: string, id: string, input: UpdateExpenseInput): Promise<Expense> {
     return this.prisma.$transaction(async (tx) => {
+      await lockStore(tx, storeId);
       const found = await tx.expense.findFirst({ where: { id, storeId }, include: INCLUDE });
       if (!found) throw new DomainError("NOT_FOUND");
       const current = toExpense(found);
@@ -160,6 +163,7 @@ export class ExpensesService {
 
   async remove(storeId: string, id: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
+      await lockStore(tx, storeId);
       const found = await tx.expense.findFirst({ where: { id, storeId }, include: INCLUDE });
       if (!found) throw new DomainError("NOT_FOUND");
       const current = toExpense(found);

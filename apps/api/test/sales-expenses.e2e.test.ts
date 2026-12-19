@@ -325,6 +325,26 @@ describe("매출·지출·지출 카테고리 (e2e)", () => {
       expectError(await del(a, `/sales/${other.id}`), 409, "DAY_CLOSED");
       expect(await ctx.prisma.salesEntry.count()).toBe(1);
     });
+
+    it("같은 매출을 동시에 두 번 지우면 하나는 204, 하나는 404예요 (500 아님)", async () => {
+      const created = await createSale(a);
+      const results = await Promise.all([
+        del(a, `/sales/${created.id}`),
+        del(a, `/sales/${created.id}`),
+      ]);
+      expect(results.map((r) => r.status).sort()).toEqual([204, 404]);
+    });
+
+    it("동시 부분 수정이 합쳐져 금액이 모두 0이 되지 않아요", async () => {
+      const created = await createSale(a);
+      const results = await Promise.all([
+        patch(a, `/sales/${created.id}`, { card: 0 }),
+        patch(a, `/sales/${created.id}`, { cash: 0 }),
+      ]);
+      expect(results.map((r) => r.status).sort()).toEqual([200, 400]);
+      const row = await ctx.prisma.salesEntry.findUniqueOrThrow({ where: { id: created.id } });
+      expect(row.card + row.cash).toBeGreaterThan(0n);
+    });
   });
 
   describe("지출", () => {
@@ -614,6 +634,12 @@ describe("매출·지출·지출 카테고리 (e2e)", () => {
       expectError(await patch(a, `/expense-categories/${c0?.id}`, {}), 400, "VALIDATION_ERROR");
       expectError(
         await patch(a, `/expense-categories/${c0?.id}`, { sortOrder: -1 }),
+        400,
+        "VALIDATION_ERROR",
+      );
+      // DB int4를 넘는 값도 500이 아니라 400이에요
+      expectError(
+        await patch(a, `/expense-categories/${c0?.id}`, { sortOrder: 3_000_000_000 }),
         400,
         "VALIDATION_ERROR",
       );

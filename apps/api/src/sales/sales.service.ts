@@ -21,6 +21,7 @@ import {
   dateToBusinessDate,
   numberToBigint,
 } from "../shared/serialize";
+import { lockStore } from "../shared/store-lock";
 
 type SalesRow = {
   id: string;
@@ -86,6 +87,7 @@ export class SalesService {
   /** 마감한 날이면 `DAY_CLOSED`, 금액이 모두 0이면 `VALIDATION_ERROR` */
   async create(storeId: string, input: CreateSalesEntryInput): Promise<SalesEntry> {
     return this.prisma.$transaction(async (tx) => {
+      await lockStore(tx, storeId);
       await assertDaysOpen(tx, storeId, input.businessDate);
       // 검증·정규화(메모 공백 처리)는 domain이 해요. id·시각은 DB가 정해서 저장 뒤 행에서 읽어요
       const draft = unwrap(newSalesEntry(input, "pending", new Date()));
@@ -116,6 +118,7 @@ export class SalesService {
   /** 원래 날짜와 옮겨 갈 날짜가 모두 열려 있어야 해요 */
   async update(storeId: string, id: string, input: UpdateSalesEntryInput): Promise<SalesEntry> {
     return this.prisma.$transaction(async (tx) => {
+      await lockStore(tx, storeId);
       const found = await tx.salesEntry.findFirst({ where: { id, storeId } });
       if (!found) throw new DomainError("NOT_FOUND");
       const current = toSale(found);
@@ -156,6 +159,7 @@ export class SalesService {
 
   async remove(storeId: string, id: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
+      await lockStore(tx, storeId);
       const found = await tx.salesEntry.findFirst({ where: { id, storeId } });
       if (!found) throw new DomainError("NOT_FOUND");
       const current = toSale(found);
