@@ -19,6 +19,7 @@ export {
   LABEL,
   NAV,
   QUICK,
+  SALES,
   STOCK,
   TEXT,
   TOAST,

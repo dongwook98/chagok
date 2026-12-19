@@ -180,6 +180,37 @@ export const ANNOUNCE = {
   todayExpenses: (amount: string) => `오늘 지출이 ${amount}으로 바뀌었어요`,
 } as const;
 
+/** 매출 화면·매출 폼 (SALES 6 · QUICK-ENTRY 7). 금액은 `formatWon` 문자열, 날짜는 포맷한 문자열을 받아요 */
+export const SALES = {
+  title: "매출",
+  editTitle: "매출 수정",
+  loadError: "매출을 불러오지 못했어요",
+  period: {
+    label: "기간",
+    thisMonth: "이번 달",
+    lastMonth: "지난 달",
+    custom: "직접 선택",
+    from: "시작일",
+    to: "종료일",
+  },
+  /** "12월 1일 ~ 12월 18일 매출" */
+  periodTotal: (range: string) => `${range} 매출`,
+  announceTotal: (amount: string) => `이 기간 매출은 ${amount}이에요`,
+  /** 행 aria-label: "12월 18일 매출 150,000원, 카드 120,000원 현금 30,000원. 수정" */
+  rowLabel: (date: string, amount: string, detail: string) =>
+    `${date} 매출 ${amount}${detail ? `, ${detail}` : ""}. 수정`,
+  form: {
+    date: "날짜",
+    total: "합계",
+    memo: "메모(선택)",
+    addMemo: "메모 추가",
+    memoPlaceholder: "예) 점심 장사",
+    todaySoFar: (amount: string) => `오늘 지금까지 ${amount}`,
+    daySoFar: (date: string, amount: string) => `${date}은 ${amount}`,
+    totalAnnounce: (amount: string) => `합계 ${amount}`,
+  },
+} as const;
+
 export const TEXT = {
   /** TEXT.dayClosed.link */
   dayClosedLink: "마감 화면으로",
