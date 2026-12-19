@@ -13,6 +13,8 @@ type AsyncBoundaryProps = {
   children: ReactNode;
   loading?: ReactNode;
   errorTitle?: string;
+  /** 바뀌면 오류 화면을 풀고 다시 그려요 (필터가 바뀌었을 때 "다시 시도" 없이 새 조건으로) */
+  resetKeys?: unknown[];
 };
 
 /**
@@ -23,12 +25,14 @@ export function AsyncBoundary({
   children,
   loading = <LoadingState />,
   errorTitle = "불러오지 못했어요",
+  resetKeys,
 }: AsyncBoundaryProps) {
   return (
     <QueryErrorResetBoundary>
       {({ reset }) => (
         <ErrorBoundary
           onReset={reset}
+          resetKeys={resetKeys}
           fallbackRender={({ error, resetErrorBoundary }) => (
             <ErrorState
               title={errorTitle}
