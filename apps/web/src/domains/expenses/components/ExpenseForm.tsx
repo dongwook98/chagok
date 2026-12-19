@@ -278,7 +278,7 @@ export function ExpenseForm({
                     setMemoFocused(false);
                     field.onBlur();
                   }}
-                  className="min-h-20 w-full resize-none rounded-control bg-surface-sunken px-4 py-3 text-body text-text outline-none placeholder:text-text-sub focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="min-h-20 w-full resize-none rounded-control bg-surface-sunken px-4 py-3 text-body text-text placeholder:text-text-sub focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 />
                 <p id={ids.memoCount} className="flex justify-between text-caption text-text-sub">
                   <span className="text-danger">{fieldState.error?.message}</span>

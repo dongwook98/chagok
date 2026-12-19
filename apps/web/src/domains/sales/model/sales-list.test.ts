@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { buildSale } from "@/shared/mocks";
 
-import { describeMethods, formatSaleTime, groupSalesByDate, sumSales } from "./sales-list";
+import {
+  describeMethods,
+  formatSaleTime,
+  groupSalesByDate,
+  listMethods,
+  sumSales,
+} from "./sales-list";
 
 describe("매출 목록 계산", () => {
   const a = buildSale({
@@ -39,6 +45,7 @@ describe("매출 목록 계산", () => {
   it("0원이 아닌 결제수단만 보여줘요", () => {
     expect(describeMethods(c)).toBe("카드 5,000원 · 배달앱 1,000원");
     expect(describeMethods(c, " ")).toBe("카드 5,000원 배달앱 1,000원");
+    expect(listMethods(c)).toEqual(["카드 5,000원", "배달앱 1,000원"]);
   });
 
   it("입력 시각은 KST 12시간제예요", () => {
