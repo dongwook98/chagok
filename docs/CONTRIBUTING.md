@@ -29,7 +29,7 @@
 
 ## 4. PR
 
-- 템플릿: `.github/pull_request_template.md`. 본문에 `Closes #이슈번호`
+- 템플릿: `.github/pull_request_template.md` (왜 · 어떻게 · 선택과 이유 · 문제 해결 · 검증). 본문에 `Closes #이슈번호`
 - 올리기 전에 `pnpm verify` (포맷 검사 + 타입 + lint + 테스트). 포맷 오류는 `pnpm format`으로 고쳐요
 - CI(GitHub Actions, `.github/workflows/ci.yml`)가 verify + 빌드를 돌려요
 - `main` 브랜치 보호: 필수 체크 `verify + build`, 관리자에게도 적용, force push·삭제 금지. PR 브랜치를 최신 `main`으로 맞추는 건 강제하지 않아요(충돌이 나면 그때 맞춰요)
@@ -47,7 +47,7 @@ pnpm exec node apps/web/scripts/screenshot.mjs --url http://localhost:3000/dashb
 pnpm exec node apps/web/scripts/screenshot.mjs --url http://localhost:3000/dashboard --out docs/screenshots/<이름>/quick-entry-desktop.png --width 1280 --click "입력"
 ```
 
-옵션: `--height`(기본 844), `--full`(전체 높이), `--click "<버튼 이름>"`(여러 번 가능, 접근성 이름이 같은 버튼을 순서대로 눌러요), `--wait <ms>`(기본 1500, 목업 API 지연 때문에 실제 시간을 기다려요). 로딩·빈·에러 상태는 `POST /__mock/scenario`로 바꾼 뒤 찍어요.
+옵션: `--height`(기본 844), `--full`(전체 높이), `--cookie 이름=값`(여러 번 가능, 실제 api 모드(`pnpm dev:full`)에서 로그인된 화면을 찍을 때 `chagok_session` 값을 넣어요), `--click "<버튼 이름>"`(여러 번 가능, 접근성 이름이 같은 버튼을 순서대로 눌러요), `--wait <ms>`(기본 1500, 목업 API 지연 때문에 실제 시간을 기다려요). 로딩·빈·에러 상태는 `POST /__mock/scenario`로 바꾼 뒤 찍어요.
 
 ## 환경 메모
 
@@ -56,6 +56,7 @@ pnpm exec node apps/web/scripts/screenshot.mjs --url http://localhost:3000/dashb
   - Windows에 `docker`가 없으면 `scripts/db.mjs`가 WSL 안의 docker로 실행해요. WSL Ubuntu 준비: `wsl -u root -e bash -c "apt-get install -y docker.io docker-compose-v2 && usermod -aG docker $USER && systemctl enable --now docker"` (WSL2 + systemd). 포트 5432는 Windows `localhost`로 열려요
   - Docker Desktop을 쓰면 그대로 `docker compose`가 불려요
   - WSL은 아무 프로세스도 없으면 몇 분 뒤 꺼지면서 컨테이너도 같이 멈춰요. 오래 작업할 땐 다른 터미널에서 `wsl -e sleep infinity`를 켜 두거나 `pnpm db:up`을 다시 해요
+- 실제 api에 web을 붙여 보려면 `pnpm dev:full`(api 4001 + web 3000, 목업 없음), 데모 데이터는 `pnpm db:seed` (데모 계정은 [apps/api/README.md](../apps/api/README.md))
 - api(`pnpm dev:api`)와 api 테스트(`pnpm test`·`pnpm verify`)는 DB가 필요해서 **`pnpm db:up`을 먼저** 해요. 처음엔 `cp apps/api/.env.example apps/api/.env` 하고 `pnpm --filter @chagok/api db:migrate`. 자세한 건 [apps/api/README.md](../apps/api/README.md). 커밋 hook은 api의 unit 테스트만 돌려서 DB 없이도 커밋돼요 (e2e는 `pnpm verify`와 CI)
 - Windows 체크아웃은 CRLF일 수 있어서 Prettier는 `endOfLine: "auto"`예요 (저장소 내용은 LF).
 - hook은 `pnpm install` 때 `prepare` 스크립트로 설치돼요. 안 걸리면 `pnpm prepare`

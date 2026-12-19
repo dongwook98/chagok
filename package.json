@@ -15,6 +15,7 @@
   "scripts": {
     "dev": "pnpm --filter @chagok/web dev",
     "dev:api": "pnpm --filter @chagok/api dev",
+    "dev:full": "node scripts/dev-full.mjs",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
@@ -28,7 +29,8 @@
     "db:up": "node scripts/db.mjs up",
     "db:down": "node scripts/db.mjs down",
     "db:logs": "node scripts/db.mjs logs",
-    "db:reset": "node scripts/db.mjs reset"
+    "db:reset": "node scripts/db.mjs reset",
+    "db:seed": "pnpm --filter @chagok/api db:seed"
   },
   "devDependencies": {
     "lint-staged": "^17.7.0",

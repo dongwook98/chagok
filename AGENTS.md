@@ -6,14 +6,15 @@
 
 - 검증: `pnpm verify` (format:check + typecheck + lint + test, 전체 워크스페이스), 빌드까지 `pnpm verify:full`, 커밋 전 빠른 검사 `pnpm check`
 - 포맷: `pnpm format` (Prettier로 전체 정리), 확인만 `pnpm format:check`
-- 개발 서버: `pnpm dev` (Next http://localhost:3000 + 목업 API http://localhost:4000, 같이 떠요), api는 `pnpm dev:api` (http://localhost:4001/api/v1, DB 필요)
+- 개발 서버: `pnpm dev` (Next http://localhost:3000 + 목업 API http://localhost:4000, 같이 떠요), api만 `pnpm dev:api` (http://localhost:4001/api/v1, DB 필요), **실제 api에 붙여서 `pnpm dev:full`** (api 4001 + web 3000, 목업 없음, DB 필요)
+- 개발 데이터: `pnpm db:seed` (데모 계정 `demo@chagok.app`과 약 30일치 카페 데이터를 개발 DB에 넣어요. 다시 실행하면 새로 만들어요. 비밀번호는 [apps/api/README.md](apps/api/README.md))
 - 빌드: `pnpm --filter @chagok/web build`, `pnpm --filter @chagok/api build`
 - DB(PostgreSQL 17, Docker): `pnpm db:up` / `pnpm db:down` / `pnpm db:reset`. 접속 정보는 `.env.example`
 
 ## 모노레포 지도
 
 - `apps/web` — Next.js(App Router) + TypeScript + Tailwind. 도메인 폴더 구조 (`src/app, domains, shared`)
-- `apps/api` — NestJS 11 + Prisma 7 + PostgreSQL. 하네스(오류 envelope·Zod 검증·스키마·e2e 틀)와 `GET /api/v1/health`까지 있고, 업무 엔드포인트는 [002 계획](docs/exec-plans/active/002-backend.md) 순서대로 붙여요. 실행·테스트는 [apps/api/README.md](apps/api/README.md). 테스트에 DB가 필요해서 `pnpm db:up` 먼저
+- `apps/api` — NestJS 11 + Prisma 7 + PostgreSQL. API-SPEC의 업무 엔드포인트를 전부 구현했어요 (인증·매장·매출·지출·카테고리·재고·마감·대시보드·운영 기록, [002 계획](docs/exec-plans/active/002-backend.md) 완료). 실행·테스트·시드는 [apps/api/README.md](apps/api/README.md). 테스트에 DB가 필요해서 `pnpm db:up` 먼저
 - `packages/contracts` — 공유 Zod 스키마와 타입 (`@chagok/contracts`, 소스 직접 import)
 - `packages/domain` — 저장소와 무관한 비즈니스 규칙·집계·시드·날짜/금액 함수 (`@chagok/domain`, contracts만 의존). 목업 서버와 api가 같이 써요
 - `docs/design/` — 제품·디자인 결정, `docs/exec-plans/` — 실행 계획
