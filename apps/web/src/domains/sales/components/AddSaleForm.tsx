@@ -1,8 +1,15 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
+
 import type { IsoDate } from "@chagok/contracts";
 
-import { QUICK } from "@/shared/config";
+import { SALES } from "@/shared/config";
+import { formatMonthDay, formatWon, useBusinessDate } from "@/shared/lib";
+
+import { salesQueries } from "../api/sales.queries";
+import { useAddSale } from "../api/use-add-sale";
+import { SaleForm } from "./SaleForm";
 
 export type AddSaleFormProps = {
   /** 처음 보여줄 영업일 (`YYYY-MM-DD`). 폼 안의 날짜 필드가 이후 값을 가져요 */
@@ -16,18 +23,37 @@ export type AddSaleFormProps = {
 };
 
 /**
- * ＋입력 시트 2단계-A 슬롯: 매출 입력 폼. **지금은 자리표시 스텁이에요** — 매출 슬라이스가 실제 폼으로 바꿔요.
- * props 계약은 `docs/screens/QUICK-ENTRY.md`의 "슬롯 계약"이에요 (바꾸려면 문서를 먼저 고쳐요).
- *
- * 레이아웃 약속: 루트는 `flex min-h-0 flex-1 flex-col`. 스크롤 영역은 `flex-1 overflow-y-auto px-5`,
- * 키패드·저장 버튼은 `shrink-0 px-5 pb-5`로 아래에 고정해요 (`shared/ui` `BottomSheet`의 `body="fill"`).
- * 제목("매출 입력")·닫기·이전 버튼은 쉘 헤더가 그려요.
+ * ＋입력 시트 2단계-A 슬롯: 매출 입력 폼 (QUICK-ENTRY). props 계약은 QUICK-ENTRY.md "슬롯 계약"이에요.
+ * 저장 성공 → `TOAST.sale.created`(훅) → `onDone()`. 실패하면 시트를 유지하고 값을 그대로 둬요.
  */
-export function AddSaleForm(props: AddSaleFormProps) {
-  void props;
+export function AddSaleForm({ date, onDone, onCancel, onDirtyChange }: AddSaleFormProps) {
+  const addSale = useAddSale();
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <p className="px-5 py-10 text-center text-body text-text-sub">{QUICK.placeholder}</p>
-    </div>
+    <SaleForm
+      defaultValues={{ businessDate: date, card: 0, cash: 0, transfer: 0, delivery: 0, memo: "" }}
+      onSave={async (input) => {
+        await addSale.mutateAsync({ ...input, memo: input.memo || null });
+        onDirtyChange?.(false);
+        onDone();
+      }}
+      onCancel={onCancel}
+      onDirtyChange={onDirtyChange}
+      renderDaySummary={(selected) => <DaySoFar date={selected} />}
+    />
+  );
+}
+
+/** "오늘 지금까지 482,000원" / "12월 17일은 410,000원" — 서버 요약값 (`GET /sales/summary`) */
+function DaySoFar({ date }: { date: IsoDate }) {
+  const today = useBusinessDate();
+  const { data } = useQuery(salesQueries.summary(date));
+  if (!data) return <p className="h-5" aria-hidden="true" />;
+  const amount = formatWon(data.total);
+  return (
+    <p className="num h-5 text-caption text-text-sub">
+      {date === today
+        ? SALES.form.todaySoFar(amount)
+        : SALES.form.daySoFar(formatMonthDay(date), amount)}
+    </p>
   );
 }
