@@ -42,7 +42,10 @@ export const ActivitiesQuerySchema = z.object({
     .min(1, { error: LIMIT_MESSAGE })
     .max(ACTIVITY_PAGE_MAX_LIMIT, { error: LIMIT_MESSAGE })
     .default(ACTIVITY_PAGE_DEFAULT_LIMIT),
-  cursor: z.string().min(1, { error: "cursor가 올바르지 않아요" }).optional(),
+  cursor: z
+    .string({ error: "cursor가 올바르지 않아요" })
+    .min(1, { error: "cursor가 올바르지 않아요" })
+    .optional(),
 });
 export type ActivitiesQuery = z.output<typeof ActivitiesQuerySchema>;
 

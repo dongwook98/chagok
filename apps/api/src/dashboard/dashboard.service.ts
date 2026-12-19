@@ -30,7 +30,8 @@ const RECENT_ACTIVITY_COUNT = 5;
 
 /**
  * 집계는 `@chagok/domain`의 `buildDashboard`가 해요 (목업과 같은 코드). 여기서는 필요한 데이터를
- * 범위 조회로 한 번씩만 읽어서 그 입력 모양으로 바꿔 넘겨요. 쿼리 수는 기간 길이와 상관없이 6개예요.
+ * 범위 조회로 한 번씩만 읽어서 그 입력 모양으로 바꿔 넘겨요. 쿼리 수는 기간 길이와 상관없이 5개예요.
+ * 5개를 한 RepeatableRead 트랜잭션에서 읽어서 같은 시점의 숫자만 보여줘요.
  */
 @Injectable()
 export class DashboardService {
@@ -43,27 +44,31 @@ export class DashboardService {
     const from = [monthStart(date), addDays(date, -(range - 1))].reduce((a, b) => (a < b ? a : b));
     const businessDate = { gte: businessDateToDate(from), lte: businessDateToDate(date) };
 
-    const [sales, expenses, closing, items, activities] = await Promise.all([
-      this.prisma.salesEntry.findMany({ where: { storeId, businessDate } }),
-      this.prisma.expense.findMany({
-        where: { storeId, businessDate },
-        include: { category: { select: { name: true } } },
-      }),
-      this.prisma.dailyClosing.findUnique({
-        where: {
-          storeId_businessDate: { storeId, businessDate: businessDateToDate(date) },
-        },
-      }),
-      // 보관된 품목은 재고 부족에 넣지 않아요
-      this.prisma.inventoryItem.findMany({ where: { storeId, archivedAt: null } }),
-      this.prisma.activity.findMany({
-        where: { storeId },
-        orderBy: [...ACTIVITY_ORDER],
-        take: RECENT_ACTIVITY_COUNT,
-        select: ACTIVITY_SELECT,
-      }),
-    ]);
+    const [sales, expenses, closing, items, activities] = await this.prisma.$transaction(
+      [
+        this.prisma.salesEntry.findMany({ where: { storeId, businessDate } }),
+        this.prisma.expense.findMany({
+          where: { storeId, businessDate },
+          include: { category: { select: { name: true } } },
+        }),
+        this.prisma.dailyClosing.findUnique({
+          where: {
+            storeId_businessDate: { storeId, businessDate: businessDateToDate(date) },
+          },
+        }),
+        // 보관된 품목은 재고 부족에 넣지 않아요
+        this.prisma.inventoryItem.findMany({ where: { storeId, archivedAt: null } }),
+        this.prisma.activity.findMany({
+          where: { storeId },
+          orderBy: [...ACTIVITY_ORDER],
+          take: RECENT_ACTIVITY_COUNT,
+          select: ACTIVITY_SELECT,
+        }),
+      ],
+      { isolationLevel: "RepeatableRead" },
+    );
 
+    const recentActivities = activities.map(toActivity);
     const source: DashboardSource = {
       salesEntries: sales.map((row): SalesEntry => ({
         id: row.id,
@@ -126,9 +131,11 @@ export class DashboardService {
           updatedAt: row.updatedAt.toISOString(),
         };
       }),
-      activities: activities.map(toActivity),
+      activities: recentActivities,
     };
 
-    return buildDashboard(source, { date, range });
+    // 최근 기록은 DB 순서(createdAt desc, id desc)를 그대로 써요. domain의 재정렬은 id를 숫자 인식
+    // 비교해서, 같은 시각 기록이 있으면 GET /activities와 순서가 달라질 수 있어요
+    return { ...buildDashboard(source, { date, range }), recentActivities };
   }
 }
