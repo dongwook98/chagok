@@ -24,6 +24,8 @@ type ListItemProps = {
   href?: string;
   /** 있으면 행 전체가 버튼이에요 (`href`가 우선) */
   onSelect?: () => void;
+  /** 링크·버튼 행의 접근성 이름. 보이는 글자보다 자세히 읽어야 할 때 (예: "12월 18일 재료비 85,000원. 수정") */
+  "aria-label"?: string;
 };
 
 const ROW = "flex min-h-14 w-full items-center gap-3 py-2 text-left";
@@ -39,6 +41,7 @@ export function ListItem({
   trailing,
   href,
   onSelect,
+  "aria-label": ariaLabel,
 }: ListItemProps) {
   const content = (
     <>
@@ -63,11 +66,16 @@ export function ListItem({
   return (
     <li className="border-b border-border last:border-b-0">
       {href ? (
-        <Link href={href} className={cn(ROW, INTERACTIVE)}>
+        <Link href={href} aria-label={ariaLabel} className={cn(ROW, INTERACTIVE)}>
           {content}
         </Link>
       ) : onSelect ? (
-        <button type="button" onClick={onSelect} className={cn(ROW, INTERACTIVE)}>
+        <button
+          type="button"
+          onClick={onSelect}
+          aria-label={ariaLabel}
+          className={cn(ROW, INTERACTIVE)}
+        >
           {content}
         </button>
       ) : (

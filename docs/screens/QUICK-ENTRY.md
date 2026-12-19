@@ -19,6 +19,8 @@
 | 데스크탑(≥1024)         | 사이드바 상단 "＋ 입력" 버튼 (`BTN.quickEntry`)                                | `Dialog` 열기 → 1단계                                 |
 | 화면 내 액션            | 빈 상태 "매출 입력"·"지출 입력", 재고 행 "조정", 매출·지출 화면 CTA            | 종류를 미리 지정해서 **1단계를 건너뛰고** 해당 폼으로 |
 
+`sales`·`expenses`는 `app-shell`을 가져올 수 없어서, 화면 CTA는 라우트(`page.tsx`)가 `app-shell`의 `QuickEntryButton`(`type="sale" | "expense" | "stock"`)을 화면 컴포넌트의 ReactNode 슬롯(지출은 `addAction`)으로 넘겨요.
+
 UI 상태(Zustand `useQuickEntryStore`): `{ isOpen, type: 'sale' \| 'expense' \| 'stock' \| null, date, itemId, lastExpenseCategoryId, canGoBack }`. 서버 데이터는 두지 않아요. 열림 플래그는 `open()` 액션과 이름이 겹쳐서 `isOpen`이고, `canGoBack`은 종류 없이 열었을 때만 `true`(미리 정해서 열면 "이전" 버튼이 없어요). 액션: `open(type?, { date?, itemId? })`, `selectType`, `back`, `close`(저장한 마지막 지출 카테고리는 남겨요), `setLastExpenseCategoryId`.
 
 ## 3. 레이아웃
@@ -136,11 +138,11 @@ UI 상태(Zustand `useQuickEntryStore`): `{ isOpen, type: 'sale' \| 'expense' \|
 
 ### 재고 조정 폼 (`CreateStockAdjustmentInput`)
 
-| 필드         | 규칙                                               | 오류 키                                                               |
-| ------------ | -------------------------------------------------- | --------------------------------------------------------------------- |
-| 품목         | 필수                                               | - (선택 전에는 다음 단계 없음)                                        |
-| 방향         | 줄이기 \| 늘리기 (`delta` 부호)                    | -                                                                     |
-| 수량 `delta` | ≠ 0, 소수 둘째 자리까지, 줄이기는 `현재 수량` 이하 | `VAL.delta.required` `VAL.quantity.decimals` `VAL.delta.insufficient` |
+| 필드         | 규칙                                                                               | 오류 키                                                               |
+| ------------ | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| 품목         | 필수                                                                               | - (선택 전에는 다음 단계 없음)                                        |
+| 방향         | 줄이기 \| 늘리기 (`delta` 부호). 기본값 **늘리기** (재고 부족 오류가 나지 않는 쪽) | -                                                                     |
+| 수량 `delta` | ≠ 0, 소수 둘째 자리까지, 줄이기는 `현재 수량` 이하                                 | `VAL.delta.required` `VAL.quantity.decimals` `VAL.delta.insufficient` |
 
 ### 키패드·키보드
 

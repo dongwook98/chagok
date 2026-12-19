@@ -1,7 +1,8 @@
 "use client";
 
 import { ChevronRight, Package, Receipt, TrendingUp } from "lucide-react";
-import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import { AddExpenseForm } from "@/domains/expenses";
@@ -49,6 +50,17 @@ export function QuickEntrySheet() {
   const [dirty, setDirty] = useState(false);
   // 입력값이 있을 때 닫기·이전을 누르면 무엇을 하려던 건지 기억해 확인을 물어요
   const [pending, setPending] = useState<"close" | "back" | null>(null);
+  // 폼 안의 링크(예: DAY_CLOSED 안내의 "마감 화면으로")로 다른 화면에 가면 시트를 닫아요.
+  // 라우터(외부 상태)의 변화를 스토어에 알리는 것이라 effect예요
+  const pathname = usePathname();
+  const lastPathname = useRef(pathname);
+  useEffect(() => {
+    if (lastPathname.current === pathname) return;
+    lastPathname.current = pathname;
+    setDirty(false);
+    setPending(null);
+    close();
+  }, [pathname, close]);
 
   const finish = () => {
     setDirty(false);
