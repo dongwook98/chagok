@@ -4,6 +4,7 @@ import { AuthModule } from "./auth/auth.module";
 import { ExpenseCategoriesModule } from "./expense-categories/expense-categories.module";
 import { ExpensesModule } from "./expenses/expenses.module";
 import { HealthController } from "./health/health.controller";
+import { InventoryModule } from "./inventory/inventory.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { SalesModule } from "./sales/sales.module";
 import { StoreModule } from "./store/store.module";
@@ -16,6 +17,7 @@ import { StoreModule } from "./store/store.module";
     SalesModule,
     ExpensesModule,
     ExpenseCategoriesModule,
+    InventoryModule,
   ],
   controllers: [HealthController],
 })

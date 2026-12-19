@@ -204,13 +204,13 @@
 
 ## 9. Inventory
 
-| 엔드포인트                              | contracts 스키마                                           |
-| --------------------------------------- | ---------------------------------------------------------- |
-| `GET /inventory-items?lowStock=true`    | `InventoryItemSchema[]` (보관 제외)                        |
-| `POST /inventory-items`                 | `CreateInventoryItemInputSchema` → 201                     |
-| `PATCH /inventory-items/:id`            | `UpdateInventoryItemInputSchema`                           |
-| `DELETE /inventory-items/:id`           | 보관, 204                                                  |
-| `POST /inventory-items/:id/adjustments` | `CreateStockAdjustmentInputSchema` → `InventoryItemSchema` |
+| 엔드포인트                              | contracts 스키마                                               |
+| --------------------------------------- | -------------------------------------------------------------- |
+| `GET /inventory-items?lowStock=true`    | `InventoryItemSchema[]` (보관 제외, 추가한 순서 — 최신순 예외) |
+| `POST /inventory-items`                 | `CreateInventoryItemInputSchema` → 201                         |
+| `PATCH /inventory-items/:id`            | `UpdateInventoryItemInputSchema`                               |
+| `DELETE /inventory-items/:id`           | 보관, 204                                                      |
+| `POST /inventory-items/:id/adjustments` | `CreateStockAdjustmentInputSchema` → `InventoryItemSchema`     |
 
 ```json
 // POST /inventory-items 요청
