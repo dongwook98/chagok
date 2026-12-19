@@ -284,7 +284,7 @@
 }
 ```
 
-`limit`은 1~50(기본 20), 최신순. 마지막 페이지는 `nextCursor: null`. type 목록은 [DATA-MODEL](../architecture/DATA-MODEL.md#39-activity-append-only)을 따라요.
+`limit`은 1~50(기본 20), 최신순. 마지막 페이지는 `nextCursor: null`. `cursor`는 이전 응답의 `nextCursor`를 그대로 보내는 불투명 문자열이고, 잘못된 `cursor`·`limit`는 `VALIDATION_ERROR`(`details` 경로 `cursor`·`limit`)예요. 정렬은 `createdAt` 내림차순, 같은 시각이면 `id` 내림차순이라 같은 시각의 기록이 많아도 페이지 사이에 중복·누락이 없어요. type 목록은 [DATA-MODEL](../architecture/DATA-MODEL.md#39-activity-append-only)을 따라요.
 
 ## M1 MSW 구현 메모
 

@@ -1,7 +1,9 @@
 import { Module } from "@nestjs/common";
 
+import { ActivitiesModule } from "./activities/activities.module";
 import { AuthModule } from "./auth/auth.module";
 import { ClosingsModule } from "./closings/closings.module";
+import { DashboardModule } from "./dashboard/dashboard.module";
 import { ExpenseCategoriesModule } from "./expense-categories/expense-categories.module";
 import { ExpensesModule } from "./expenses/expenses.module";
 import { HealthController } from "./health/health.controller";
@@ -20,6 +22,8 @@ import { StoreModule } from "./store/store.module";
     ExpenseCategoriesModule,
     InventoryModule,
     ClosingsModule,
+    DashboardModule,
+    ActivitiesModule,
   ],
   controllers: [HealthController],
 })
