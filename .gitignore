@@ -11,3 +11,7 @@ next-env.d.ts
 .DS_Store
 *.log
 .turbo/
+
+# apps/api
+apps/api/src/generated/
+apps/api/dist/

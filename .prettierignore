@@ -8,3 +8,5 @@ coverage
 next-env.d.ts
 apps/web/public/brand
 docs/design/explorations
+apps/api/src/generated
+apps/api/prisma/migrations

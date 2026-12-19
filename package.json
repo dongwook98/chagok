@@ -14,6 +14,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter @chagok/web dev",
+    "dev:api": "pnpm --filter @chagok/api dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
@@ -22,7 +23,7 @@
     "format:check": "prettier --check .",
     "verify": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test",
     "check": "lint-staged",
-    "verify:full": "pnpm verify && pnpm --filter @chagok/web build",
+    "verify:full": "pnpm verify && pnpm --filter @chagok/web build && pnpm --filter @chagok/api build",
     "prepare": "simple-git-hooks",
     "db:up": "node scripts/db.mjs up",
     "db:down": "node scripts/db.mjs down",

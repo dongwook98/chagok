@@ -3,8 +3,11 @@ packages:
   - "packages/*"
 
 allowBuilds:
+  "@prisma/engines": true
+  "@swc/core": true
   esbuild: true
   msw: true
+  prisma: true
   sharp: true
   unrs-resolver: true
   simple-git-hooks: false
