@@ -4,6 +4,8 @@ export { getErrorMessage } from "./error-message";
 export { healthQueries } from "./health";
 export {
   ACTIVITIES_QUERY_KEY,
+  AUTH_ME_QUERY_KEY,
+  CLOSINGS_QUERY_KEY,
   DASHBOARD_QUERY_KEY,
   EXPENSES_QUERY_KEY,
   invalidateKeys,

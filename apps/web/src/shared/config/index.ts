@@ -21,6 +21,7 @@ export {
   NAV,
   QUICK,
   SALES,
+  SETTINGS,
   STOCK,
   TEXT,
   TOAST,

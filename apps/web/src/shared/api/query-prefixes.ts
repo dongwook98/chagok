@@ -22,3 +22,9 @@ export function invalidateKeys(queryClient: QueryClient, keys: readonly QueryKey
  */
 export const SALES_QUERY_KEY = ["sales"] as const;
 export const EXPENSES_QUERY_KEY = ["expenses"] as const;
+
+/** 매장 설정(기본 시작 시재)이 바뀌면 마감 미리보기가 달라져요. `closingKeys.all`과 같은 값인지는 closing 쪽 테스트가 지켜요 */
+export const CLOSINGS_QUERY_KEY = ["closings"] as const;
+
+/** 세션(`/auth/me`)이 매장 이름·업종을 같이 담아서, 매장 정보가 바뀌면 같이 무효화해요. `authKeys.me`와 같은 값인지는 auth 쪽 테스트가 지켜요 */
+export const AUTH_ME_QUERY_KEY = ["auth", "me"] as const;
