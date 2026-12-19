@@ -3,10 +3,12 @@ import { Body, Controller, Get, Post } from "@nestjs/common";
 import { CreateSalesEntryInputSchema } from "@chagok/contracts";
 import { fail } from "@chagok/domain";
 
+import { Public } from "../../src/auth/public.decorator";
 import { DomainError, unwrap } from "../../src/shared/domain-error";
 import { ZodValidationPipe } from "../../src/shared/zod-validation.pipe";
 
 /** 파이프·필터를 e2e로 확인하는 테스트 전용 컨트롤러예요 (제품 모듈에는 없어요). 스키마는 contracts 것을 그대로 써요 */
+@Public()
 @Controller("__test__")
 export class TestController {
   @Post("echo")

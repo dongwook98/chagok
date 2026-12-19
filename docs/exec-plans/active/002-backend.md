@@ -29,7 +29,7 @@
 - [x] 0.5. DB 개발 환경: WSL Docker Engine 설치, 루트 `docker-compose.yml`(postgres:17, 볼륨, 헬스체크), `pnpm db:up`/`db:down`, CONTRIBUTING에 준비 방법
 - [x] 1. 규칙 패키지: 목업의 순수 규칙(`shared/mocks/operations/*`, `aggregate.ts`, `seed.ts`)을 `packages/domain`(`@chagok/domain`, contracts만 의존)으로 옮기고 목업이 그걸 쓰게 해요. 동작 변화 없음(기존 web 테스트 그대로 통과). ARCHITECTURE 2절·AGENTS.md 모노레포 지도 갱신
 - [x] 2. 하네스: `apps/api` 패키지, Nest 부트스트랩, Prisma 스키마 전체 + 첫 마이그레이션, Zod 검증 파이프, 오류 envelope 필터, `pnpm dev:api`, `pnpm verify`·CI에 api 포함, e2e 테스트 틀
-- [ ] 3. 인증 + 매장: `POST /auth/signup·login·logout`, `GET /auth/me`, `GET·PATCH /store`, 세션 가드(현재 사용자의 매장으로 범위 제한). 가입 때 기본 카테고리 6개 생성
+- [x] 3. 인증 + 매장: `POST /auth/signup·login·logout`, `GET /auth/me`, `GET·PATCH /store`, 세션 가드(현재 사용자의 매장으로 범위 제한). 가입 때 기본 카테고리 6개 생성
 - [ ] 4. 매출·지출·카테고리 (API-SPEC 6~8절, `DAY_CLOSED`·카테고리 중복·마지막 보관 규칙)
 - [ ] 5. 재고 (9절, `INSUFFICIENT_STOCK`, 조정 기록)
 - [ ] 6. 마감 (10절, 스냅샷 저장·다시 열기)
@@ -56,7 +56,7 @@
 | 영업일    | `@db.Date` 컬럼, 문자열 `YYYY-MM-DD`로 주고받음. "오늘"은 서버가 KST로 계산                                                                         |
 | ID        | `cuid()` (DATA-MODEL의 "M2에서 확정" 항목)                                                                                                          |
 | 세션      | `Session` 테이블(id = 무작위 토큰의 해시, userId, expiresAt). 쿠키 `chagok_session`, 30일, 슬라이딩 갱신. DATA-MODEL에 엔티티 추가                  |
-| 비밀번호  | `argon2` (프리빌트 바이너리라 빌드 도구 불필요)                                                                                                     |
+| 비밀번호  | `node:crypto` scrypt (의존성 없음, `scrypt$N$r$p$salt$hash`)                                                                                        |
 | 집계      | 대시보드·마감 미리보기는 SQL `groupBy`/`sum`으로 계산, 저장하지 않음 (마감 스냅샷만 저장)                                                           |
 | 운영 기록 | 변경과 같은 트랜잭션에서 `Activity` 추가 (append-only)                                                                                              |
 | 빌드      | **webpack + SWC** (`nest build`·`nest start --watch`), 테스트는 vitest + `unplugin-swc`. 아래 "빌드 도구 결정" 참고                                 |
@@ -83,7 +83,7 @@
 | 로컬 DB          | WSL2 Docker + `docker compose` PostgreSQL 17 | 표준 방식, CI와 같은 이미지. (처음엔 Node 20.10·Docker 없음 제약으로 `embedded-postgres`였는데, 사용자가 업그레이드·설치를 허용해서 바꿨어요) |
 | Node             | 26 LTS (`devEngines`로 pnpm이 받음)          | 관리자 권한 없이 최신 LTS. Prisma 7과 고정해 둔 의존성 최신화 가능                                                                            |
 | 목업 서버        | 유지                                         | web 화면 테스트·스크린샷 시나리오(빈·에러 상태)에 계속 써요                                                                                   |
-| 배포             | 이번 단계에서 빼요                           | ARCHITECTURE 11절대로 M3에서 비용·운영 부담을 비교해 정해요                                                                                   |
+| 배포             | 이번 단계에서 빼요                           | ARCHITECTURE 11절대로 M3에서 비용·운영 부담을 비교해 정해요. 로그인·가입 rate limit도 배포 전에 붙여요                                        |
 
 ## Do Not Touch
 

@@ -2,7 +2,7 @@
 
 차곡 백엔드예요. NestJS 11(Express) + Prisma 7 + PostgreSQL 17. 요청·응답 모양은 `@chagok/contracts`의 Zod 스키마를 그대로 쓰고(API를 따로 정의하지 않아요), 비즈니스 규칙은 `@chagok/domain`을 불러 써요. 기준 문서는 [API-SPEC](../../docs/api/API-SPEC.md), [DATA-MODEL](../../docs/architecture/DATA-MODEL.md), [ARCHITECTURE 7절](../../docs/architecture/ARCHITECTURE.md#7-api-m2)이에요.
 
-지금은 하네스(부트스트랩·검증·오류 처리·DB 스키마·테스트 틀)와 `GET /api/v1/health`만 있어요. 업무 엔드포인트는 [002 실행 계획](../../docs/exec-plans/active/002-backend.md)의 3단계부터 붙여요.
+지금은 하네스(부트스트랩·검증·오류 처리·DB 스키마·테스트 틀), `GET /api/v1/health`, 인증·매장(`/auth/*`, `/store`)이 있어요. 나머지 업무 엔드포인트는 [002 실행 계획](../../docs/exec-plans/active/002-backend.md)의 4단계부터 붙여요.
 
 ## 실행
 
@@ -41,6 +41,8 @@ src/
   main.ts            부트스트랩 (.env 읽기, 포트)
   app.setup.ts       전역 접두사 /api/v1 + 오류 필터. 서버와 e2e가 같이 써요
   app.module.ts
+  auth/              가입·로그인·로그아웃·me, 전역 AuthGuard, @Public, @CurrentAuth, 비밀번호·세션 helper
+  store/             GET·PATCH /store
   health/            GET /health
   prisma/            PrismaService (pg 어댑터, 시작 때 연결·종료 때 해제)
   shared/            ZodValidationPipe, DomainError, AllExceptionsFilter, 직렬화 helper
@@ -65,3 +67,10 @@ test/                e2e (*.e2e.test.ts), global-setup(마이그레이션), help
 - **dev (`nest start --watch`)**: 같은 webpack 설정으로 다시 빌드하고 다시 띄워요.
 
 `consistent-type-imports` ESLint 규칙은 이 패키지에서만 꺼요. 생성자 타입을 `import type`으로 바꾸면 Nest 주입이 깨져요.
+
+## 인증
+
+- **세션**: 쿠키 `chagok_session` = 무작위 32바이트(base64url). `HttpOnly; SameSite=Lax; Path=/; Max-Age=30일`, `NODE_ENV=production`이면 `Secure`. DB `Session.id`에는 토큰의 sha256 hex만 저장하고, 만료된 세션은 없는 것으로 봐요(조회 때 지워요). 인증된 요청마다 확인해서, 만든 지(마지막 갱신 뒤) 하루 이상 지났으면 만료를 30일 뒤로 미루고 쿠키를 다시 내려요(슬라이딩).
+- **비밀번호**: `node:crypto` scrypt, 무작위 salt 16바이트. `scrypt$N$r$p$salt$hash`(base64)로 저장하고 `timingSafeEqual`로 비교해요. 없는 이메일로 로그인해도 더미 해시 비교를 해서 시간 차이를 줄여요.
+- **가드**: 전역 `AuthGuard`(`APP_GUARD`)가 기본으로 모든 엔드포인트를 막아요. 공개로 열려면 컨트롤러·핸들러에 `@Public()`(지금은 signup·login·logout·health). 인증된 요청에는 `{ userId, storeId }`가 붙고, 컨트롤러는 `@CurrentAuth() auth: AuthContext`로 받아 **모든 쿼리를 `auth.storeId`로 제한**해요.
+- **이메일**은 소문자로 바꿔 저장해요(대소문자만 다른 중복 가입 방지). 동시 가입은 DB 유니크(P2002)도 `409 CONFLICT`로 바꿔요.
