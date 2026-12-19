@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { hashSessionToken, newSessionToken, readSessionToken } from "./session";
+import {
+  hashSessionToken,
+  newSessionToken,
+  readSessionToken,
+  SESSION_MAX_AGE_MS,
+  SESSION_RENEW_AFTER_MS,
+  shouldRenewSession,
+} from "./session";
 
 describe("session helpers", () => {
   it("토큰은 매번 다른 base64url 43자고 해시는 sha256 hex예요", () => {
@@ -16,5 +23,17 @@ describe("session helpers", () => {
     expect(readSessionToken("chagok_session=")).toBeUndefined();
     expect(readSessionToken("other=1")).toBeUndefined();
     expect(readSessionToken(undefined)).toBeUndefined();
+  });
+
+  it("만료까지 남은 기간이 하루 이상 줄었을 때만 갱신해요", () => {
+    const now = 1_000_000_000_000;
+    expect(shouldRenewSession(new Date(now + SESSION_MAX_AGE_MS), now)).toBe(false);
+    expect(
+      shouldRenewSession(new Date(now + SESSION_MAX_AGE_MS - SESSION_RENEW_AFTER_MS + 1), now),
+    ).toBe(false);
+    expect(
+      shouldRenewSession(new Date(now + SESSION_MAX_AGE_MS - SESSION_RENEW_AFTER_MS), now),
+    ).toBe(true);
+    expect(shouldRenewSession(new Date(now + 60_000), now)).toBe(true);
   });
 });

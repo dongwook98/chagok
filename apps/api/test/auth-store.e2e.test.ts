@@ -185,6 +185,24 @@ describe("인증·매장 (e2e)", () => {
       expect(await ctx.prisma.session.count()).toBe(0);
     });
 
+    it("갓 만든 세션은 갱신하지 않아요 (Set-Cookie 없음)", async () => {
+      const { cookie } = await signup();
+      const res = await http().get("/api/v1/auth/me").set("Cookie", cookie).expect(200);
+      expect(res.headers["set-cookie"]).toBeUndefined();
+    });
+
+    it("하루 이상 지난 세션은 만료를 30일 뒤로 미루고 쿠키를 다시 내려요 (슬라이딩)", async () => {
+      const { cookie } = await signup();
+      const soon = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
+      await ctx.prisma.session.updateMany({ data: { expiresAt: soon } });
+      const res = await http().get("/api/v1/auth/me").set("Cookie", cookie).expect(200);
+      const renewed = cookieOf(res);
+      expect(pair(renewed)).toBe(cookie);
+      expect(renewed).toMatch(/Max-Age=2592000/);
+      const row = await ctx.prisma.session.findFirstOrThrow();
+      expect(row.expiresAt.getTime()).toBeGreaterThan(Date.now() + 29 * 24 * 60 * 60 * 1000);
+    });
+
     it("로그아웃은 204, 세션을 지우고 쿠키를 비워요. 이후 me는 401", async () => {
       const { cookie } = await signup();
       const res = await http().post("/api/v1/auth/logout").set("Cookie", cookie).expect(204);

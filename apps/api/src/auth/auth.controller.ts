@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Post, Req, Res } from "@nestjs/common";
-import type { CookieOptions, Request, Response } from "express";
+import type { Request, Response } from "express";
 
 import {
   type LoginInput,
@@ -13,16 +13,12 @@ import { ZodValidationPipe } from "../shared/zod-validation.pipe";
 import { AuthService } from "./auth.service";
 import { type AuthContext, CurrentAuth } from "./current-auth.decorator";
 import { Public } from "./public.decorator";
-import { readSessionToken, SESSION_COOKIE, SESSION_MAX_AGE_MS } from "./session";
-
-function cookieOptions(): CookieOptions {
-  return {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    secure: process.env.NODE_ENV === "production",
-  };
-}
+import {
+  readSessionToken,
+  SESSION_COOKIE,
+  SESSION_MAX_AGE_MS,
+  sessionCookieOptions as cookieOptions,
+} from "./session";
 
 @Controller("auth")
 export class AuthController {
