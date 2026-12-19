@@ -23,7 +23,11 @@
     "verify": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test",
     "check": "lint-staged",
     "verify:full": "pnpm verify && pnpm --filter @chagok/web build",
-    "prepare": "simple-git-hooks"
+    "prepare": "simple-git-hooks",
+    "db:up": "node scripts/db.mjs up",
+    "db:down": "node scripts/db.mjs down",
+    "db:logs": "node scripts/db.mjs logs",
+    "db:reset": "node scripts/db.mjs reset"
   },
   "devDependencies": {
     "lint-staged": "^17.7.0",
