@@ -41,7 +41,8 @@ export function SaleRow({ sale, onSelect }: SaleRowProps) {
           <span className="num block text-label text-text-sub">
             {methods.map((method, index) => (
               <Fragment key={method}>
-                {index > 0 ? " · " : null}
+                {/* 점 앞은 줄바꿈 안 되는 공백이라 다음 줄이 "·"로 시작하지 않아요 */}
+                {index > 0 ? "\u00a0· " : null}
                 <span className="whitespace-nowrap">{method}</span>
               </Fragment>
             ))}
