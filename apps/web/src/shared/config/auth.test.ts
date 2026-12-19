@@ -17,4 +17,11 @@ describe("isSignedIn", () => {
     expect(isSignedIn(undefined)).toBe(false);
     expect(isSignedIn("token")).toBe(true);
   });
+
+  it("프로덕션은 기본이 로그인 필요(fail-closed), AUTH_DEMO_SESSION=1이면 데모 세션", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    expect(isSignedIn(undefined)).toBe(false);
+    vi.stubEnv("AUTH_DEMO_SESSION", "1");
+    expect(isSignedIn(undefined)).toBe(true);
+  });
 });

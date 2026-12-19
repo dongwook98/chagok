@@ -34,5 +34,5 @@ export { DARK_TOKENS, LIGHT_TOKENS, type TokenName } from "./tokens";
 export const API_ORIGIN = process.env.API_ORIGIN ?? "http://localhost:4000";
 
 /** 인증 (AUTH 슬라이스) */
-export { isSignedIn, SESSION_COOKIE, SIGNED_OUT_SESSION } from "./auth";
+export { isSignedIn, SESSION_COOKIE, SESSION_EXPIRED_PARAM, SIGNED_OUT_SESSION } from "./auth";
 export { AUTH } from "./copy";

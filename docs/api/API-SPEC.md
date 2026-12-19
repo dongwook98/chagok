@@ -57,12 +57,12 @@
 
 ## 3. Auth
 
-| 엔드포인트          | contracts 스키마                      |
-| ------------------- | ------------------------------------- |
-| `POST /auth/signup` | `SignupInputSchema` → `SessionSchema` |
-| `POST /auth/login`  | `LoginInputSchema` → `SessionSchema`  |
-| `POST /auth/logout` | - (204)                               |
-| `GET /auth/me`      | `SessionSchema`                       |
+| 엔드포인트          | contracts 스키마                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------ |
+| `POST /auth/signup` | `SignupInputSchema` → `SessionSchema`                                                |
+| `POST /auth/login`  | `LoginInputSchema` → `SessionSchema`                                                 |
+| `POST /auth/logout` | - (204). 세션이 없거나 만료돼도 쿠키를 지우고 204 (클라이언트가 만료 처리 때 불러요) |
+| `GET /auth/me`      | `SessionSchema`                                                                      |
 
 `POST /auth/signup` (201, 세션 쿠키 설정, 기본 카테고리 6개 생성)
 

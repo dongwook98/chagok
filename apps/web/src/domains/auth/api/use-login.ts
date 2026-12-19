@@ -12,6 +12,8 @@ export function useLogin() {
   return useMutation({
     mutationFn: (input: LoginInput) =>
       apiFetch("/auth/login", SessionSchema, { method: "POST", body: input }),
+    // 로그인 실패(UNAUTHORIZED)는 세션 만료가 아니라 폼 오류예요
+    meta: { authRedirect: false },
     onSuccess: (session) => startSession(queryClient, session),
   });
 }

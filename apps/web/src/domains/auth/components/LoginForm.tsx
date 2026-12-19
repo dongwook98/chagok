@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { LoginInputSchema } from "@chagok/contracts";
@@ -39,21 +39,27 @@ export function LoginForm() {
   });
   // 성공 뒤 화면이 바뀔 때까지도 로딩으로 둬요 (중복 제출 방지)
   const busy = login.isPending || login.isSuccess;
+  // 검증이 비동기라 Enter를 빠르게 두 번 누르면 두 제출이 같은 렌더의 `busy`를 봐요. ref로 한 번만 보내요
+  const submitting = useRef(false);
 
   useInitialEmailFocus(() => setFocus("email"));
 
-  const onSubmit = handleSubmit((input) => {
-    if (busy) return;
-    setFormError(null);
-    login.mutate(input, {
-      onSuccess: () => router.replace(ROUTES.dashboard),
-      onError: (error) => {
-        setFormError(authErrorMessage(error));
-        setValue("password", "");
-        setFocus("password");
-      },
-    });
-  });
+  // 제출 때마다 handleSubmit을 만들어요 (렌더 중에 ref를 읽는 함수를 만들지 않게)
+  const onSubmit = (event: FormEvent<HTMLFormElement>) =>
+    handleSubmit((input) => {
+      if (submitting.current) return;
+      submitting.current = true;
+      setFormError(null);
+      login.mutate(input, {
+        onSuccess: () => router.replace(ROUTES.dashboard),
+        onError: (error) => {
+          submitting.current = false;
+          setFormError(authErrorMessage(error));
+          setValue("password", "");
+          setFocus("password");
+        },
+      });
+    })(event);
 
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">

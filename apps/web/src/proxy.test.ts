@@ -27,4 +27,8 @@ describe("proxy (인증 가드)", () => {
     expect(run("/login", SIGNED_OUT_SESSION)).toBeNull();
     expect(run("/signup", SIGNED_OUT_SESSION)).toBeNull();
   });
+
+  it("세션이 끊겨 온 /login?expired는 쿠키가 남아 있어도 보여줘요 (루프 방지)", () => {
+    expect(run("/login?expired=1", "stale-token")).toBeNull();
+  });
 });

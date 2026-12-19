@@ -63,4 +63,21 @@ describe("makeQueryClient", () => {
     await fail("UNAUTHORIZED", 401);
     expect(onUnauthorized).toHaveBeenCalledWith(client);
   });
+
+  it("저장이 UNAUTHORIZED여도 부르고, meta.authRedirect=false(로그인)면 부르지 않아요", async () => {
+    const onUnauthorized = vi.fn();
+    const client = makeQueryClient({ onUnauthorized });
+    const unauthorized = () =>
+      Promise.reject(new ApiError({ code: "UNAUTHORIZED", message: "x", status: 401 }));
+    const run = (meta?: Record<string, unknown>) =>
+      client
+        .getMutationCache()
+        .build(client, { mutationFn: unauthorized, meta })
+        .execute(undefined)
+        .catch(() => undefined);
+    await run({ authRedirect: false });
+    expect(onUnauthorized).not.toHaveBeenCalled();
+    await run();
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
 });

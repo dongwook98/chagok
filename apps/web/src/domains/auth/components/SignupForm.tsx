@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { Controller, type DefaultValues, useForm } from "react-hook-form";
 
 import { type SignupInput, SignupInputSchema } from "@chagok/contracts";
@@ -47,23 +47,33 @@ export function SignupForm() {
     mode: "onTouched",
   });
   const busy = signup.isPending || signup.isSuccess;
+  // 검증이 비동기라 Enter를 빠르게 두 번 누르면 두 제출이 같은 렌더의 `busy`를 봐요. ref로 한 번만 보내요
+  const submitting = useRef(false);
 
   useInitialEmailFocus(() => setFocus("email"));
 
-  const onSubmit = handleSubmit((input) => {
-    if (busy) return;
-    setFormError(null);
-    signup.mutate(input, {
-      onSuccess: () => router.replace(ROUTES.dashboard),
-      onError: (error) => {
-        if (isEmailConflict(error)) {
-          setError("email", { type: "server", message: ERR.CONFLICT_EMAIL }, { shouldFocus: true });
-          return;
-        }
-        setFormError(authErrorMessage(error));
-      },
-    });
-  });
+  // 제출 때마다 handleSubmit을 만들어요 (렌더 중에 ref를 읽는 함수를 만들지 않게)
+  const onSubmit = (event: FormEvent<HTMLFormElement>) =>
+    handleSubmit((input) => {
+      if (submitting.current) return;
+      submitting.current = true;
+      setFormError(null);
+      signup.mutate(input, {
+        onSuccess: () => router.replace(ROUTES.dashboard),
+        onError: (error) => {
+          submitting.current = false;
+          if (isEmailConflict(error)) {
+            setError(
+              "email",
+              { type: "server", message: ERR.CONFLICT_EMAIL },
+              { shouldFocus: true },
+            );
+            return;
+          }
+          setFormError(authErrorMessage(error));
+        },
+      });
+    })(event);
 
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
