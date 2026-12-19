@@ -237,3 +237,38 @@ export const NAV = {
   closing: "마감",
   settings: "설정",
 } as const;
+
+/** 받침이 있으면 "을", 없으면 "를" (한글이 아니면 "을(를)") */
+function objectParticle(word: string): string {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  if (code < 0 || code > 11171) return "을(를)";
+  return code % 28 === 0 ? "를" : "을";
+}
+
+/** 설정 화면 (SETTINGS 6). 카테고리 이름·순서는 포맷한 값을 받아요 */
+export const SETTINGS = {
+  loadError: "설정을 불러오지 못했어요",
+  cards: { store: "매장 정보", categories: "지출 카테고리", account: "계정" },
+  label: {
+    name: "매장 이름",
+    businessType: "업종",
+    defaultStartingCash: "기본 시작 시재",
+    newCategory: "새 카테고리 이름",
+    renameCategory: "카테고리 이름",
+  },
+  startingCashHint: "마감할 때 시작 시재에 미리 채워져요",
+  defaultBadge: "기본",
+  logout: "로그아웃",
+  category: {
+    moveUp: (name: string) => `${name} 위로 이동`,
+    moveDown: (name: string) => `${name} 아래로 이동`,
+    rename: (name: string) => `${name} 이름 수정`,
+    saveRename: (name: string) => `${name} 이름 저장`,
+    cancelRename: (name: string) => `${name} 이름 수정 취소`,
+    delete: (name: string) => `${name} 삭제`,
+    list: "지출 카테고리 목록",
+    /** order는 1부터 */
+    moved: (name: string, order: number) =>
+      `${name}${objectParticle(name)} ${order}번째로 옮겼어요`,
+  },
+} as const;

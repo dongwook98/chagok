@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { WonSchema } from "./primitives";
+import { MAX_WON, WonSchema } from "./primitives";
+import { VAL } from "./validation";
 
 export const BUSINESS_TYPES = ["cafe", "dessert", "bakery", "restaurant", "etc"] as const;
 export const BusinessTypeSchema = z.enum(BUSINESS_TYPES);
@@ -25,3 +26,25 @@ export const StoreSchema = z.object({
   defaultStartingCash: WonSchema,
 });
 export type Store = z.infer<typeof StoreSchema>;
+
+/** `PATCH /store`: 바꿀 필드만 보내요 (하나는 있어야 해요) */
+export const UpdateStoreInputSchema = z
+  .object({
+    name: z
+      .string({ error: VAL.storeName.required })
+      .trim()
+      .min(1, { error: VAL.storeName.required })
+      .max(30, { error: VAL.storeName.max })
+      .optional(),
+    businessType: z.enum(BUSINESS_TYPES, { error: VAL.businessType.required }).optional(),
+    defaultStartingCash: z
+      .number({ error: VAL.defaultStartingCash.min })
+      .int({ error: VAL.defaultStartingCash.min })
+      .min(0, { error: VAL.defaultStartingCash.min })
+      .max(MAX_WON, { error: VAL.sale.amount.max })
+      .optional(),
+  })
+  .refine((value) => Object.values(value).some((field) => field !== undefined), {
+    error: VAL.update.empty,
+  });
+export type UpdateStoreInput = z.input<typeof UpdateStoreInputSchema>;

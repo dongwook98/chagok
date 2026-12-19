@@ -15,3 +15,6 @@ export function invalidateKeys(queryClient: QueryClient, keys: readonly QueryKey
     () => undefined,
   );
 }
+
+/** 매장 설정(기본 시작 시재)이 바뀌면 마감 미리보기가 달라져요. `closingKeys.all`과 같은 값인지는 closing 쪽 테스트가 지켜요 */
+export const CLOSINGS_QUERY_KEY = ["closings"] as const;

@@ -6,11 +6,12 @@ import { BottomTabs } from "./BottomTabs";
 import { MobileHeader } from "./MobileHeader";
 import { QuickEntrySheet } from "./QuickEntrySheet";
 import { ShellDate } from "./ShellDate";
+import { ShellStoreName } from "./ShellStoreName";
 import { Sidebar } from "./Sidebar";
 
 /**
  * `(app)` 라우트 그룹의 틀: 모바일 헤더 + 하단 탭, 데스크탑 사이드바 + 헤더.
- * 매장 이름은 `store` 조회가 생기면 데스크탑 헤더 왼쪽에 넣어요 (지금은 날짜만).
+ * 데스크탑 헤더는 왼쪽에 매장 이름, 오른쪽에 날짜예요.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   return (
@@ -18,7 +19,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Sidebar />
       <MobileHeader />
       <header className="sticky top-0 z-10 hidden bg-background lg:block">
-        <div className="mx-auto flex h-16 max-w-300 items-center justify-end px-8">
+        <div className="mx-auto flex h-16 max-w-300 items-center justify-between px-8">
+          <ShellStoreName className="truncate text-body-strong text-text" />
           <ShellDate className="text-label text-text-sub" />
         </div>
       </header>

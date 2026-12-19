@@ -20,6 +20,7 @@ export {
   NAV,
   QUICK,
   SALES,
+  SETTINGS,
   TEXT,
   TOAST,
   VAL,
