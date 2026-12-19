@@ -16,6 +16,9 @@ type ClosingDateNavProps = {
   onChange: (date: IsoDate) => void;
 };
 
+/** 이보다 이른 날짜는 연도를 입력하는 중으로 봐요 */
+const MIN_DATE = "2000-01-01";
+
 const ICON_BUTTON =
   "flex size-11 items-center justify-center rounded-control text-text-sub transition-colors duration-fast hover:bg-surface-sunken disabled:cursor-not-allowed disabled:text-text-disabled disabled:hover:bg-transparent";
 
@@ -45,10 +48,13 @@ export function ClosingDateNav({ date, today, onChange }: ClosingDateNavProps) {
           type="date"
           aria-label={CLOSING.date}
           value={date}
+          min={MIN_DATE}
           max={today}
           onChange={(event) => {
             const parsed = IsoDateSchema.safeParse(event.target.value);
-            if (parsed.success && parsed.data <= today) onChange(parsed.data);
+            // 키보드로 연도를 치는 중(0002-…)에는 이동하지 않아요
+            if (parsed.success && parsed.data >= MIN_DATE && parsed.data <= today)
+              onChange(parsed.data);
           }}
           onClick={(event) => {
             try {

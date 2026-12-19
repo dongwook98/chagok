@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { Closing, PaymentMethod } from "@chagok/contracts";
 import { PAYMENT_METHOD_LABELS, PAYMENT_METHODS } from "@chagok/contracts";
 
-import { CLOSING, EMPTY } from "@/shared/config";
+import { CLOSING, EMPTY, LABEL } from "@/shared/config";
 import { Amount, Card, ListItem } from "@/shared/ui";
 
 const METHOD_ICONS: Record<PaymentMethod, ReactNode> = {
@@ -34,7 +34,11 @@ export function ClosingTotalsCard({ closing, dayLabel, className }: ClosingTotal
       </h2>
       {noRecords ? (
         <div className="mt-3 rounded-control bg-surface-sunken px-4 py-3">
-          <p className="text-label text-text">{EMPTY.closingNoRecords.title}</p>
+          <p className="text-label text-text">
+            {dayLabel === LABEL.today
+              ? EMPTY.closingNoRecords.title
+              : CLOSING.noRecordsOn(dayLabel)}
+          </p>
           <p className="text-caption text-text-sub">{EMPTY.closingNoRecords.description}</p>
         </div>
       ) : null}

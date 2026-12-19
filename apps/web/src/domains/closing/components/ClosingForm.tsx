@@ -12,7 +12,7 @@ import { BTN, CLOSING, CONFIRM } from "@/shared/config";
 import { cn, formatKstDateTime, formatMonthDay, formatWon } from "@/shared/lib";
 import { Button, Card, ConfirmDialog, MoneyField, toast } from "@/shared/ui";
 
-import { useCloseDay, useReopenDay } from "../api/closing.mutations";
+import { isConflictError, useCloseDay, useReopenDay } from "../api/closing.mutations";
 import { cashDiffOf, cashExpectedOf } from "../model/cash";
 import { CashSummary } from "./CashSummary";
 import { ClosingMemoField } from "./ClosingMemoField";
@@ -59,7 +59,8 @@ export function ClosingForm({
   const closeDay = useCloseDay();
   const reopenDay = useReopenDay();
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [submitError, setSubmitError] = useState<unknown>(null);
+  /** 폼 상단 알림 문구. CONFLICT는 훅이 토스트로 알려요(그 사이 폼이 읽기 전용으로 다시 그려져서) */
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const startingCashRef = useRef<HTMLInputElement | null>(null);
   const cashTitleId = useId();
   const memoTitleId = useId();
@@ -104,13 +105,16 @@ export function ClosingForm({
     } catch (error) {
       const details =
         error instanceof ApiError && error.code === "VALIDATION_ERROR" ? (error.details ?? []) : [];
-      let unmapped = details.length === 0;
+      if (isConflictError(error)) return;
+      const unmapped: string[] = [];
       for (const detail of details) {
         const name = detail.path[0];
         if (isFieldName(name)) setError(name, { message: detail.message }, { shouldFocus: true });
-        else unmapped = true;
+        else unmapped.push(detail.message);
       }
-      if (unmapped) setSubmitError(error);
+      // 필드에 붙지 않는 오류(날짜 등)는 서버가 준 사유를 그대로, 사유가 없으면 일반 문구
+      if (details.length === 0) setSubmitError(getErrorMessage(error));
+      else if (unmapped.length > 0) setSubmitError(unmapped.join(" "));
     }
   });
 
@@ -121,7 +125,7 @@ export function ClosingForm({
       onReopened();
     } catch (error) {
       setConfirmOpen(false);
-      toast.error(getErrorMessage(error));
+      if (!isConflictError(error)) toast.error(getErrorMessage(error));
     }
   }
 
@@ -133,6 +137,8 @@ export function ClosingForm({
       onSubmit={submit}
       noValidate
       aria-busy={busy || undefined}
+      // 다른 날짜를 불러오는 동안 이전 날 값에 입력하면 새 날짜가 오면서 사라지니 막아요
+      inert={busy}
       className={cn(
         "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12 lg:gap-6",
         busy && "opacity-60",
@@ -149,7 +155,7 @@ export function ClosingForm({
           role="alert"
           className="rounded-control bg-danger-tint px-4 py-3 text-label text-text md:col-span-2 lg:col-span-12"
         >
-          {getErrorMessage(submitError)}
+          {submitError}
         </p>
       ) : null}
 

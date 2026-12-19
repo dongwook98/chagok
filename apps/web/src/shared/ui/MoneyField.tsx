@@ -115,7 +115,13 @@ export function MoneyField(props: MoneyFieldProps) {
     const action = keypadActionFromKey(event.key, "money");
     if (!action) return;
     event.preventDefault();
-    emit(applyKeypadWon(value ?? 0, action));
+    // allowEmpty: 마지막 숫자를 지우면 0이 아니라 빈 칸(아직 입력 안 함)으로 돌아가요
+    if (
+      props.allowEmpty &&
+      (action.type === "clear" || (action.type === "backspace" && (value ?? 0) < 10))
+    )
+      emit(null);
+    else emit(applyKeypadWon(value ?? 0, action));
   }
 
   return (

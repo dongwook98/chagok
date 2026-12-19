@@ -37,12 +37,17 @@ export function ClosingScreen({ initialDate }: ClosingScreenProps) {
   function changeDate(next: IsoDate) {
     setPicked(next);
     // 새로고침·공유해도 같은 날짜가 열리게 주소만 바꿔요 (Next가 useSearchParams와 맞춰요)
-    window.history.replaceState(null, "", next === today ? "?" : `?date=${next}`);
+    const url = new URL(window.location.href);
+    if (next === today) url.searchParams.delete("date");
+    else url.searchParams.set("date", next);
+    window.history.replaceState(null, "", url);
   }
 
   const closing = query.data;
   const busy = query.isPlaceholderData;
-  const dayLabel = date === today ? LABEL.today : formatMonthDay(date);
+  // 카드 제목은 지금 보여주는 데이터의 날짜를 따라요 (새 날짜를 불러오는 동안 이전 값이 보여서)
+  const shownDate = closing?.date ?? date;
+  const dayLabel = shownDate === today ? LABEL.today : formatMonthDay(shownDate);
 
   return (
     <div className="flex flex-col gap-4 lg:gap-6">

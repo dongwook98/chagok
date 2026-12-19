@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeQueryClient } from "@/shared/api";
 import { addDays, formatMonthDay, todayKst } from "@/shared/lib";
-import { setMockScenario } from "@/shared/mocks";
+import { buildClosing, getDb, setMockScenario } from "@/shared/mocks";
 import { setupMockApi } from "@/shared/test";
+import { Toaster } from "@/shared/ui";
 
 import { ClosingScreen } from "./ClosingScreen";
 
@@ -33,6 +34,7 @@ function renderScreen(initialDate?: string) {
   render(
     <QueryClientProvider client={client}>
       <ClosingScreen initialDate={initialDate} />
+      <Toaster />
     </QueryClientProvider>,
   );
 }
@@ -103,6 +105,16 @@ describe("ClosingScreen", () => {
     ).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "마감 다시 열기" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "다음 날" })).toBeEnabled();
+  });
+
+  it("다른 기기에서 먼저 마감했으면 오류 토스트를 띄우고 읽기 전용으로 바꿔요", async () => {
+    renderScreen();
+    fireEvent.change(await findCashCounted(), { target: { value: "1000" } });
+    // 다른 기기가 먼저 마감한 상황: 목업 DB에 마감 기록을 직접 넣어요
+    getDb().closings.push(buildClosing({ date: TODAY, status: "closed" }));
+    fireEvent.click(screen.getByRole("button", { name: "마감하기" }));
+    expect(await screen.findByText("이미 마감한 날이에요")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "마감 다시 열기" })).toBeInTheDocument();
   });
 
   it("기록이 없는 날은 안내를 보여주고 그래도 마감할 수 있어요", async () => {

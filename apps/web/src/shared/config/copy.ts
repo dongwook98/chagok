@@ -306,6 +306,8 @@ export const CLOSING = {
   closedAt: (date: string, time: string) => `${date} ${time}에 마감했어요`,
   /** TEXT.closing.cashNotice */
   cashNotice: "현금 지출은 예상 현금에 반영하지 않아요",
+  /** 지난 날짜의 빈 상태 제목 (오늘은 `EMPTY.closingNoRecords`): "12월 10일에 입력한 기록이 없어요" */
+  noRecordsOn: (day: string) => `${day}에 입력한 기록이 없어요`,
   /** 차액 라이브 영역 (CLOSING 8): "차액 2,000원 부족해요" / "예상 현금 132,000원" */
   announceDiff: (text: string) => `차액 ${text}`,
   announceExpected: (amount: string) => `예상 현금 ${amount}`,
