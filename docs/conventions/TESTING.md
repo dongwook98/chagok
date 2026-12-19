@@ -35,5 +35,5 @@ Vitest 3 + jsdom + React Testing Library. 전체 전략은 [ARCHITECTURE 10절](
 
 - 쿼리 우선순위: `getByRole`(+name) → `getByLabelText` → `getByText` → `getByTestId`(이유 주석). 없음은 `queryBy*`, 비동기는 `findBy*`.
 - 테스트 이름은 한국어 해요체 ("금액을 482,000원 형식으로 보여줘요"), `it` 하나에 행동 하나예요. 대상 파일 옆에 `*.test.ts(x)`로 둬요.
-- `@testing-library/user-event`는 아직 없어요. 폼·키보드 첫 테스트에서 추가(Node 20.10 호환 확인)하고, 그 전엔 `fireEvent`예요.
+- `@testing-library/user-event`는 아직 없어요. 폼·키보드 첫 테스트에서 추가(Node 26 호환 확인)하고, 그 전엔 `fireEvent`예요.
 - 테스트에도 린트가 적용돼요 (`any`·`!` 금지).

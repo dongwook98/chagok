@@ -22,7 +22,7 @@
 ## 2. 새 라이브러리 추가
 
 - 위 표로 안 되는 이유를 PR에 적어요. 표에 한 줄을 추가해요.
-- `engines`가 Node 20.10에서 돌아가는지 확인해요 (설치 후 `pnpm verify:full`).
+- `engines`가 Node 26에서 돌아가는지 확인해요 (설치 후 `pnpm verify:full`).
 - 번들 영향이 크면(50KB gzip 이상) `next/dynamic` lazy 로드 계획을 같이 적어요.
 - 기능 하나를 위해 큰 라이브러리를 넣지 않아요. 20줄 이하로 직접 쓸 수 있으면 `shared/lib`에 써요.
 

@@ -16,7 +16,7 @@
 - **원인** `shared/ui/index.ts`는 모든 UI를 모은 barrel이에요. Next 문서(`guides/local-development.md`)는 barrel을 빌드를 느리게 하는 원인으로 꼽고, `optimizePackageImports`는 **설치된 패키지**용이라 우리 로컬 barrel에는 적용되지 않아요. 로컬 barrel이 얼마나 tree-shake되는지는 확인하지 못했어서 **예방 차원의 규칙**으로 둬요.
 - **규칙** 차트·에디터처럼 무겁거나 브라우저 전용 모듈은 `shared/ui/index.ts`에서 export하지 않아요. 별도 세그먼트 `shared/chart/index.ts`로 두고 (lint가 `shared/ui/chart` 하위 경로 import를 막아요), 쓰는 컴포넌트(`domains/dashboard`의 `SalesTrendChart`)가 `next/dynamic`으로 불러와요.
 - `dynamic(..., { ssr: false })`는 **Client Component 안에서만** 동작해요 (Next 문서 `lazy-loading.md`). 그 컴포넌트 파일에 `"use client"`를 붙여요.
-- **확인함** (recharts 3.11, Node >=18, React 19 peer 허용, Node 20.10에서 설치·빌드·테스트 통과): 차트는 `dynamic(..., { ssr: false })`라서 서버 HTML에는 고정 높이의 로딩 자리만 있어요. `next build`는 라우트별 크기를 더 이상 출력하지 않아서, 대신 빌드 산출물로 확인했어요: Recharts 청크(약 370KB, 압축 전)는 `/dashboard`의 `react-loadable-manifest.json`에만 있고 다른 라우트의 client reference manifest에는 없어요.
+- **확인함** (recharts 3.11, Node >=18, React 19 peer 허용, 당시 Node 20.10에서 설치·빌드·테스트 통과): 차트는 `dynamic(..., { ssr: false })`라서 서버 HTML에는 고정 높이의 로딩 자리만 있어요. `next build`는 라우트별 크기를 더 이상 출력하지 않아서, 대신 빌드 산출물로 확인했어요: Recharts 청크(약 370KB, 압축 전)는 `/dashboard`의 `react-loadable-manifest.json`에만 있고 다른 라우트의 client reference manifest에는 없어요.
 
 ## 3. `"use client"` 경계
 
@@ -83,7 +83,7 @@
 
 ## 9. 환경
 
-- Node 20.10 고정, Windows CRLF(Prettier `endOfLine: "auto"`)는 [CONTRIBUTING 환경 메모](../CONTRIBUTING.md#환경-메모)를 따라요. 의존성을 추가하기 전에 `engines`가 Node 20.10을 허용하는지 확인해요.
+- Node 26(`devEngines`), Windows CRLF(Prettier `endOfLine: "auto"`)는 [CONTRIBUTING 환경 메모](../CONTRIBUTING.md#환경-메모)를 따라요. 의존성을 추가하기 전에 `engines`가 Node 26을 허용하는지 확인해요.
 
 ## 10. Recharts (3.11)
 

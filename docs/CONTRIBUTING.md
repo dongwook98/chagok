@@ -51,6 +51,6 @@ node apps/web/scripts/screenshot.mjs --url http://localhost:3000/dashboard --out
 
 ## 환경 메모
 
-- Node 20.10 (`.nvmrc`). 최신 버전이 Node 20.19+를 요구하는 패키지는 고정했어요: tailwindcss 4.3.3, eslint 9, vitest 3, jsdom 26, lint-staged 15, prettier-plugin-tailwindcss 0.6
+- Node 26 LTS (`.nvmrc`). 시스템에 Node가 없거나 낮아도 루트 `package.json`의 `devEngines.runtime`(`onFail: download`) 덕분에 `pnpm install` 뒤 `pnpm run …` 스크립트는 pnpm이 받은 Node 26으로 돌아요. 직접 `node`를 부를 땐 `pnpm exec node`를 써요
 - Windows 체크아웃은 CRLF일 수 있어서 Prettier는 `endOfLine: "auto"`예요 (저장소 내용은 LF).
 - hook은 `pnpm install` 때 `prepare` 스크립트로 설치돼요. 안 걸리면 `pnpm prepare`

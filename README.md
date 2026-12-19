@@ -9,7 +9,7 @@
 
 ## 실행 방법
 
-필요한 것: Node 20.10+, pnpm
+필요한 것: pnpm (Node 26은 `pnpm install` 때 pnpm이 받아요)
 
 ```bash
 pnpm i        # 의존성 설치
