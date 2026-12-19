@@ -16,7 +16,7 @@ export default async function ExpensesPage() {
     <HydrationBoundary state={dehydrate(queryClient)}>
       <ExpensesScreen
         addAction={
-          <QuickEntryButton entry="expense">
+          <QuickEntryButton type="expense">
             <Plus className="size-5" aria-hidden="true" />
             {BTN.addExpense}
           </QuickEntryButton>
