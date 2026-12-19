@@ -32,6 +32,7 @@
 - 템플릿: `.github/pull_request_template.md`. 본문에 `Closes #이슈번호`
 - 올리기 전에 `pnpm verify` (포맷 검사 + 타입 + lint + 테스트). 포맷 오류는 `pnpm format`으로 고쳐요
 - CI(GitHub Actions, `.github/workflows/ci.yml`)가 verify + 빌드를 돌려요
+- `main` 브랜치 보호: 필수 체크 `verify + build`, 관리자에게도 적용, force push·삭제 금지. PR 브랜치를 최신 `main`으로 맞추는 건 강제하지 않아요(충돌이 나면 그때 맞춰요)
 
 ## 5. 리뷰와 머지
 
