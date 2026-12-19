@@ -10,13 +10,13 @@ import {
 
 import { type AuthContext, CurrentAuth } from "../auth/current-auth.decorator";
 import { ZodValidationPipe } from "../shared/zod-validation.pipe";
-import { ClosingService } from "./closing.service";
+import { ClosingsService } from "./closings.service";
 
 const DatePipe = new ZodValidationPipe(IsoDateSchema);
 
 @Controller("closings")
-export class ClosingController {
-  constructor(private readonly closings: ClosingService) {}
+export class ClosingsController {
+  constructor(private readonly closings: ClosingsService) {}
 
   @Get(":date")
   get(@CurrentAuth() auth: AuthContext, @Param("date", DatePipe) date: IsoDate): Promise<Closing> {

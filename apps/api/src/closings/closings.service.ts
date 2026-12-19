@@ -20,6 +20,7 @@ import {
   dateToBusinessDate,
   numberToBigint,
 } from "../shared/serialize";
+import { lockStore } from "../shared/store-lock";
 
 type Tx = Prisma.TransactionClient;
 
@@ -91,7 +92,7 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 @Injectable()
-export class ClosingService {
+export class ClosingsService {
   constructor(private readonly prisma: PrismaService) {}
 
   /** 그날 기록의 합계 (이 매장 것만). 매출·지출 모듈과 따로 SQL 합계로 계산해요 */
@@ -147,6 +148,8 @@ export class ClosingService {
   /** `POST /closings/:date` — 그날 합계로 스냅샷을 저장해요 (다시 연 날이면 덮어써요) */
   close(storeId: string, date: IsoDate, input: CloseDayInput): Promise<Closing> {
     return this.prisma.$transaction(async (tx) => {
+      // 매출·지출 쓰기와 같은 잠금: 합계를 읽는 사이 그날 매출·지출이 끼어들지 못해요
+      await lockStore(tx, storeId);
       const now = new Date();
       const row = await this.findStored(tx, storeId, date);
       const closing = unwrap(
@@ -203,10 +206,11 @@ export class ClosingService {
   /** `POST /closings/:date/reopen` — 마감한 날만 다시 열 수 있어요 */
   reopen(storeId: string, date: IsoDate): Promise<Closing> {
     return this.prisma.$transaction(async (tx) => {
+      await lockStore(tx, storeId);
       const now = new Date();
       const row = await this.findStored(tx, storeId, date);
-      const reopened = unwrap(reopenedClosing(row ? toClosing(row) : undefined, now));
       if (!row) throw new DomainError("CONFLICT", ERROR_MESSAGES.CONFLICT_NOT_CLOSED);
+      const reopened = unwrap(reopenedClosing(toClosing(row), now));
 
       const updated = await tx.dailyClosing.updateMany({
         where: { id: row.id, status: "closed" },
