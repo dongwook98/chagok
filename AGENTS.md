@@ -66,7 +66,7 @@ apps/web/src/
 | CI        | PR마다 (GitHub Actions)          | `pnpm verify:full` | verify + 빌드                                                 |
 
 - hook을 건너뛰지 않아요 (`--no-verify`, `SKIP_SIMPLE_GIT_HOOKS` 금지).
-- **CI가 통과하지 않은 PR은 머지하지 않아요.** (비공개 무료 플랜이라 GitHub가 막아 주지 않아요. 규칙으로 지켜요.)
+- **CI가 통과하지 않은 PR은 머지하지 않아요.** `main`은 브랜치 보호가 켜져 있어서 `verify + build` 체크가 통과해야 머지돼요(관리자 포함). force push·브랜치 삭제도 막혀 있어요.
 
 ## 리뷰와 머지
 

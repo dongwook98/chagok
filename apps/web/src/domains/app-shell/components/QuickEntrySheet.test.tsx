@@ -29,10 +29,32 @@ vi.mock("@/domains/inventory", () => ({
   AdjustStockForm: () => <div>재고 조정 폼</div>,
 }));
 
+// 지출 슬롯은 쉘과의 계약(props)만 시험해요. 실제 폼은 expenses 도메인 테스트가 맡아요.
+vi.mock("@/domains/expenses", () => ({
+  AddExpenseForm: ({
+    defaultCategoryId,
+    onDone,
+  }: {
+    defaultCategoryId: string | null;
+    onDone: (saved: { categoryId: string }) => void;
+  }) => (
+    <div>
+      <p>지출 폼 (기본 {defaultCategoryId ?? "없음"})</p>
+      <button type="button" onClick={() => onDone({ categoryId: "c_3" })}>
+        지출 저장 흉내
+      </button>
+    </div>
+  ),
+}));
+
+const pathname = vi.hoisted(() => ({ current: "/expenses" }));
+vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
+
 const open = (...args: Parameters<ReturnType<typeof useQuickEntryStore.getState>["open"]>) =>
   act(() => useQuickEntryStore.getState().open(...args));
 
 beforeEach(() => {
+  pathname.current = "/expenses";
   useQuickEntryStore.getState().close();
 });
 afterEach(() => {
@@ -56,7 +78,25 @@ describe("QuickEntrySheet", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /지출 입력/ }));
     expect(screen.getByRole("dialog", { name: "지출 입력" })).toBeInTheDocument();
-    expect(screen.getByText("곧 입력할 수 있어요")).toBeInTheDocument();
+    expect(screen.getByText("지출 폼 (기본 없음)")).toBeInTheDocument();
+  });
+
+  it("지출을 저장하면 마지막 카테고리를 기억해서 다음 지출 폼의 기본값으로 넘겨요", () => {
+    render(<QuickEntrySheet />);
+    open("expense");
+    fireEvent.click(screen.getByRole("button", { name: "지출 저장 흉내" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    open("expense");
+    expect(screen.getByText("지출 폼 (기본 c_3)")).toBeInTheDocument();
+  });
+
+  it("폼 안 링크로 다른 화면에 가면 시트가 닫혀요", () => {
+    const { rerender } = render(<QuickEntrySheet />);
+    open("expense");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    pathname.current = "/closing";
+    rerender(<QuickEntrySheet />);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("2단계의 이전 버튼은 1단계로 돌아가요", () => {
