@@ -1,15 +1,19 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createQueryWrapper, setupMockApi } from "@/shared/test";
 
 import { AccountCard } from "./AccountCard";
 
-const replace = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
+// 로그아웃은 `/login`으로 전체 이동(window.location.replace)해요. jsdom은 이동을 못 해서 location을 바꿔 끼워요
+const replace = vi.fn();
 
 setupMockApi();
-afterEach(() => replace.mockClear());
+beforeEach(() => vi.stubGlobal("location", { ...window.location, replace }));
+afterEach(() => {
+  replace.mockClear();
+  vi.unstubAllGlobals();
+});
 
 describe("AccountCard", () => {
   it("h2 계정과 이메일, 로그아웃(secondary) 버튼을 보여줘요", async () => {

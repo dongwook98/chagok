@@ -54,7 +54,7 @@
 | 이름 변경·순서 | `PATCH /expense-categories/:id` `{ name }` 또는 `{ sortOrder }` → 같은 invalidate                                                                                                     |
 | 삭제(보관)     | `DELETE /expense-categories/:id` → 같은 invalidate                                                                                                                                    |
 | 이메일         | `['auth', 'me']` (`SessionSchema.user.email`)                                                                                                                                         |
-| 로그아웃       | `POST /auth/logout` → `/login` 이동 → 전체 캐시 초기화                                                                                                                                |
+| 로그아웃       | `POST /auth/logout` → 조회 취소·전체 캐시 초기화 → `/login` 전체 이동(replace, 남은 화면이 캐시를 다시 채우지 않게)                                                                   |
 
 ## 4. 상태
 

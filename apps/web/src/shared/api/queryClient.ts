@@ -1,6 +1,10 @@
-import { isServer, QueryClient } from "@tanstack/react-query";
+import { isServer, MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 
+import { EmptyResponseSchema } from "@chagok/contracts";
+
+import { ROUTES, SESSION_EXPIRED_PARAM } from "../config";
 import { ApiError } from "./ApiError";
+import { apiFetch } from "./apiFetch";
 
 /** 서버 prefetch가 요청 헤더(쿠키)를 queryFn까지 넘기는 값 */
 export type ForwardHeaders = Record<string, string>;
@@ -30,8 +34,25 @@ export function makeQueryClient(options?: {
   forwardHeaders?: ForwardHeaders;
   /** 서버 prefetch용이면 재시도하지 않아요. 실패한 쿼리는 dehydrate되지 않고 브라우저가 다시 불러요. */
   isServerPrefetch?: boolean;
+  /**
+   * 조회·저장이 `UNAUTHORIZED`(세션 만료·로그아웃)로 실패하면 불러요 (USER-FLOWS (e)). 브라우저 클라이언트만 써요.
+   * 로그인처럼 `UNAUTHORIZED`가 "세션 없음"이 아닌 mutation은 `meta: { authRedirect: false }`로 빼요.
+   */
+  onUnauthorized?: (client: QueryClient) => void;
 }): QueryClient {
-  const client = new QueryClient({
+  const onUnauthorized = options?.onUnauthorized;
+  const handleAuthError = (error: Error) => {
+    if (onUnauthorized && error instanceof ApiError && error.code === "UNAUTHORIZED") {
+      onUnauthorized(client);
+    }
+  };
+  const client: QueryClient = new QueryClient({
+    queryCache: new QueryCache({ onError: handleAuthError }),
+    mutationCache: new MutationCache({
+      onError: (error, _variables, _context, mutation) => {
+        if (mutation.meta?.authRedirect !== false) handleAuthError(error);
+      },
+    }),
     defaultOptions: {
       queries: {
         staleTime: 30_000,
@@ -50,6 +71,23 @@ let browserQueryClient: QueryClient | undefined;
 export function getQueryClient(): QueryClient {
   // 서버 렌더 중 실패한 쿼리를 재시도하며 응답을 붙잡지 않게 해요 (브라우저가 다시 불러와요)
   if (isServer) return makeQueryClient({ isServerPrefetch: true });
-  browserQueryClient ??= makeQueryClient();
+  browserQueryClient ??= makeQueryClient({ onUnauthorized: redirectToLogin });
   return browserQueryClient;
+}
+
+let redirectingToLogin = false;
+
+/**
+ * 세션이 끊겼을 때: 조회를 멈추고 캐시를 비운 뒤, 세션 쿠키 정리(`POST /auth/logout`, 실패해도 진행)하고 `/login?expired=1`로 가요.
+ * `expired`가 붙으면 쿠키가 남아 있어도 proxy가 /login을 보여줘서 루프가 생기지 않아요. 여러 조회가 한꺼번에 실패해도 한 번만 이동해요.
+ * 전체 이동(replace)이라 남은 화면 상태도 정리되고 뒤로가기로 돌아오지 않아요.
+ */
+function redirectToLogin(client: QueryClient): void {
+  if (redirectingToLogin) return;
+  redirectingToLogin = true;
+  void client.cancelQueries();
+  client.clear();
+  void apiFetch("/auth/logout", EmptyResponseSchema, { method: "POST" })
+    .catch(() => undefined)
+    .finally(() => window.location.replace(`${ROUTES.login}?${SESSION_EXPIRED_PARAM}=1`));
 }

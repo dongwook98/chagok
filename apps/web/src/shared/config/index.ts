@@ -33,3 +33,7 @@ export { DARK_TOKENS, LIGHT_TOKENS, type TokenName } from "./tokens";
  * 브라우저 번들에서는 읽히지 않고, 브라우저는 같은 출처 `/api/v1`을 불러요.
  */
 export const API_ORIGIN = process.env.API_ORIGIN ?? "http://localhost:4000";
+
+/** 인증 (AUTH 슬라이스) */
+export { isSignedIn, SESSION_COOKIE, SESSION_EXPIRED_PARAM, SIGNED_OUT_SESSION } from "./auth";
+export { AUTH } from "./copy";

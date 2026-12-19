@@ -310,3 +310,36 @@ export const SETTINGS = {
       `${name}${objectParticle(name)} ${order}번째로 옮겼어요`,
   },
 } as const;
+
+/**
+ * 로그인·가입 (AUTH 6, UX-WRITING `TEXT.auth.*` `BTN.login` `BTN.signup` `BTN.showPassword`).
+ * 다른 슬라이스와 겹치지 않게 인증 문구는 이 블록에 모아요.
+ */
+export const AUTH = {
+  login: {
+    title: "로그인",
+    sub: "이메일과 비밀번호를 입력해 주세요",
+    submit: "로그인",
+    toSignupQuestion: "처음이세요?",
+    toSignup: "가입하기",
+  },
+  signup: {
+    title: "가입하기",
+    sub: "매장 정보만 알려주시면 바로 시작할 수 있어요",
+    submit: "가입하기",
+    toLoginQuestion: "이미 계정이 있어요.",
+    toLogin: "로그인",
+  },
+  field: {
+    email: "이메일",
+    emailPlaceholder: "owner@example.com",
+    password: "비밀번호",
+    passwordHint: "8자 이상",
+    storeName: "매장 이름",
+    storeNamePlaceholder: "예) 민지네 카페",
+    businessType: "업종",
+  },
+  showPassword: "비밀번호 보기",
+  hidePassword: "비밀번호 숨기기",
+  checking: "로그인 상태를 확인하고 있어요",
+} as const;
