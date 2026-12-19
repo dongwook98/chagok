@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -170,13 +170,13 @@ describe("DashboardScreen (기본 데이터)", () => {
     expect(status).toBeDefined();
     expect(status).toBeEmptyDOMElement();
 
-    await act(async () => {
-      client.setQueryData(dashboardKeys.detail(TODAY, 7), {
-        ...data,
-        today: { ...data.today, sales: 530000 },
-      });
+    // setQueryData의 구독자 알림은 notifyManager가 setTimeout(0)으로 미뤄요. act로 감싸도 알림이 act가
+    // 끝난 뒤에 올 수 있어서, 바로 확인하면 타이머 순서에 따라 가끔 실패해요. waitFor로 기다려요.
+    client.setQueryData(dashboardKeys.detail(TODAY, 7), {
+      ...data,
+      today: { ...data.today, sales: 530000 },
     });
-    expect(status).toHaveTextContent("오늘 매출이 530,000원으로 바뀌었어요");
+    await waitFor(() => expect(status).toHaveTextContent("오늘 매출이 530,000원으로 바뀌었어요"));
   });
 });
 
@@ -191,6 +191,8 @@ describe("DashboardScreen (구간 전환 시 공지)", () => {
     const status = screen.getAllByRole("status").find((el) => el.className.includes("sr-only"));
     fireEvent.click(screen.getByRole("radio", { name: "30일" }));
     await screen.findByText(/^최근 30일 /);
+    // 미뤄진 구독자 알림(setTimeout 0)과 effect까지 다 돈 뒤에 "공지 없음"을 확인해요
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
     expect(status).toBeEmptyDOMElement();
   });
 });
