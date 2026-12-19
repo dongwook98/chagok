@@ -100,7 +100,9 @@ async function waitUntilHealthy(server: Started, origin: string): Promise<void> 
       );
     }
     try {
-      const response = await fetch(`${origin}/api/v1/health`);
+      const response = await fetch(`${origin}/api/v1/health`, {
+        signal: AbortSignal.timeout(2_000),
+      });
       if (response.ok) return;
     } catch {
       // 아직 안 떴어요
@@ -139,7 +141,10 @@ export default async function setup(project: TestProject): Promise<() => Promise
     );
   }
 
-  const [mockPort, apiPort] = [await freePort(), await freePort()];
+  // 두 번 받은 빈 포트가 같을 수 있어서 다를 때까지 다시 받아요
+  const mockPort = await freePort();
+  let apiPort = await freePort();
+  while (apiPort === mockPort) apiPort = await freePort();
   const dbEnv = { ...process.env, DATABASE_URL: databaseUrl };
 
   // 1) 테스트 DB: 마이그레이션 → 데모 시드 (다시 실행하면 데모 계정만 새로 만들어요)
@@ -152,7 +157,8 @@ export default async function setup(project: TestProject): Promise<() => Promise
   });
   runToEnd("데모 시드", ["--import", "tsx", "scripts/seed.ts"], { cwd: API_DIR, env: dbEnv });
 
-  // 2) 서버 둘. 목업은 지연 없이(NODE_ENV=test), 세션 쿠키가 있어야 로그인된 것으로 봐요 (실제 api와 같게)
+  // 2) 서버 둘. 목업은 지연 없이(NODE_ENV=test). AUTH_REQUIRE_SESSION=1은 목업 `/auth/me`가 쓰는 `isSignedIn`을
+  // 실제 api처럼 "세션 쿠키가 있어야 로그인"으로 바꿔요. 다른 목업 조회는 세션을 확인하지 않아요 (허용 목록 noSessionRead)
   const servers = [
     start("mock", ["--import", "tsx", "scripts/mock-api.ts"], {
       cwd: WEB_DIR,

@@ -73,6 +73,10 @@ describe("AllExceptionsFilter", () => {
     // Nest는 body-parser의 SyntaxError를 BadRequestException으로 바꿔서 던져요 (실제 요청이 타는 경로)
     expect(run(new BadRequestException("Unexpected token } in JSON"))).toEqual(expected);
     // 경로 인코딩 오류(URIError)는 본문 문제가 아니에요
+    // 경로 인코딩 오류(Express 5 router 문구)는 본문 오류가 아니에요
+    expect(
+      run(new BadRequestException("Failed to decode param '%FF'")).body.error.details,
+    ).toBeUndefined();
     expect(run(new BadRequestException("URI malformed")).body.error.details).toBeUndefined();
   });
 

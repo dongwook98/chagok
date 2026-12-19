@@ -7,9 +7,8 @@ import {
   Logger,
 } from "@nestjs/common";
 import type { Response } from "express";
-import { z } from "zod";
 
-import type { ErrorCode } from "@chagok/contracts";
+import { type ErrorCode, RequestBodyObjectSchema } from "@chagok/contracts";
 import { buildErrorBody, ERROR_STATUS, validationErrorBody } from "@chagok/domain";
 
 import { DomainError } from "./domain-error";
@@ -25,25 +24,28 @@ function codeOfHttpStatus(status: number): ErrorCode {
 }
 
 /**
- * 깨진 JSON 본문인지. body-parser의 `SyntaxError`(`type: "entity.parse.failed"`)를 Nest가 `BadRequestException`으로
- * 바꿔서 던져요 (`type`이 사라져요). 이 앱은 `BadRequestException`을 직접 던지지 않고(검증은 `DomainError`),
- * 같은 변환을 타는 `URIError`(경로 인코딩 오류)는 문구로 가려요.
+ * 깨진 JSON 본문인지. body-parser의 `SyntaxError`(`type: "entity.parse.failed"`)를 Nest가 `BadRequestException(원래 문구)`로
+ * 바꿔서 던져요 (`type`·`cause`가 사라져요). 경로 인코딩 오류(`Failed to decode param '%FF'`)도 같은 예외로 와서,
+ * JSON 파싱 문구(V8 `JSON.parse`의 "... in JSON at position", "Unexpected end of JSON input", "... is not valid JSON")만
+ * 골라내요. 그 밖의 `BadRequestException`은 일반 4xx로 처리돼요.
  */
 function isJsonParseError(exception: unknown): boolean {
+  if (exception instanceof BadRequestException) return /\bJSON\b/.test(exception.message);
   return (
-    (exception instanceof BadRequestException && exception.message !== "URI malformed") ||
-    (typeof exception === "object" &&
-      exception !== null &&
-      (exception as { type?: unknown }).type === "entity.parse.failed")
+    typeof exception === "object" &&
+    exception !== null &&
+    (exception as { type?: unknown }).type === "entity.parse.failed"
   );
 }
 
 /**
  * 깨진 JSON은 목업처럼 "본문이 없는 요청"으로 봐요 (목업은 `request.json()` 실패를 `undefined`로 두고 스키마가 판정해요).
- * 본문 스키마는 모두 객체라서, 어느 엔드포인트든 같은 사유(`expected object, received undefined`)와 `path: []`가 나가요.
+ * 본문을 받는 엔드포인트에서는 목업과 같은 사유(`expected object, received undefined`)와 `path: []`가 나가요.
+ * 본문을 받지 않는 엔드포인트(로그아웃·다시 열기·DELETE)는 목업이 본문을 무시해 성공하지만, api는 body-parser가
+ * 라우팅 전에 실패해서 400이에요 (웹은 그런 요청을 보내지 않아요).
  */
 function missingBodyError(): DomainError {
-  const parsed = z.object({}).safeParse(undefined);
+  const parsed = RequestBodyObjectSchema.safeParse(undefined);
   const { message, details } = validationErrorBody(
     parsed.success ? { issues: [] } : parsed.error,
   ).error;
