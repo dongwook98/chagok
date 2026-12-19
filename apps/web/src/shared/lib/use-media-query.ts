@@ -8,7 +8,7 @@ export const WIDE_QUERY = "(min-width: 768px)";
 const canMatch = () => typeof window !== "undefined" && typeof window.matchMedia === "function";
 
 /**
- * CSS 미디어 쿼리 결과를 구독해요 (`matchMedia`). 서버·`matchMedia`가 없는 환경(jsdom)에서는 `false`예요.
+ * CSS 미디어 쿼리 결과를 구독해요 (`matchMedia`). 서버·`matchMedia`가 없는 환경에서는 `false`예요. 테스트는 `vitest.setup.ts`의 전역 스텁이 항상 `false`를 줘요.
  * 렌더 중 `window`를 읽으면 hydration이 어긋나서 `useSyncExternalStore`로 읽어요 (RENDERING 3).
  * `subscribe`·`getSnapshot`은 쿼리마다 한 번만 만들어서 렌더마다 다시 구독하지 않아요.
  */

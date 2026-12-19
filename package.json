@@ -2,8 +2,15 @@
   "name": "chagok",
   "private": true,
   "packageManager": "pnpm@12.29.0",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^26.0.0",
+      "onFail": "download"
+    }
+  },
   "engines": {
-    "node": ">=20.10.0"
+    "node": "^26.0.0"
   },
   "scripts": {
     "dev": "pnpm --filter @chagok/web dev",
@@ -19,11 +26,11 @@
     "prepare": "simple-git-hooks"
   },
   "devDependencies": {
-    "lint-staged": "^15.5.2",
+    "lint-staged": "^17.7.0",
     "prettier": "^3.10.3",
-    "prettier-plugin-tailwindcss": "0.6.14",
+    "prettier-plugin-tailwindcss": "0.8.1",
     "simple-git-hooks": "^2.14.0",
-    "tailwindcss": "4.3.3"
+    "tailwindcss": "4.3.5"
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm exec lint-staged"

@@ -43,14 +43,14 @@
 UI가 바뀐 PR은 `apps/web/scripts/screenshot.mjs`로 찍어요 (Chrome이 설치돼 있어야 하고, `CHROME_PATH`로 위치를 바꿀 수 있어요). 먼저 `pnpm dev`를 띄우고:
 
 ```bash
-node apps/web/scripts/screenshot.mjs --url http://localhost:3000/dashboard --out docs/screenshots/<이름>/dashboard-mobile.png --width 390
-node apps/web/scripts/screenshot.mjs --url http://localhost:3000/dashboard --out docs/screenshots/<이름>/quick-entry-desktop.png --width 1280 --click "입력"
+pnpm exec node apps/web/scripts/screenshot.mjs --url http://localhost:3000/dashboard --out docs/screenshots/<이름>/dashboard-mobile.png --width 390
+pnpm exec node apps/web/scripts/screenshot.mjs --url http://localhost:3000/dashboard --out docs/screenshots/<이름>/quick-entry-desktop.png --width 1280 --click "입력"
 ```
 
 옵션: `--height`(기본 844), `--full`(전체 높이), `--click "<버튼 이름>"`(여러 번 가능, 접근성 이름이 같은 버튼을 순서대로 눌러요), `--wait <ms>`(기본 1500, 목업 API 지연 때문에 실제 시간을 기다려요). 로딩·빈·에러 상태는 `POST /__mock/scenario`로 바꾼 뒤 찍어요.
 
 ## 환경 메모
 
-- Node 20.10 (`.nvmrc`). 최신 버전이 Node 20.19+를 요구하는 패키지는 고정했어요: tailwindcss 4.3.3, eslint 9, vitest 3, jsdom 26, lint-staged 15, prettier-plugin-tailwindcss 0.6
+- Node 26 LTS (`.nvmrc`). 시스템에 Node가 없거나 낮아도 루트 `package.json`의 `devEngines.runtime`(`onFail: download`) 덕분에 `pnpm install` 뒤 `pnpm run …` 스크립트는 pnpm이 받은 Node 26으로 돌아요. 직접 `node`를 부를 땐 `pnpm exec node`를 써요
 - Windows 체크아웃은 CRLF일 수 있어서 Prettier는 `endOfLine: "auto"`예요 (저장소 내용은 LF).
 - hook은 `pnpm install` 때 `prepare` 스크립트로 설치돼요. 안 걸리면 `pnpm prepare`

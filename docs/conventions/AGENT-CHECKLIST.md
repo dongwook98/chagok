@@ -7,7 +7,7 @@
 | ❌ 하지 마요                                                         | ✅ 대신                                                                                                       |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `<button className="bg-primary …">`, 새 `Card`·`Modal` 만들기        | `shared/ui`의 `Button` `Card` `EmptyState` `LoadingState` (없으면 shadcn으로 추가, [LIBRARIES](LIBRARIES.md)) |
-| 이유 없이 의존성 추가 (date-fns, lodash, 상태 라이브러리)            | 있는 도구로 해결. 추가하려면 PR에서 이유 + Node 20.10 `engines` 확인                                          |
+| 이유 없이 의존성 추가 (date-fns, lodash, 상태 라이브러리)            | 있는 도구로 해결. 추가하려면 PR에서 이유 + Node 26 `engines` 확인                                             |
 | `useEffect`로 `fetch` 후 `setState`                                  | `useSuspenseQuery(xxxQueries.list(...))` + `AsyncBoundary`                                                    |
 | `useEffect`로 합계·재고 부족 여부 계산                               | 렌더 중 계산 또는 `select`/`useMemo`                                                                          |
 | 서버 데이터(매출 목록, 마감 상태)를 Zustand에 복사                   | Query 캐시만 사용. Zustand는 시트 열림·필터 같은 UI 상태                                                      |
@@ -41,7 +41,7 @@
 - [ ] 저장 중복 제출이 막히고, 실패하면 시트 유지·값 보존이에요 (입력 폼일 때)
 - [ ] 서버 데이터는 Query에, Zustand에는 UI 상태만 있어요
 - [ ] 임의 hex·임의값 Tailwind 없음, 새 토큰이면 `cn.ts`·`cn.test.ts` 확인
-- [ ] 새 의존성 없음 (있으면 이유와 Node 20.10 확인을 적었어요)
+- [ ] 새 의존성 없음 (있으면 이유와 Node 26 확인을 적었어요)
 - [ ] 키보드로 조작되고 `focus-visible`이 보이며 터치 영역 ≥ 44px이에요
 - [ ] 변경된 도메인 규칙(날짜·금액·수량·마감)에 단위 테스트가 있어요
 - [ ] UI 변경이면 모바일(390px)·데스크탑(1280px) 스크린샷과 4상태 화면을 붙였어요

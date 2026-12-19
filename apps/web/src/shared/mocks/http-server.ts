@@ -21,7 +21,7 @@ function toRequest(req: IncomingMessage): Request {
   return new Request(`http://${host}${req.url ?? "/"}`, {
     method,
     headers,
-    // Node 20의 Request는 스트림 본문에 duplex를 요구해요 (undici 확장이라 타입에 없어요)
+    // Node의 Request는 스트림 본문에 duplex를 요구해요 (undici 확장이라 타입에 없어요)
     ...(hasBody ? { body: Readable.toWeb(req) as ReadableStream, duplex: "half" } : {}),
   });
 }
