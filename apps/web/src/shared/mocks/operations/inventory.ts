@@ -5,14 +5,17 @@ import type {
   StockAdjustment,
   UpdateInventoryItemInput,
 } from "@chagok/contracts";
-import { MAX_QUANTITY, VAL } from "@chagok/contracts";
-
-import { addQuantity, isLowQuantity, toCenti } from "@/shared/lib";
+import {
+  applyItemUpdate,
+  applyStockAdjustment,
+  itemCreatedSummary,
+  newInventoryItem,
+  stockAdjustedSummary,
+} from "@chagok/domain";
 
 import type { MockDb } from "../db";
 import { appendActivity, nextId } from "./common";
-import { fail, fieldError, ok, type OpResult } from "./result";
-import { itemCreatedSummary, stockAdjustedSummary } from "./summaries";
+import { fail, ok, type OpResult } from "./result";
 
 /** `GET /inventory-items?lowStock=true` — 보관 제외. `lowStock`이 `true`면 부족한 품목만 (`false`·생략은 전체) */
 export function listInventoryItems(db: MockDb, lowStock?: boolean): InventoryItem[] {
@@ -25,18 +28,14 @@ export function createInventoryItem(
   input: CreateInventoryItemInput,
   now: Date,
 ): OpResult<InventoryItem> {
-  const item: InventoryItem = {
-    id: nextId("i", [
+  const item = newInventoryItem(
+    input,
+    nextId("i", [
       ...db.inventoryItems.map((i) => i.id),
       ...db.archived.inventoryItems.map((i) => i.id),
     ]),
-    name: input.name.trim(),
-    unit: input.unit,
-    quantity: input.quantity,
-    minQuantity: input.minQuantity,
-    isLow: isLowQuantity(input.quantity, input.minQuantity),
-    updatedAt: now.toISOString(),
-  };
+    now,
+  );
   db.inventoryItems.push(item);
   appendActivity(
     db,
@@ -57,15 +56,7 @@ export function updateInventoryItem(
   const current = db.inventoryItems[index];
   if (!current) return fail("NOT_FOUND");
 
-  const minQuantity = input.minQuantity ?? current.minQuantity;
-  const updated: InventoryItem = {
-    ...current,
-    name: input.name?.trim() ?? current.name,
-    unit: input.unit ?? current.unit,
-    minQuantity,
-    isLow: isLowQuantity(current.quantity, minQuantity),
-    updatedAt: now.toISOString(),
-  };
+  const updated = applyItemUpdate(current, input, now);
   db.inventoryItems[index] = updated;
   return ok(updated);
 }
@@ -94,19 +85,9 @@ export function adjustStock(
   const current = db.inventoryItems[index];
   if (!current) return fail("NOT_FOUND");
 
-  const quantity = addQuantity(current.quantity, delta);
-  if (toCenti(quantity) < 0) return fail("INSUFFICIENT_STOCK");
-  if (toCenti(quantity) > toCenti(MAX_QUANTITY)) {
-    return fieldError("delta", VAL.quantity.max);
-  }
-
-  const at = now.toISOString();
-  const updated: InventoryItem = {
-    ...current,
-    quantity,
-    isLow: isLowQuantity(quantity, current.minQuantity),
-    updatedAt: at,
-  };
+  const result = applyStockAdjustment(current, delta, now);
+  if (!result.ok) return result;
+  const { item: updated, quantityAfter } = result.value;
   db.inventoryItems[index] = updated;
   const adjustment: StockAdjustment = {
     id: nextId(
@@ -115,8 +96,8 @@ export function adjustStock(
     ),
     itemId: id,
     delta,
-    quantityAfter: quantity,
-    createdAt: at,
+    quantityAfter,
+    createdAt: now.toISOString(),
   };
   db.stockAdjustments.push(adjustment);
   appendActivity(

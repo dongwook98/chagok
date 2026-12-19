@@ -11,9 +11,9 @@ import type {
   SalesEntry,
 } from "@chagok/contracts";
 
-import { addDays, monthStart } from "@/shared/lib";
+import { addDays, monthStart } from "./date";
 
-/** 대시보드 집계에 필요한 목업 DB의 부분 */
+/** 대시보드 집계에 필요한 데이터의 부분 */
 export type DashboardSource = {
   salesEntries: SalesEntry[];
   expenses: Expense[];
@@ -22,7 +22,7 @@ export type DashboardSource = {
   activities: Activity[];
 };
 
-/** 이 파일은 순수 함수만 둬요 (DB·시계·난수를 읽지 않아요). 합계는 전부 정수 원이에요. */
+/** 이 파일은 순수 함수만 둬요 (저장소·시계·난수를 읽지 않아요). 합계는 전부 정수 원이에요. */
 
 export function sumSales(entries: SalesEntry[]): number {
   return entries.reduce((sum, entry) => sum + entry.total, 0);
@@ -106,6 +106,22 @@ export function latestActivities(activities: Activity[], limit: number): Activit
 /** 마감 기록이 없는 날은 `open`이에요 */
 export function closingStatusOf(closings: Closing[], date: IsoDate): ClosingStatus {
   return closings.find((closing) => closing.date === date)?.status ?? "open";
+}
+
+/** 마감한(`closed`) 날인지. 다시 연(`reopened`) 날과 기록 없는 날(`open`)은 수정할 수 있어요 */
+export function isDayClosed(closings: Closing[], date: IsoDate): boolean {
+  return closingStatusOf(closings, date) === "closed";
+}
+
+/** 그날 기록의 결제수단별 매출과 지출 합계 */
+export function dayTotals(
+  source: { salesEntries: SalesEntry[]; expenses: Expense[] },
+  date: IsoDate,
+): { salesByMethod: SalesByMethod; expenseTotal: number } {
+  return {
+    salesByMethod: sumByMethod(inRange(source.salesEntries, date, date)),
+    expenseTotal: inRange(source.expenses, date, date).reduce((sum, e) => sum + e.amount, 0),
+  };
 }
 
 /** API-SPEC 5 `GET /dashboard` 응답을 만들어요 */

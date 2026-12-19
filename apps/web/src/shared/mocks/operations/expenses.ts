@@ -4,25 +4,21 @@ import type {
   ExpenseListParams,
   UpdateExpenseInput,
 } from "@chagok/contracts";
-import { VAL } from "@chagok/contracts";
+import {
+  applyExpenseUpdate,
+  byNewest,
+  type CategoryLists,
+  expenseSummary,
+  inRange,
+  newExpense,
+} from "@chagok/domain";
 
-import { inRange } from "../aggregate";
 import type { MockDb } from "../db";
-import { appendActivity, byNewest, isDayClosed, nextId, normalizeMemo } from "./common";
-import { fail, fieldError, ok, type OpResult } from "./result";
-import { expenseSummary } from "./summaries";
+import { appendActivity, checkOpen, nextId } from "./common";
+import { fail, ok, type OpResult } from "./result";
 
-const ARCHIVED_CATEGORY_MESSAGE = "삭제한 카테고리는 새 지출에 쓸 수 없어요";
-
-/** 새로 고를 수 있는 카테고리(보관 안 된 것)의 이름. 없으면 필드 오류 */
-function activeCategoryName(db: MockDb, categoryId: string): OpResult<string> {
-  const category = db.expenseCategories.find((c) => c.id === categoryId);
-  if (category) return ok(category.name);
-  const archived = db.archived.expenseCategories.some((c) => c.id === categoryId);
-  return fieldError(
-    "categoryId",
-    archived ? ARCHIVED_CATEGORY_MESSAGE : VAL.expense.category.required,
-  );
+function categoriesOf(db: MockDb): CategoryLists {
+  return { active: db.expenseCategories, archived: db.archived.expenseCategories };
 }
 
 /** `GET /expenses?from&to&categoryId` — 최신순, `categoryName` 포함 */
@@ -34,24 +30,19 @@ export function listExpenses(db: MockDb, { from, to, categoryId }: ExpenseListPa
 
 /** `POST /expenses` — 마감한 날이면 `DAY_CLOSED`, 보관된 카테고리면 `VALIDATION_ERROR` */
 export function createExpense(db: MockDb, input: CreateExpenseInput, now: Date): OpResult<Expense> {
-  if (isDayClosed(db, input.businessDate)) return fail("DAY_CLOSED");
-  const name = activeCategoryName(db, input.categoryId);
-  if (!name.ok) return name;
-
-  const at = now.toISOString();
-  const expense: Expense = {
-    id: nextId(
+  const open = checkOpen(db, input.businessDate);
+  if (!open.ok) return open;
+  const result = newExpense(
+    input,
+    categoriesOf(db),
+    nextId(
       "ex",
       db.expenses.map((e) => e.id),
     ),
-    businessDate: input.businessDate,
-    categoryId: input.categoryId,
-    categoryName: name.value,
-    amount: input.amount,
-    memo: normalizeMemo(input.memo),
-    createdAt: at,
-    updatedAt: at,
-  };
+    now,
+  );
+  if (!result.ok) return result;
+  const expense = result.value;
   db.expenses.push(expense);
   appendActivity(
     db,
@@ -73,26 +64,12 @@ export function updateExpense(
   if (!current) return fail("NOT_FOUND");
 
   const businessDate = input.businessDate ?? current.businessDate;
-  if (isDayClosed(db, current.businessDate) || isDayClosed(db, businessDate))
-    return fail("DAY_CLOSED");
+  const open = checkOpen(db, current.businessDate, businessDate);
+  if (!open.ok) return open;
 
-  let { categoryId, categoryName } = current;
-  if (input.categoryId !== undefined && input.categoryId !== current.categoryId) {
-    const name = activeCategoryName(db, input.categoryId);
-    if (!name.ok) return name;
-    categoryId = input.categoryId;
-    categoryName = name.value;
-  }
-
-  const updated: Expense = {
-    ...current,
-    businessDate,
-    categoryId,
-    categoryName,
-    amount: input.amount ?? current.amount,
-    memo: input.memo === undefined ? current.memo : normalizeMemo(input.memo),
-    updatedAt: now.toISOString(),
-  };
+  const result = applyExpenseUpdate(current, input, categoriesOf(db), now);
+  if (!result.ok) return result;
+  const updated = result.value;
   db.expenses[index] = updated;
   appendActivity(
     db,
@@ -107,7 +84,8 @@ export function deleteExpense(db: MockDb, id: string, now: Date): OpResult<null>
   const index = db.expenses.findIndex((expense) => expense.id === id);
   const current = db.expenses[index];
   if (!current) return fail("NOT_FOUND");
-  if (isDayClosed(db, current.businessDate)) return fail("DAY_CLOSED");
+  const open = checkOpen(db, current.businessDate);
+  if (!open.ok) return open;
 
   db.expenses.splice(index, 1);
   appendActivity(

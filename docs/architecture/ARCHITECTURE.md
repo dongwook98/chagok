@@ -14,6 +14,7 @@ flowchart LR
   API["NestJS api<br/>(apps/api, M2)"]
   DB[("PostgreSQL<br/>Prisma")]
   C["packages/contracts<br/>Zod 스키마·타입"]
+  D["packages/domain<br/>비즈니스 규칙·집계·시드"]
 
   Web -- "/api/v1" --> MSW
   Web -. "M2: /api/v1" .-> API
@@ -21,6 +22,8 @@ flowchart LR
   Web --- C
   API --- C
   MSW --- C
+  MSW --- D
+  API --- D
 ```
 
 | 단계 | `/api/v1` 응답 주체                                       |
@@ -35,17 +38,23 @@ chagok/
 ├─ apps/web          Next.js(App Router) + TS + Tailwind, 도메인 폴더
 ├─ apps/api          NestJS + Prisma (M2, 지금은 건드리지 않음)
 ├─ packages/contracts  공유 Zod 스키마·타입 (@chagok/contracts, 소스 직접 import)
+├─ packages/domain     저장소와 무관한 비즈니스 규칙 (@chagok/domain, contracts만 의존)
 └─ docs/             design · product · architecture · api · exec-plans
 ```
 
 ```mermaid
 flowchart TD
-  web["apps/web"] --> contracts["packages/contracts"]
-  api["apps/api"] --> contracts
+  web["apps/web"] --> domain["packages/domain"]
+  api["apps/api"] --> domain
+  domain --> contracts["packages/contracts"]
+  web --> contracts
+  api --> contracts
 ```
 
 - `contracts`는 어떤 앱에도 의존하지 않아요 (외부 라이브러리는 `zod`만).
-- web과 api는 서로 import하지 않아요. 계약은 contracts로만 공유해요.
+- `domain`은 `contracts`에만 의존해요 (런타임 의존성 없음). web·api를 import하지 않아요.
+- `domain`에는 마감 계산·재고 조정·카테고리 중복 같은 규칙, 날짜·금액·수량 함수, 집계 참조 구현, 시드 데이터, 서버 오류 문구가 있어요. 저장소(메모리·Prisma)는 몰라요. 목업 `operations`와 api 서비스는 저장소에서 읽고 → domain 규칙을 부르고 → 저장하는 얇은 어댑터예요.
+- web과 api는 서로 import하지 않아요. 계약은 contracts로, 규칙은 domain으로만 공유해요.
 - Zod 스키마는 `packages/contracts`에만 둬요.
 
 ## 3. web 구조 (도메인 폴더)
@@ -196,14 +205,15 @@ flowchart LR
 
 ## 6. MSW (M1)
 
-| 항목    | 내용                                                                        |
-| ------- | --------------------------------------------------------------------------- |
-| 위치    | `shared/mocks` (핸들러 + 목업 서버 + 메모리 DB + 시드)                      |
-| 시드    | 카페 기준 최근 약 30일 매출·지출·재고·운영 기록 (`seed.ts`, 고정 난수 시드) |
-| 집계    | 대시보드 같은 집계는 순수 함수(`aggregate.ts`)로 DB 배열에서 계산해요       |
-| 검증    | 요청을 contracts 스키마로 검증해 서버와 같은 오류 응답을 내요               |
-| 실행    | 별도 Node 서버 (`pnpm dev`가 같이 띄움). 개발 전용이에요                    |
-| M2 전환 | rewrites 대상 `API_ORIGIN`을 NestJS로. UI 코드 변경 없음                    |
+| 항목    | 내용                                                                                                                           |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| 위치    | `shared/mocks` (핸들러 + 목업 서버 + 메모리 DB). 규칙은 `@chagok/domain`                                                       |
+| 규칙    | 마감·재고 조정·카테고리 등 비즈니스 규칙은 `@chagok/domain`에 있어요. `operations/*`는 메모리 DB를 읽고 쓰는 저장소 어댑터예요 |
+| 시드    | 카페 기준 최근 약 30일 매출·지출·재고·운영 기록 (domain `seed.ts`, 고정 난수 시드)                                             |
+| 집계    | 대시보드 같은 집계는 domain의 순수 함수(`aggregate.ts`)로 배열에서 계산해요                                                    |
+| 검증    | 요청을 contracts 스키마로 검증해 서버와 같은 오류 응답을 내요                                                                  |
+| 실행    | 별도 Node 서버 (`pnpm dev`가 같이 띄움). 개발 전용이에요                                                                       |
+| M2 전환 | rewrites 대상 `API_ORIGIN`을 NestJS로. UI 코드 변경 없음                                                                       |
 
 구현 세부는 [API-SPEC의 M1 MSW 구현 메모](../api/API-SPEC.md#m1-msw-구현-메모)를 따라요.
 
