@@ -108,3 +108,12 @@ export function formatMonthDay(iso: IsoDate): string {
 export function msUntilKstMidnight(now: Date = new Date()): number {
   return DAY_MS - ((now.getTime() + KST_OFFSET_MS) % DAY_MS);
 }
+
+/** 마감 시각 같은 날짜+시각: "12월 18일 오후 11:00" (KST) */
+export function formatKstDateTime(isoTimestamp: string): { date: string; time: string } {
+  const kst = toKst(new Date(isoTimestamp));
+  return {
+    date: `${kst.getUTCMonth() + 1}월 ${kst.getUTCDate()}일`,
+    time: formatKstClock(kst),
+  };
+}

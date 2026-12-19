@@ -12,6 +12,7 @@ export const ROUTES = {
 export {
   ANNOUNCE,
   BTN,
+  CLOSING,
   CMP,
   CONFIRM,
   EMPTY,

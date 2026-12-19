@@ -7,7 +7,9 @@ export {
   AUTH_ME_QUERY_KEY,
   CLOSINGS_QUERY_KEY,
   DASHBOARD_QUERY_KEY,
+  EXPENSES_QUERY_KEY,
   invalidateKeys,
+  SALES_QUERY_KEY,
 } from "./query-prefixes";
 export {
   type ForwardHeaders,

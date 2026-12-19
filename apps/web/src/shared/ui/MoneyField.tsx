@@ -12,11 +12,22 @@ import {
   WIDE_QUERY,
 } from "../lib";
 
-type MoneyFieldProps = {
+type MoneyValueProps =
+  | {
+      allowEmpty?: false;
+      /** 정수 원. 폼 상태에는 숫자만 넣어요 (DOMAIN 3) */
+      value: number;
+      onChange: (value: number) => void;
+    }
+  | {
+      /** 아직 입력하지 않은 상태(`null`, 빈 칸)를 둘 수 있어요. 필수 금액(마감의 실제 현금)에 써요 */
+      allowEmpty: true;
+      value: number | null;
+      onChange: (value: number | null) => void;
+    };
+
+type MoneyFieldProps = MoneyValueProps & {
   label: string;
-  /** 정수 원. 폼 상태에는 숫자만 넣어요 (DOMAIN 3) */
-  value: number;
-  onChange: (value: number) => void;
   onBlur?: () => void;
   name?: string;
   /** 필드 아래 오류 문구 (`VAL.*`). 있으면 `aria-invalid` + `aria-describedby`로 연결돼요 */
@@ -30,6 +41,13 @@ type MoneyFieldProps = {
   hideLabel?: boolean;
   /** `display`는 모바일 시트에서 키패드 입력의 큰 금액 표시 (`text-display-sm`) */
   size?: "field" | "display";
+  /**
+   * true면 화면 폭과 상관없이 직접 타이핑해요 (모바일은 OS 숫자 키보드, `inputMode="numeric"`).
+   * `NumberKeypad`를 쓰지 않는 화면(마감)용이에요
+   */
+  typing?: boolean;
+  /** 필수 입력이면 `aria-required` */
+  required?: boolean;
   ref?: Ref<HTMLInputElement>;
 };
 
@@ -41,25 +59,32 @@ type MoneyFieldProps = {
  * - <768: OS 키보드를 막고(`readOnly` + `inputMode="none"`) `NumberKeypad`로 입력해요.
  *   `readOnly`여도 포커스·`aria-label`은 유지하고, 물리 키보드의 숫자·Backspace는 키패드와 똑같이 동작해요.
  */
-export function MoneyField({
-  label,
-  value,
-  onChange,
-  onBlur,
-  name,
-  error,
-  hint,
-  disabled,
-  readOnly,
-  hideLabel,
-  size = "field",
-  ref,
-}: MoneyFieldProps) {
+export function MoneyField(props: MoneyFieldProps) {
+  const {
+    label,
+    value,
+    onBlur,
+    name,
+    error,
+    hint,
+    disabled,
+    readOnly,
+    hideLabel,
+    size = "field",
+    typing = false,
+    required,
+    ref,
+  } = props;
   const id = useId();
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
   const isWide = useMediaQuery(WIDE_QUERY);
-  const keypadMode = !isWide;
+  const keypadMode = !isWide && !typing;
+  /** `allowEmpty`일 때만 빈 칸(`null`)을 넘기고, 아니면 0으로 넘겨요 */
+  const emit = (next: number | null) => {
+    if (props.allowEmpty) props.onChange(next);
+    else props.onChange(next ?? 0);
+  };
   const localRef = useRef<HTMLInputElement | null>(null);
   // 쉼표를 다시 끼운 뒤 커서를 "커서 앞 숫자 개수"가 같은 자리로 되돌려요 (DOM 동기화라서 effect가 맞아요)
   const caretDigits = useRef<number | null>(null);
@@ -90,7 +115,13 @@ export function MoneyField({
     const action = keypadActionFromKey(event.key, "money");
     if (!action) return;
     event.preventDefault();
-    onChange(applyKeypadWon(value, action));
+    // allowEmpty: 마지막 숫자를 지우면 0이 아니라 빈 칸(아직 입력 안 함)으로 돌아가요
+    if (
+      props.allowEmpty &&
+      (action.type === "clear" || (action.type === "backspace" && (value ?? 0) < 10))
+    )
+      emit(null);
+    else emit(applyKeypadWon(value ?? 0, action));
   }
 
   return (
@@ -118,9 +149,10 @@ export function MoneyField({
           autoComplete="off"
           readOnly={keypadMode || readOnly}
           disabled={disabled}
+          aria-required={required || undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}
-          value={formatWonDigits(String(value))}
+          value={value === null ? "" : formatWonDigits(String(value))}
           onChange={(event) => {
             if (keypadMode) return;
             const raw = event.target.value;
@@ -130,7 +162,7 @@ export function MoneyField({
             if (digits.length > MAX_WON_DIGITS) return;
             const caret = event.target.selectionStart ?? raw.length;
             caretDigits.current = raw.slice(0, caret).replace(/\D/g, "").length;
-            onChange(Number(digits || "0"));
+            emit(digits ? Number(digits) : props.allowEmpty ? null : 0);
           }}
           onBlur={onBlur}
           onFocus={(event) => event.target.select()}

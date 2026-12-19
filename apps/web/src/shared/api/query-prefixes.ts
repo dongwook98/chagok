@@ -16,6 +16,13 @@ export function invalidateKeys(queryClient: QueryClient, keys: readonly QueryKey
   );
 }
 
+/**
+ * 매출·지출 쿼리 prefix (`salesKeys.all`, `expensesKeys.all`과 같은 값). 마감·재오픈이 무효화할 때 써요 —
+ * closing은 sales·expenses를 import할 수 없어요(허용 방향은 그 반대).
+ */
+export const SALES_QUERY_KEY = ["sales"] as const;
+export const EXPENSES_QUERY_KEY = ["expenses"] as const;
+
 /** 매장 설정(기본 시작 시재)이 바뀌면 마감 미리보기가 달라져요. `closingKeys.all`과 같은 값인지는 closing 쪽 테스트가 지켜요 */
 export const CLOSINGS_QUERY_KEY = ["closings"] as const;
 

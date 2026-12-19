@@ -276,6 +276,43 @@ export const NAV = {
   settings: "설정",
 } as const;
 
+/** 마감 화면 (CLOSING 7). UX-WRITING의 `TEXT.closing.*` 문구도 여기 모았어요. 금액은 `formatWon` 문자열을 받아요 */
+export const CLOSING = {
+  title: "마감",
+  loadError: "마감 정보를 불러오지 못했어요",
+  prevDay: "이전 날",
+  nextDay: "다음 날",
+  date: "날짜",
+  /** 카드 1 제목: "오늘 합계" / "12월 17일 합계" */
+  totalsTitle: (day: string) => `${day} 합계`,
+  cashTitle: "현금 시재",
+  memoTitle: "메모",
+  salesTotal: "매출 합계",
+  expenseTotal: "지출 합계",
+  startingCash: "시작 시재",
+  cashSales: "+ 현금 매출",
+  cashExpected: "예상 현금",
+  cashCounted: "실제 현금",
+  cashDiff: "차액",
+  /** TEXT.closing.noteHelp */
+  noteHelp: "차액이 있으면 이유를 남겨 두세요",
+  /** TEXT.closing.diff.* — abs는 부호 없는 금액 문자열 */
+  diff: {
+    zero: "현금이 딱 맞아요",
+    minus: (abs: string) => `${abs} 부족해요`,
+    plus: (abs: string) => `${abs} 남아요`,
+  },
+  /** TEXT.closing.closedAt: "12월 18일 오후 11:00에 마감했어요" */
+  closedAt: (date: string, time: string) => `${date} ${time}에 마감했어요`,
+  /** TEXT.closing.cashNotice */
+  cashNotice: "현금 지출은 예상 현금에 반영하지 않아요",
+  /** 지난 날짜의 빈 상태 제목 (오늘은 `EMPTY.closingNoRecords`): "12월 10일에 입력한 기록이 없어요" */
+  noRecordsOn: (day: string) => `${day}에 입력한 기록이 없어요`,
+  /** 차액 라이브 영역 (CLOSING 8): "차액 2,000원 부족해요" / "예상 현금 132,000원" */
+  announceDiff: (text: string) => `차액 ${text}`,
+  announceExpected: (amount: string) => `예상 현금 ${amount}`,
+} as const;
+
 /** 받침이 있으면 "을", 없으면 "를" (한글이 아니면 "을(를)") */
 function objectParticle(word: string): string {
   const code = word.charCodeAt(word.length - 1) - 0xac00;
