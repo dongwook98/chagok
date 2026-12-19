@@ -46,21 +46,21 @@
 
 ## 설계 메모 (초안)
 
-| 항목      | 초안                                                                                                                                                |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 구조      | Nest 모듈 = ARCHITECTURE 7절 표 (`auth` `store` `sales` `expenses` `expense-categories` `inventory` `closings` `dashboard` `activities`) + `prisma` |
-| 검증      | `ZodValidationPipe(schema)`에 contracts 입력 스키마를 그대로. 실패는 `VALIDATION_ERROR` + `details[{ path, message }]`                              |
-| 오류      | 도메인 예외(`DomainError(code)`) → 전역 필터가 `{ error: { code, message, details? } }`로. 알 수 없는 예외는 `INTERNAL`, 스택은 로그에만            |
-| 금액      | 최대 9,999,999,999라 int4를 넘어요 → Prisma `BigInt`, 응답에서 `number`로 (2^53 안이라 안전)                                                        |
-| 수량      | `Decimal(10,2)` → 응답에서 `number`                                                                                                                 |
-| 영업일    | `@db.Date` 컬럼, 문자열 `YYYY-MM-DD`로 주고받음. "오늘"은 서버가 KST로 계산                                                                         |
-| ID        | `cuid()` (DATA-MODEL의 "M2에서 확정" 항목)                                                                                                          |
-| 세션      | `Session` 테이블(id = 무작위 토큰의 해시, userId, expiresAt). 쿠키 `chagok_session`, 30일, 슬라이딩 갱신. DATA-MODEL에 엔티티 추가                  |
-| 비밀번호  | `node:crypto` scrypt (의존성 없음, `scrypt$N$r$p$salt$hash`)                                                                                        |
-| 집계      | 대시보드·마감 미리보기는 SQL `groupBy`/`sum`으로 계산, 저장하지 않음 (마감 스냅샷만 저장)                                                           |
-| 운영 기록 | 변경과 같은 트랜잭션에서 `Activity` 추가 (append-only)                                                                                              |
-| 빌드      | **webpack + SWC** (`nest build`·`nest start --watch`), 테스트는 vitest + `unplugin-swc`. 아래 "빌드 도구 결정" 참고                                 |
-| 테스트    | vitest + supertest, 테스트마다 트랜잭션 롤백 또는 스키마 초기화. 로컬은 compose의 Postgres(테스트 전용 DB `chagok_test`), CI는 서비스 컨테이너      |
+| 항목      | 초안                                                                                                                                                                 |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 구조      | Nest 모듈 = ARCHITECTURE 7절 표 (`auth` `store` `sales` `expenses` `expense-categories` `inventory` `closings` `dashboard` `activities`) + `prisma`                  |
+| 검증      | `ZodValidationPipe(schema)`에 contracts 입력 스키마를 그대로. 실패는 `VALIDATION_ERROR` + `details[{ path, message }]`                                               |
+| 오류      | 도메인 예외(`DomainError(code)`) → 전역 필터가 `{ error: { code, message, details? } }`로. 알 수 없는 예외는 `INTERNAL`, 스택은 로그에만                             |
+| 금액      | 최대 9,999,999,999라 int4를 넘어요 → Prisma `BigInt`, 응답에서 `number`로 (2^53 안이라 안전)                                                                         |
+| 수량      | `Decimal(10,2)` → 응답에서 `number`                                                                                                                                  |
+| 영업일    | `@db.Date` 컬럼, 문자열 `YYYY-MM-DD`로 주고받음. "오늘"은 서버가 KST로 계산                                                                                          |
+| ID        | `cuid()` (DATA-MODEL의 "M2에서 확정" 항목)                                                                                                                           |
+| 세션      | `Session` 테이블(id = 무작위 토큰의 해시, userId, expiresAt). 쿠키 `chagok_session`, 30일, 슬라이딩 갱신. DATA-MODEL에 엔티티 추가                                   |
+| 비밀번호  | `node:crypto` scrypt (의존성 없음, `scrypt$N$r$p$salt$hash`)                                                                                                         |
+| 집계      | 대시보드는 필요한 행을 범위 조회로 읽어 목업과 같은 `buildDashboard`로 계산, 마감 미리보기는 SQL `sum` 합계를 domain 함수에 넘김. 저장하지 않음 (마감 스냅샷만 저장) |
+| 운영 기록 | 변경과 같은 트랜잭션에서 `Activity` 추가 (append-only)                                                                                                               |
+| 빌드      | **webpack + SWC** (`nest build`·`nest start --watch`), 테스트는 vitest + `unplugin-swc`. 아래 "빌드 도구 결정" 참고                                                  |
+| 테스트    | vitest + supertest, 테스트마다 트랜잭션 롤백 또는 스키마 초기화. 로컬은 compose의 Postgres(테스트 전용 DB `chagok_test`), CI는 서비스 컨테이너                       |
 
 ### 빌드 도구 결정 (2단계)
 
@@ -77,13 +77,13 @@
 
 ## 결정 (2026-12-19, 사용자)
 
-| 질문             | 결정                                         | 이유                                                                                                                                          |
-| ---------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 도메인 규칙 공유 | `packages/domain`으로 옮겨 목업·api 공유     | 규칙이 한 곳이라 어긋나지 않아요. 집계만 api에서 SQL로 다시 짜요 (메모리 배열 계산은 데이터가 쌓이면 느려요)                                  |
-| 로컬 DB          | WSL2 Docker + `docker compose` PostgreSQL 17 | 표준 방식, CI와 같은 이미지. (처음엔 Node 20.10·Docker 없음 제약으로 `embedded-postgres`였는데, 사용자가 업그레이드·설치를 허용해서 바꿨어요) |
-| Node             | 26 LTS (`devEngines`로 pnpm이 받음)          | 관리자 권한 없이 최신 LTS. Prisma 7과 고정해 둔 의존성 최신화 가능                                                                            |
-| 목업 서버        | 유지                                         | web 화면 테스트·스크린샷 시나리오(빈·에러 상태)에 계속 써요                                                                                   |
-| 배포             | 이번 단계에서 빼요                           | ARCHITECTURE 11절대로 M3에서 비용·운영 부담을 비교해 정해요. 로그인·가입 rate limit도 배포 전에 붙여요                                        |
+| 질문             | 결정                                         | 이유                                                                                                                                                                                                         |
+| ---------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 도메인 규칙 공유 | `packages/domain`으로 옮겨 목업·api 공유     | 규칙이 한 곳이라 어긋나지 않아요. 금액 정확성이 속도보다 중요해서 집계도 같은 함수를 써요(사용자 결정, 12/20). 매장 하나·약 60일치라 충분히 빠르고, 느려지면 그 부분만 SQL로 바꾸고 동등성 테스트로 확인해요 |
+| 로컬 DB          | WSL2 Docker + `docker compose` PostgreSQL 17 | 표준 방식, CI와 같은 이미지. (처음엔 Node 20.10·Docker 없음 제약으로 `embedded-postgres`였는데, 사용자가 업그레이드·설치를 허용해서 바꿨어요)                                                                |
+| Node             | 26 LTS (`devEngines`로 pnpm이 받음)          | 관리자 권한 없이 최신 LTS. Prisma 7과 고정해 둔 의존성 최신화 가능                                                                                                                                           |
+| 목업 서버        | 유지                                         | web 화면 테스트·스크린샷 시나리오(빈·에러 상태)에 계속 써요                                                                                                                                                  |
+| 배포             | 이번 단계에서 빼요                           | ARCHITECTURE 11절대로 M3에서 비용·운영 부담을 비교해 정해요. 로그인·가입 rate limit도 배포 전에 붙여요                                                                                                       |
 
 ## Do Not Touch
 
