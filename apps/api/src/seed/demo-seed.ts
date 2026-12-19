@@ -63,6 +63,13 @@ export async function insertSeedData(db: Db, storeId: string, data: SeedData): P
       updatedAt: expense.updatedAt,
     })),
   });
+  // 품목을 만든 시각은 `item.created` 기록에서 가져와요. updatedAt(최근 조정 시각)을 쓰면 추가순 목록에서
+  // 최근 조정한 품목이 맨 뒤로 밀려 목업과 순서가 달라져요
+  const itemCreatedAt = new Map(
+    data.activities
+      .filter((activity) => activity.type === "item.created" && activity.refId !== null)
+      .map((activity) => [activity.refId, activity.createdAt]),
+  );
   await db.inventoryItem.createMany({
     data: data.inventoryItems.map((item) => ({
       id: demoId(item.id),
@@ -71,7 +78,7 @@ export async function insertSeedData(db: Db, storeId: string, data: SeedData): P
       unit: item.unit,
       quantity: item.quantity,
       minQuantity: item.minQuantity,
-      createdAt: item.updatedAt,
+      createdAt: itemCreatedAt.get(item.id) ?? item.updatedAt,
       updatedAt: item.updatedAt,
     })),
   });

@@ -75,6 +75,14 @@ describe("개발 시드 (e2e)", () => {
     expect(actual.lowStock).toHaveLength(4);
   });
 
+  it("재고 목록이 목업과 같은 순서(추가한 순서)예요", async () => {
+    await seedDemoAccount(ctx.prisma, now);
+    const cookie = await loginDemo();
+    const res = await http().get("/api/v1/inventory-items").set("Cookie", cookie).expect(200);
+    const names = (res.body as { items: { name: string }[] }).items.map((item) => item.name);
+    expect(names).toEqual(expected.inventoryItems.map((item) => item.name));
+  });
+
   it("운영 기록 전체가 최신순으로 이어지고, 마감·다시 연 날도 그대로예요", async () => {
     await seedDemoAccount(ctx.prisma, now);
     const cookie = await loginDemo();

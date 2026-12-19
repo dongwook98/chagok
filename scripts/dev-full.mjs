@@ -1,7 +1,12 @@
 // `pnpm dev:full`: 실제 NestJS api(4001) + web(3000)을 같이 띄워요. 목업 API는 띄우지 않아요 (목업은 `pnpm dev`).
 // DB가 필요해서 `pnpm db:up` 먼저. 데이터가 필요하면 `pnpm db:seed` (데모 계정은 apps/api/README.md).
 import { spawn, spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 
+// api는 apps/api/.env의 API_PORT로 떠요. 같은 값을 읽어야 web이 엉뚱한 포트로 가지 않아요
+if (process.env.API_PORT === undefined && existsSync("apps/api/.env")) {
+  process.loadEnvFile("apps/api/.env");
+}
 const apiPort = process.env.API_PORT ?? "4001";
 
 const webEnv = {
@@ -13,11 +18,21 @@ const webEnv = {
 };
 
 const children = [
-  { name: "api", args: ["--filter", "@chagok/api", "dev"], env: process.env },
+  {
+    name: "api",
+    args: ["--filter", "@chagok/api", "dev"],
+    env: { ...process.env, API_PORT: apiPort },
+  },
   { name: "web", args: ["--filter", "@chagok/web", "dev:next"], env: webEnv },
 ].map(({ name, args, env }) => ({
   name,
-  child: spawn("pnpm", args, { stdio: "inherit", env, shell: process.platform === "win32" }),
+  // Windows 밖에서는 프로세스 그룹으로 띄워서 종료 때 손자(next·nest)까지 같이 끝내요
+  child: spawn("pnpm", args, {
+    stdio: "inherit",
+    env,
+    shell: process.platform === "win32",
+    detached: process.platform !== "win32",
+  }),
 }));
 
 let stopping = false;
@@ -31,7 +46,11 @@ function stopAll(code = 0) {
     if (process.platform === "win32") {
       spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
     } else {
-      child.kill("SIGTERM");
+      try {
+        process.kill(-child.pid, "SIGTERM");
+      } catch {
+        child.kill("SIGTERM");
+      }
     }
   }
   process.exitCode = code;

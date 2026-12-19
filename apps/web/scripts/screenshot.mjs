@@ -120,10 +120,12 @@ try {
   });
   for (const pair of values.cookie) {
     const index = pair.indexOf("=");
+    if (index <= 0) throw new Error(`--cookie는 이름=값 형식이어야 해요: ${pair}`);
     await send("Network.setCookie", {
       name: pair.slice(0, index),
       value: pair.slice(index + 1),
       url: values.url,
+      path: "/",
       httpOnly: true,
     });
   }
