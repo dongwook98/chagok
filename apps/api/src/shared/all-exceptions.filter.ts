@@ -6,21 +6,38 @@ import { buildErrorBody, ERROR_STATUS } from "@chagok/domain";
 
 import { DomainError } from "./domain-error";
 
-/** Nest 기본 예외(HttpException)의 HTTP 상태를 API-SPEC 오류 코드로 */
+/** HTTP 상태를 API-SPEC 오류 코드로. 명세에 없는 4xx(413·415·429 …)는 요청이 잘못된 경우라 `VALIDATION_ERROR`로 묶어요 */
 function codeOfHttpStatus(status: number): ErrorCode {
   if (status === 401) return "UNAUTHORIZED";
   if (status === 403) return "FORBIDDEN";
   if (status === 404) return "NOT_FOUND";
   if (status === 409) return "CONFLICT";
-  // 깨진 JSON 본문(400) 등 나머지 4xx는 요청이 잘못된 경우라 검증 오류로 묶어요
   if (status >= 400 && status < 500) return "VALIDATION_ERROR";
   return "INTERNAL";
 }
 
 /**
+ * 클라이언트 잘못으로 난 4xx 상태를 꺼내요. Nest `HttpException`뿐 아니라 body-parser·express가 던지는
+ * 일반 Error(`PayloadTooLargeError` 413, 깨진 JSON 400 …)도 숫자 `status`/`statusCode`를 갖고 있어요.
+ */
+function clientErrorStatus(exception: unknown): number | undefined {
+  let status: unknown;
+  if (exception instanceof HttpException) {
+    status = exception.getStatus();
+  } else if (typeof exception === "object" && exception !== null) {
+    const candidate = exception as { status?: unknown; statusCode?: unknown };
+    status = candidate.status ?? candidate.statusCode;
+  }
+  return typeof status === "number" && Number.isInteger(status) && status >= 400 && status < 500
+    ? status
+    : undefined;
+}
+
+/**
  * 모든 예외를 `{ error: { code, message, details? } }` envelope으로 바꿔요.
- * - `DomainError`: 코드·문구·details를 그대로 (문구가 없으면 코드별 기본 문구)
- * - Nest `HttpException`(없는 경로 등): 상태로 코드를 정하고 문구는 기본값 (내부 문구를 내보내지 않아요)
+ * - `DomainError`: 코드·문구·details를 그대로 (문구가 없으면 코드별 기본 문구), 상태는 `ERROR_STATUS`
+ * - 4xx 예외(`HttpException`, body-parser 오류 등): **실제 HTTP 상태를 유지**하고 코드만 매핑해요.
+ *   문구는 기본값이라 내부 문구를 내보내지 않아요
  * - 그 밖의 예외: `INTERNAL` 500. 스택은 로그에만 남겨요
  */
 @Catch()
@@ -39,10 +56,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return;
     }
 
-    if (exception instanceof HttpException) {
-      const code = codeOfHttpStatus(exception.getStatus());
-      if (code === "INTERNAL") this.logger.error(exception.message, exception.stack);
-      response.status(ERROR_STATUS[code]).json(buildErrorBody(code));
+    const status = clientErrorStatus(exception);
+    if (status !== undefined) {
+      response.status(status).json(buildErrorBody(codeOfHttpStatus(status)));
       return;
     }
 

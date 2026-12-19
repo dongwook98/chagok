@@ -7,6 +7,8 @@ import { createTestApp, type TestApp } from "./helpers/app";
 import { truncateAll } from "./helpers/db";
 import { TestController } from "./helpers/test-controller";
 
+const VALID_SALE = { businessDate: "2026-12-18", card: 1000, cash: 0, transfer: 0, delivery: 0 };
+
 describe("api 하네스 (e2e)", () => {
   let ctx: TestApp;
 
@@ -38,7 +40,10 @@ describe("api 하네스 (e2e)", () => {
   });
 
   it("검증 실패는 400 VALIDATION_ERROR와 details를 줘요", async () => {
-    const res = await http().post("/api/v1/__test__/echo").send({ card: -5 }).expect(400);
+    const res = await http()
+      .post("/api/v1/__test__/echo")
+      .send({ ...VALID_SALE, card: -5 })
+      .expect(400);
     const { error } = ApiErrorBodySchema.parse(res.body);
     expect(error.code).toBe("VALIDATION_ERROR");
     expect(error.details?.[0]?.path).toEqual(["card"]);
@@ -46,8 +51,8 @@ describe("api 하네스 (e2e)", () => {
   });
 
   it("검증을 통과하면 값을 그대로 받아요", async () => {
-    const res = await http().post("/api/v1/__test__/echo").send({ card: 1000 }).expect(201);
-    expect(res.body).toEqual({ card: 1000 });
+    const res = await http().post("/api/v1/__test__/echo").send(VALID_SALE).expect(201);
+    expect(res.body).toMatchObject(VALID_SALE);
   });
 
   it("깨진 JSON 본문도 VALIDATION_ERROR envelope이에요", async () => {
@@ -56,6 +61,24 @@ describe("api 하네스 (e2e)", () => {
       .set("Content-Type", "application/json")
       .send("{not json")
       .expect(400);
+    expect(ApiErrorBodySchema.parse(res.body).error.code).toBe("VALIDATION_ERROR");
+  });
+
+  it("100kb를 넘는 JSON 본문은 500이 아니라 413이에요", async () => {
+    const res = await http()
+      .post("/api/v1/__test__/echo")
+      .send({ ...VALID_SALE, memo: "가".repeat(60_000) })
+      .expect(413);
+    expect(ApiErrorBodySchema.parse(res.body).error.code).toBe("VALIDATION_ERROR");
+  });
+
+  it("지원하지 않는 Content-Type도 5xx가 아니에요", async () => {
+    const res = await http()
+      .post("/api/v1/__test__/echo")
+      .set("Content-Type", "text/plain")
+      .send("hello");
+    // 본문이 파싱되지 않아 검증 단계에서 막혀요
+    expect(res.status).toBe(400);
     expect(ApiErrorBodySchema.parse(res.body).error.code).toBe("VALIDATION_ERROR");
   });
 

@@ -269,6 +269,8 @@ erDiagram
 - `DailyClosing.cashCounted`·`cashDiff`는 마감 기록이 있으면 항상 값이 있어요. 응답의 `null`은 기록이 없는 `open`(미리보기)일 때만이에요.
 - `Activity.type`은 DB enum이라 점 대신 밑줄 이름(`sale_created`)이고 `@map("sale.created")`로 DB·API 값은 점 표기예요.
 - 영업일(`@db.Date`)은 UTC 자정 `Date`로 주고받고 시간대 보정을 하지 않아요 (`apps/api/src/shared/serialize.ts`).
+- **테넌트 무결성**: `ExpenseCategory`에 `UNIQUE (id, storeId)`를 두고 `Expense`가 `(categoryId, storeId)`로 참조해서, 다른 매장의 카테고리를 지출에 쓸 수 없어요 (서비스 검사가 빠져도 DB가 막아요). `StockAdjustment`는 `storeId`가 없어서 `itemId`(→ 매장 범위가 있는 `InventoryItem`)로만 연결해요.
+- **카테고리 이름 유일성**: 보관되지 않은 카테고리(`archivedAt IS NULL`) 사이에서 `(storeId, name)`이 유일해요. Prisma 스키마로 표현할 수 없는 부분 유니크 인덱스라 마이그레이션에 직접 적었어요 (`ExpenseCategory_storeId_name_active_key`). 서비스는 이 제약 위반(`P2002`)도 `CONFLICT`로 바꿔요.
 - 스키마 원본은 `apps/api/prisma/schema.prisma`예요. 바꿀 때 이 문서도 같이 고쳐요.
 
 ## 4. 파생 값

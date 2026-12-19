@@ -12,8 +12,5 @@ allowBuilds:
   unrs-resolver: true
   simple-git-hooks: false
 
-minimumReleaseAgeExclude:
-  - webpack@5.114.1
-
 overrides:
   vite: ^6.4.6

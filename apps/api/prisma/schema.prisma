@@ -107,6 +107,10 @@ model ExpenseCategory {
   store      Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
   expenses   Expense[]
 
+  // Expense가 (id, storeId)로 참조해서 다른 매장의 카테고리를 못 쓰게 해요 (테넌트 무결성)
+  @@unique([id, storeId])
+  // 보관되지 않은 카테고리의 이름 중복은 마이그레이션의 부분 유니크 인덱스
+  // (ExpenseCategory_storeId_name_active_key, WHERE archivedAt IS NULL)가 막아요. Prisma 스키마로는 표현할 수 없어요.
   @@index([storeId])
 }
 
@@ -120,7 +124,7 @@ model Expense {
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
   store        Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  category     ExpenseCategory @relation(fields: [categoryId], references: [id])
+  category     ExpenseCategory @relation(fields: [categoryId, storeId], references: [id, storeId])
 
   @@index([storeId, businessDate])
   @@index([storeId, categoryId])

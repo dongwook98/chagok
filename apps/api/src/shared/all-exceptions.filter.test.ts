@@ -1,4 +1,10 @@
-import { type ArgumentsHost, ForbiddenException, Logger, NotFoundException } from "@nestjs/common";
+import {
+  type ArgumentsHost,
+  ForbiddenException,
+  HttpException,
+  Logger,
+  NotFoundException,
+} from "@nestjs/common";
 import type { Response } from "express";
 import { describe, expect, it, vi } from "vitest";
 
@@ -44,6 +50,28 @@ describe("AllExceptionsFilter", () => {
       body: { error: { code: "NOT_FOUND", message: "찾을 수 없어요" } },
     });
     expect(run(new ForbiddenException()).status).toBe(403);
+  });
+
+  it("명세에 없는 4xx는 실제 상태를 유지하고 코드만 VALIDATION_ERROR로 매핑해요", () => {
+    for (const status of [413, 415, 422, 429]) {
+      const { status: actual, body } = run(new HttpException("x", status));
+      expect(actual).toBe(status);
+      expect(body.error.code).toBe("VALIDATION_ERROR");
+    }
+  });
+
+  it("body-parser처럼 status만 가진 일반 Error도 4xx로 다뤄요 (500·에러 로그 아님)", () => {
+    const tooLarge = Object.assign(new Error("request entity too large"), { status: 413 });
+    expect(run(tooLarge)).toEqual({
+      status: 413,
+      body: { error: { code: "VALIDATION_ERROR", message: "입력한 내용을 확인해 주세요" } },
+    });
+    const badJson = Object.assign(new SyntaxError("Unexpected token"), { statusCode: 400 });
+    expect(run(badJson).status).toBe(400);
+  });
+
+  it("5xx 상태를 가진 예외는 INTERNAL 500이에요", () => {
+    expect(run(Object.assign(new Error("x"), { status: 503 })).status).toBe(500);
   });
 
   it("알 수 없는 예외는 INTERNAL 500이에요", () => {

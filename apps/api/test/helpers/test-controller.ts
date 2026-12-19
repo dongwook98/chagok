@@ -1,19 +1,16 @@
 import { Body, Controller, Get, Post } from "@nestjs/common";
-import { z } from "zod";
 
-import { SalesByMethodSchema } from "@chagok/contracts";
+import { CreateSalesEntryInputSchema } from "@chagok/contracts";
 import { fail } from "@chagok/domain";
 
 import { DomainError, unwrap } from "../../src/shared/domain-error";
 import { ZodValidationPipe } from "../../src/shared/zod-validation.pipe";
 
-const EchoSchema = z.object({ card: SalesByMethodSchema.shape.card });
-
-/** 파이프·필터를 e2e로 확인하는 테스트 전용 컨트롤러예요 (제품 모듈에는 없어요) */
+/** 파이프·필터를 e2e로 확인하는 테스트 전용 컨트롤러예요 (제품 모듈에는 없어요). 스키마는 contracts 것을 그대로 써요 */
 @Controller("__test__")
 export class TestController {
   @Post("echo")
-  echo(@Body(new ZodValidationPipe(EchoSchema)) body: z.output<typeof EchoSchema>) {
+  echo(@Body(new ZodValidationPipe(CreateSalesEntryInputSchema)) body: unknown) {
     return body;
   }
 
