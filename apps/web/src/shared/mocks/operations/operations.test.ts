@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { buildDashboard } from "@chagok/domain";
-import { createSeedDb } from "@chagok/domain";
+import { buildDashboard, createSeedDb } from "@chagok/domain";
 
 import type { MockDb } from "../db";
 import { getClosing } from "./closing";

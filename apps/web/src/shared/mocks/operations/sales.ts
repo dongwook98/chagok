@@ -17,7 +17,7 @@ import {
 } from "@chagok/domain";
 
 import type { MockDb } from "../db";
-import { appendActivity, isDayClosed, nextId } from "./common";
+import { appendActivity, checkOpen, nextId } from "./common";
 import { fail, ok, type OpResult } from "./result";
 
 /** `GET /sales?from&to` — 최신순 */
@@ -37,8 +37,9 @@ export function createSale(
   input: CreateSalesEntryInput,
   now: Date,
 ): OpResult<SalesEntry> {
-  if (isDayClosed(db, input.businessDate)) return fail("DAY_CLOSED");
-  const entry = newSalesEntry(
+  const open = checkOpen(db, input.businessDate);
+  if (!open.ok) return open;
+  const created = newSalesEntry(
     input,
     nextId(
       "sl",
@@ -46,6 +47,8 @@ export function createSale(
     ),
     now,
   );
+  if (!created.ok) return created;
+  const entry = created.value;
   db.salesEntries.push(entry);
   appendActivity(
     db,
@@ -67,8 +70,8 @@ export function updateSale(
   if (!current) return fail("NOT_FOUND");
 
   const businessDate = input.businessDate ?? current.businessDate;
-  if (isDayClosed(db, current.businessDate) || isDayClosed(db, businessDate))
-    return fail("DAY_CLOSED");
+  const open = checkOpen(db, current.businessDate, businessDate);
+  if (!open.ok) return open;
 
   const result = applySalesUpdate(current, input, now);
   if (!result.ok) return result;
@@ -87,7 +90,8 @@ export function deleteSale(db: MockDb, id: string, now: Date): OpResult<null> {
   const index = db.salesEntries.findIndex((entry) => entry.id === id);
   const current = db.salesEntries[index];
   if (!current) return fail("NOT_FOUND");
-  if (isDayClosed(db, current.businessDate)) return fail("DAY_CLOSED");
+  const open = checkOpen(db, current.businessDate);
+  if (!open.ok) return open;
 
   db.salesEntries.splice(index, 1);
   appendActivity(

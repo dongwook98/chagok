@@ -1,10 +1,16 @@
 import type { CloseDayInput, Closing, IsoDate, SalesByMethod } from "@chagok/contracts";
 import { VAL } from "@chagok/contracts";
 
+import { isDayClosed } from "../aggregate";
 import { todayKst } from "../date";
 import { ERROR_MESSAGES } from "../messages";
 import { type DomainResult, fail, fieldError, ok } from "../result";
 import { normalizeMemo } from "./common";
+
+/** 마감한(`closed`) 날이 하나라도 있으면 `DAY_CLOSED`. 다시 연 날과 기록 없는 날은 통과해요 */
+export function checkDaysOpen(closings: Closing[], ...dates: IsoDate[]): DomainResult<null> {
+  return dates.some((date) => isDayClosed(closings, date)) ? fail("DAY_CLOSED") : ok(null);
+}
 
 /** 그날 지금 기록의 합계 */
 export type DayTotals = { salesByMethod: SalesByMethod; expenseTotal: number };

@@ -14,10 +14,15 @@ export function saleTotal({ card, cash, transfer, delivery }: SalesByMethod): nu
   return card + cash + transfer + delivery;
 }
 
-/** 새 매출 한 건. `id`는 저장소가 정해서 넘겨요 */
-export function newSalesEntry(input: CreateSalesEntryInput, id: string, now: Date): SalesEntry {
+/** 새 매출 한 건. 금액이 모두 0이면 `VALIDATION_ERROR` (`total`). `id`는 저장소가 정해서 넘겨요 */
+export function newSalesEntry(
+  input: CreateSalesEntryInput,
+  id: string,
+  now: Date,
+): DomainResult<SalesEntry> {
+  if (!hasPositiveSale(input)) return fieldError("total", VAL.sale.anyPositive);
   const at = now.toISOString();
-  return {
+  return ok({
     id,
     businessDate: input.businessDate,
     card: input.card,
@@ -28,7 +33,7 @@ export function newSalesEntry(input: CreateSalesEntryInput, id: string, now: Dat
     memo: normalizeMemo(input.memo),
     createdAt: at,
     updatedAt: at,
-  };
+  });
 }
 
 /** 보낸 필드만 바꿔요. 결과 금액이 모두 0이면 `VALIDATION_ERROR` (`total`) */

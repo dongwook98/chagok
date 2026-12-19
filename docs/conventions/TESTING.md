@@ -8,9 +8,9 @@ Vitest 5 + jsdom + React Testing Library. 전체 전략은 [ARCHITECTURE 10절](
 
 | 대상                                   | 케이스                                                                                |
 | -------------------------------------- | ------------------------------------------------------------------------------------- |
-| `shared/lib/date`                      | `2026-12-17T15:30:00Z` → `"2026-12-18"` (KST 새벽), 월말·연말 `addDays`, `monthStart` |
+| `packages/domain/src/date.ts`          | `2026-12-17T15:30:00Z` → `"2026-12-18"` (KST 새벽), 월말·연말 `addDays`, `monthStart` |
 | `parseWon` / `formatWon`               | 쉼표, 소수점·음수·빈 문자열 → `null`, 9,999,999,999 경계, 10자리 초과                 |
-| `shared/lib/quantity`                  | `addQuantity(0.1, 0.2) === 0.3`, 2자리 초과 거절, 0 미만 방지                         |
+| `packages/domain/src/quantity.ts`      | `addQuantity(0.1, 0.2) === 0.3`, 2자리 초과 거절, 0 미만 방지                         |
 | 마감 계산 (`cashExpected`, `cashDiff`) | 부족·남음·딱 맞음, 음수 차액 부호 (`formatSignedWon`)                                 |
 | `getSalesComparison`                   | `CMP.*` 6가지 + 경계 (오늘 0 / 어제 0)                                                |
 | contracts 스키마                       | 경계값과 해요체 오류 메시지 (`safeParse`)                                             |
@@ -22,7 +22,7 @@ Vitest 5 + jsdom + React Testing Library. 전체 전략은 [ARCHITECTURE 10절](
 - 테스트마다 **새 `QueryClient`**(`retry: false`)와 래퍼를 써요. 핸들러의 `delay`는 테스트에서 0으로 줄여요.
 - mutation 테스트는 **무효화까지** 확인해요: 매출 저장 후 `dashboard`·`closings` 쿼리가 다시 요청되는지.
 - 도메인 오류는 `server.use(http.post(…, () => HttpResponse.json({ error: { code: "DAY_CLOSED", … } }, { status: 409 })))`로 만들어서 UI 반응(알림·저장 비활성)을 검사해요.
-- 데이터는 `shared/mocks/builders.ts`의 빌더로 만들어요 (`buildSale({ card: 120000 })`). 테스트마다 객체를 손으로 늘어놓지 않아요.
+- 데이터는 `@chagok/domain/testing`의 빌더로 만들어요 (`buildSale({ card: 120000 })`). 테스트마다 객체를 손으로 늘어놓지 않아요.
 - 시각이 필요한 테스트는 `vi.useFakeTimers()` + `vi.setSystemTime("2026-12-17T14:59:59Z")` 후 자정 전환(`useBusinessDate`)을 검사해요.
 
 ## 3. 하지 않는 것

@@ -14,7 +14,7 @@ import {
 } from "@chagok/domain";
 
 import type { MockDb } from "../db";
-import { appendActivity, isDayClosed, nextId } from "./common";
+import { appendActivity, checkOpen, nextId } from "./common";
 import { fail, ok, type OpResult } from "./result";
 
 function categoriesOf(db: MockDb): CategoryLists {
@@ -30,7 +30,8 @@ export function listExpenses(db: MockDb, { from, to, categoryId }: ExpenseListPa
 
 /** `POST /expenses` — 마감한 날이면 `DAY_CLOSED`, 보관된 카테고리면 `VALIDATION_ERROR` */
 export function createExpense(db: MockDb, input: CreateExpenseInput, now: Date): OpResult<Expense> {
-  if (isDayClosed(db, input.businessDate)) return fail("DAY_CLOSED");
+  const open = checkOpen(db, input.businessDate);
+  if (!open.ok) return open;
   const result = newExpense(
     input,
     categoriesOf(db),
@@ -63,8 +64,8 @@ export function updateExpense(
   if (!current) return fail("NOT_FOUND");
 
   const businessDate = input.businessDate ?? current.businessDate;
-  if (isDayClosed(db, current.businessDate) || isDayClosed(db, businessDate))
-    return fail("DAY_CLOSED");
+  const open = checkOpen(db, current.businessDate, businessDate);
+  if (!open.ok) return open;
 
   const result = applyExpenseUpdate(current, input, categoriesOf(db), now);
   if (!result.ok) return result;
@@ -83,7 +84,8 @@ export function deleteExpense(db: MockDb, id: string, now: Date): OpResult<null>
   const index = db.expenses.findIndex((expense) => expense.id === id);
   const current = db.expenses[index];
   if (!current) return fail("NOT_FOUND");
-  if (isDayClosed(db, current.businessDate)) return fail("DAY_CLOSED");
+  const open = checkOpen(db, current.businessDate);
+  if (!open.ok) return open;
 
   db.expenses.splice(index, 1);
   appendActivity(

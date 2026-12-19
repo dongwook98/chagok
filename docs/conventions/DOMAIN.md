@@ -2,7 +2,7 @@
 
 차곡은 돈과 날짜를 다루는 앱이라 "대충 맞는" 코드가 곧 버그예요. 아래는 이미 결정된 규칙이에요. 근거 문서: [DATA-MODEL](../architecture/DATA-MODEL.md) · [API-SPEC](../api/API-SPEC.md) · [UX-WRITING](../UX-WRITING.md) · [GLOSSARY](../GLOSSARY.md).
 
-> `shared/lib/date`는 대시보드 슬라이스에서 만들었어요. `shared/lib/money`, `shared/lib/quantity`는 **아직 없어요.** 해당 기능을 처음 만드는 도메인 작업에서 같이 추가하고 테스트를 붙여요.
+> 날짜·수량 함수(`packages/domain/src/date.ts`, `quantity.ts`)는 `@chagok/domain`에 있고 UI는 `@/shared/lib`로 가져와요. `shared/lib/money`는 **아직 없어요.** 해당 기능을 처음 만드는 도메인 작업에서 같이 추가하고 테스트를 붙여요.
 
 ## 1. 영업일은 KST 문자열이에요
 
@@ -14,11 +14,11 @@ const today = new Date().toISOString().slice(0, 10);
 // ❌ 브라우저 로컬 시간대에 의존해요 (해외 접속, 테스트 서버 UTC)
 const today = new Date().toLocaleDateString("sv-SE");
 
-// ✅ shared/lib/date
+// ✅ @chagok/domain (@/shared/lib로 가져와요) — packages/domain/src/date.ts
 const today = todayKst(); // "2026-12-18"
 ```
 
-`shared/lib/date`가 내보내는 헬퍼만 써요. 영업일(`IsoDate`)에 `Date` 산술을 직접 하지 않아요.
+`todayKst`·`addDays` 같은 date 헬퍼만 써요. 영업일(`IsoDate`)에 `Date` 산술을 직접 하지 않아요.
 
 | 헬퍼                                 | 역할                                                                                                    |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
@@ -71,7 +71,7 @@ const amount = parseWon(text); // null이면 필드 오류 (VAL.sale.amount.min 
 
 `0.1 + 0.2 === 0.30000000000000004`라서 수량을 `number`로 더하고 빼면 `조정 후 0.30000000000000004kg`이 나와요.
 
-- **산술은 100배 한 정수(centi)로 해요.** `shared/lib/quantity`의 `toCenti`(`Math.round(q * 100)`), `fromCenti`(`c / 100`), `addQuantity(a, b)`(= `fromCenti(toCenti(a) + toCenti(b))`)만 써요. 조정 후 수량·재고 부족 판정(`quantity < minQuantity`)도 이 헬퍼 위에서 해요.
+- **산술은 100배 한 정수(centi)로 해요.** `packages/domain/src/quantity.ts`의 `toCenti`(`Math.round(q * 100)`), `fromCenti`(`c / 100`), `addQuantity(a, b)`(= `fromCenti(toCenti(a) + toCenti(b))`)만 써요. 조정 후 수량·재고 부족 판정(`quantity < minQuantity`)도 이 헬퍼 위에서 해요.
 - **검증은 contracts에서 `.multipleOf(0.01)`로 충분해요.** 설치된 zod 4.6.7은 부동소수 오차를 허용 범위(`4 * Number.EPSILON`)로 보정해서 `0.00`~`10000.00`의 모든 2자리 값을 통과시키고 `1.234`는 거절해요 (직접 확인). 반대로 순정 `x % 0.01 === 0`은 `1.15`에서 실패하니 쓰지 않아요.
 - 단, `multipleOf`는 `0.1 + 0.2` 같은 **계산 결과도 통과**시켜요. 계산 결과는 항상 `fromCenti(toCenti(x))`로 정규화한 뒤 저장·표시해요.
 - 표시는 `new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 2 })` + 단위 라벨(`개`/`kg`/`L`)이에요. 단위 문자열을 컴포넌트에 쓰지 않고 contracts 상수에서 가져와요.

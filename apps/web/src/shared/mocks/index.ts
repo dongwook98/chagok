@@ -2,13 +2,11 @@
 export { getDb, getScenario, type MockDb, resetMockDb, setMockScenario } from "./db";
 export { handlers } from "./handlers";
 export { createMockServer } from "./http-server";
+export { buildDashboard, createEmptyDb, createSeedDb } from "@chagok/domain";
 export {
   buildActivity,
   buildClosing,
-  buildDashboard,
   buildExpense,
   buildInventoryItem,
   buildSale,
-  createEmptyDb,
-  createSeedDb,
-} from "@chagok/domain";
+} from "@chagok/domain/testing";

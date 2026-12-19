@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { buildClosing, buildExpense, buildInventoryItem, buildSale } from "../builders";
 import { ERROR_MESSAGES } from "../messages";
-import { closeSnapshot, previewClosing, reopenedClosing } from "./closing";
+import { buildClosing, buildExpense, buildInventoryItem, buildSale } from "../testing";
+import { checkDaysOpen, closeSnapshot, previewClosing, reopenedClosing } from "./closing";
 import { byNewest, normalizeMemo } from "./common";
 import {
   checkCanArchiveCategory,
@@ -11,7 +11,7 @@ import {
 } from "./expense-categories";
 import { applyExpenseUpdate, newExpense } from "./expenses";
 import { applyStockAdjustment } from "./inventory";
-import { applySalesUpdate, saleTotal } from "./sales";
+import { applySalesUpdate, newSalesEntry, saleTotal } from "./sales";
 
 const NOW = new Date("2026-12-18T03:00:00.000Z");
 const TOTALS = {
@@ -34,9 +34,40 @@ describe("common", () => {
   });
 });
 
+describe("checkDaysOpen", () => {
+  const closings = [
+    buildClosing({ date: "2026-12-17", status: "closed" }),
+    buildClosing({ date: "2026-12-16", status: "reopened" }),
+  ];
+
+  it("열린 날 → 마감한 날로 옮기면 DAY_CLOSED예요", () => {
+    expect(checkDaysOpen(closings, "2026-12-18", "2026-12-17")).toMatchObject({
+      ok: false,
+      code: "DAY_CLOSED",
+    });
+  });
+
+  it("다시 연 날과 기록 없는 날은 통과해요", () => {
+    expect(checkDaysOpen(closings, "2026-12-16", "2026-12-18")).toEqual({ ok: true, value: null });
+  });
+});
+
 describe("sales", () => {
   it("합계는 네 금액의 합이에요", () => {
     expect(saleTotal({ card: 1, cash: 2, transfer: 3, delivery: 4 })).toBe(10);
+  });
+
+  it("새 매출도 금액이 모두 0원이면 total 필드 오류예요", () => {
+    const zero = { businessDate: "2026-12-18", card: 0, cash: 0, transfer: 0, delivery: 0 };
+    expect(newSalesEntry(zero, "sl_1", NOW)).toMatchObject({
+      ok: false,
+      code: "VALIDATION_ERROR",
+      details: [{ path: ["total"] }],
+    });
+    expect(newSalesEntry({ ...zero, cash: 500 }, "sl_1", NOW)).toMatchObject({
+      ok: true,
+      value: { total: 500 },
+    });
   });
 
   it("수정 결과가 모두 0원이면 total 필드 오류예요", () => {

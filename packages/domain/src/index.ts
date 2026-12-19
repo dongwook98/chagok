@@ -13,13 +13,6 @@ export {
   sumSales,
 } from "./aggregate";
 export {
-  buildActivity,
-  buildClosing,
-  buildExpense,
-  buildInventoryItem,
-  buildSale,
-} from "./builders";
-export {
   addDays,
   dayOfWeek,
   formatKoreanDate,
@@ -35,7 +28,13 @@ export { formatManWon, formatQuantity, formatSignedWon, formatWon } from "./form
 export { ERROR_MESSAGES } from "./messages";
 export { addQuantity, fromCenti, hasAtMostTwoDecimals, isLowQuantity, toCenti } from "./quantity";
 export { type DomainFailure, type DomainResult, fail, fieldError, ok } from "./result";
-export { closeSnapshot, type DayTotals, previewClosing, reopenedClosing } from "./rules/closing";
+export {
+  checkDaysOpen,
+  closeSnapshot,
+  type DayTotals,
+  previewClosing,
+  reopenedClosing,
+} from "./rules/closing";
 export { byNewest, normalizeMemo } from "./rules/common";
 export {
   checkCanArchiveCategory,
