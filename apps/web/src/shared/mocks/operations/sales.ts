@@ -6,13 +6,19 @@ import type {
   SalesSummary,
   UpdateSalesEntryInput,
 } from "@chagok/contracts";
-import { hasPositiveSale, VAL } from "@chagok/contracts";
+import {
+  applySalesUpdate,
+  byNewest,
+  inRange,
+  newSalesEntry,
+  saleSummary,
+  sumByMethod,
+  sumSales,
+} from "@chagok/domain";
 
-import { inRange, sumByMethod, sumSales } from "../aggregate";
 import type { MockDb } from "../db";
-import { appendActivity, byNewest, isDayClosed, nextId, normalizeMemo } from "./common";
-import { fail, fieldError, ok, type OpResult } from "./result";
-import { saleSummary } from "./summaries";
+import { appendActivity, isDayClosed, nextId } from "./common";
+import { fail, ok, type OpResult } from "./result";
 
 /** `GET /sales?from&to` — 최신순 */
 export function listSales(db: MockDb, { from, to }: SalesListParams): SalesEntry[] {
@@ -32,22 +38,14 @@ export function createSale(
   now: Date,
 ): OpResult<SalesEntry> {
   if (isDayClosed(db, input.businessDate)) return fail("DAY_CLOSED");
-  const at = now.toISOString();
-  const entry: SalesEntry = {
-    id: nextId(
+  const entry = newSalesEntry(
+    input,
+    nextId(
       "sl",
       db.salesEntries.map((e) => e.id),
     ),
-    businessDate: input.businessDate,
-    card: input.card,
-    cash: input.cash,
-    transfer: input.transfer,
-    delivery: input.delivery,
-    total: input.card + input.cash + input.transfer + input.delivery,
-    memo: normalizeMemo(input.memo),
-    createdAt: at,
-    updatedAt: at,
-  };
+    now,
+  );
   db.salesEntries.push(entry);
   appendActivity(
     db,
@@ -72,22 +70,9 @@ export function updateSale(
   if (isDayClosed(db, current.businessDate) || isDayClosed(db, businessDate))
     return fail("DAY_CLOSED");
 
-  const amounts = {
-    card: input.card ?? current.card,
-    cash: input.cash ?? current.cash,
-    transfer: input.transfer ?? current.transfer,
-    delivery: input.delivery ?? current.delivery,
-  };
-  if (!hasPositiveSale(amounts)) return fieldError("total", VAL.sale.anyPositive);
-
-  const updated: SalesEntry = {
-    ...current,
-    ...amounts,
-    businessDate,
-    total: amounts.card + amounts.cash + amounts.transfer + amounts.delivery,
-    memo: input.memo === undefined ? current.memo : normalizeMemo(input.memo),
-    updatedAt: now.toISOString(),
-  };
+  const result = applySalesUpdate(current, input, now);
+  if (!result.ok) return result;
+  const updated = result.value;
   db.salesEntries[index] = updated;
   appendActivity(
     db,

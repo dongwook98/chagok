@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { createSeedDb } from "@chagok/domain";
+
 import type { MockDb } from "../db";
-import { createSeedDb } from "../seed";
 import { getStore, updateStore } from "./store";
 
 let db: MockDb;

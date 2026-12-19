@@ -1,9 +1,9 @@
 import type { Activity, ActivityType, IsoDate } from "@chagok/contracts";
+import { isDayClosed as isDayClosedIn } from "@chagok/domain";
 
-import { closingStatusOf } from "../aggregate";
 import type { MockDb } from "../db";
 
-/** `prefix_<숫자>` id 중 가장 큰 번호 + 1. 시드 id(`sl_1`…)와 겹치지 않아요 */
+/** `prefix_<숫자>` id 중 가장 큰 번호 + 1. 시드 id(`sl_1`…)와 겹치지 않아요 (저장소가 정하는 일이라 목업에 둬요) */
 export function nextId(prefix: string, existingIds: readonly string[]): string {
   let max = 0;
   for (const id of existingIds) {
@@ -13,15 +13,8 @@ export function nextId(prefix: string, existingIds: readonly string[]): string {
   return `${prefix}_${max + 1}`;
 }
 
-/** 마감한(`closed`) 날인지. 다시 연(`reopened`) 날과 기록 없는 날(`open`)은 수정할 수 있어요 */
 export function isDayClosed(db: MockDb, date: IsoDate): boolean {
-  return closingStatusOf(db.closings, date) === "closed";
-}
-
-/** 메모: 비었거나 공백뿐이면 `null`, 아니면 앞뒤 공백을 지운 값 */
-export function normalizeMemo(memo: string | null | undefined): string | null {
-  const trimmed = memo?.trim();
-  return trimmed ? trimmed : null;
+  return isDayClosedIn(db.closings, date);
 }
 
 /** 운영 기록을 쌓아요 (append-only, DATA-MODEL 3.9). 대시보드의 최근 기록이 이걸 읽어요 */
@@ -40,16 +33,4 @@ export function appendActivity(
   };
   db.activities.push(entry);
   return entry;
-}
-
-/** 최신순: 영업일 → 만든 시각 → id 번호 (모두 내림차순) */
-export function byNewest<T extends { id: string; createdAt: string; businessDate: IsoDate }>(
-  a: T,
-  b: T,
-): number {
-  return (
-    b.businessDate.localeCompare(a.businessDate) ||
-    b.createdAt.localeCompare(a.createdAt) ||
-    b.id.localeCompare(a.id, "en", { numeric: true })
-  );
 }

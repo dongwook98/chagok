@@ -9,8 +9,7 @@ import {
 } from "react";
 
 import type { IsoDate } from "@chagok/contracts";
-
-import { msUntilKstMidnight, todayKst } from "./date";
+import { msUntilKstMidnight, todayKst } from "@chagok/domain";
 
 /** 자정 직후에 확실히 다음 날이 되도록 조금 더 기다려요 */
 const MIDNIGHT_BUFFER_MS = 100;

@@ -17,6 +17,7 @@
 | 문구      | [UX-WRITING.md](UX-WRITING.md)                                       | 톤 규칙, 숫자·날짜 표기, 오류·검증·빈 상태·토스트·확인 문구 (키 기반)                                                                  |
 | 용어      | [GLOSSARY.md](GLOSSARY.md)                                           | 한글 용어 ↔ 코드 이름 (DATA-MODEL·API-SPEC과 일치)                                                                                     |
 | 실행 계획 | [exec-plans/active/001-mvp.md](exec-plans/active/001-mvp.md)         | MVP(UI + MSW) 진행 순서와 완료 기준                                                                                                    |
+| 실행 계획 | [exec-plans/active/002-backend.md](exec-plans/active/002-backend.md) | 백엔드(NestJS + PostgreSQL) 진행 순서와 완료 기준                                                                                      |
 | 실행 계획 | [exec-plans/active/002-backend.md](exec-plans/active/002-backend.md) | M2 백엔드(NestJS + Prisma) 진행 순서와 결정                                                                                            |
 | 컨벤션    | [conventions/README.md](conventions/README.md)                       | 주제별 코딩 결정 규칙(구조·컴포넌트·상태·훅·타입·TanStack Query·CSR/SSR·라이브러리), 도메인 정확성, 함정, 입력 UX, 에이전트 체크리스트 |
 | 작업 흐름 | [CONTRIBUTING.md](CONTRIBUTING.md)                                   | 이슈 → 브랜치 → 커밋 → PR → CI → 리뷰 → 머지 규칙                                                                                      |

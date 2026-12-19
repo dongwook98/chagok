@@ -10,6 +10,7 @@ const rel = (file) => path.relative(process.cwd(), file).split(path.sep).join("/
 const PACKAGES = [
   { dir: "apps/web/", filter: "@chagok/web" },
   { dir: "packages/contracts/", filter: "@chagok/contracts" },
+  { dir: "packages/domain/", filter: "@chagok/domain" },
 ];
 
 export default {

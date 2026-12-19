@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { buildDashboard } from "../aggregate";
+import { buildDashboard } from "@chagok/domain";
+import { createSeedDb } from "@chagok/domain";
+
 import type { MockDb } from "../db";
-import { createSeedDb } from "../seed";
 import { getClosing } from "./closing";
 import {
   archiveExpenseCategory,
