@@ -1,6 +1,14 @@
 "use client";
 
-import { QUICK } from "@/shared/config";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+
+import { STOCK } from "@/shared/config";
+import { ErrorState, LoadingState } from "@/shared/ui";
+
+import { inventoryQueries } from "../api/inventory.queries";
+import { AdjustStockPanel } from "./AdjustStockPanel";
+import { StockItemPicker } from "./StockItemPicker";
 
 export type AdjustStockFormProps = {
   /** 재고 화면 행에서 열었을 때의 품목. 있으면 품목 선택 단계를 건너뛰어요 (QUICK-ENTRY 2단계-C 3번) */
@@ -14,16 +22,52 @@ export type AdjustStockFormProps = {
 };
 
 /**
- * ＋입력 시트 2단계-C 슬롯: 재고 조정 폼 (품목 선택 → 방향·수량 → 저장). **지금은 자리표시 스텁이에요** —
- * 재고 슬라이스가 실제 폼으로 바꿔요. props 계약은 `docs/screens/QUICK-ENTRY.md`의 "슬롯 계약"이에요.
+ * ＋입력 시트 2단계-C 슬롯: 재고 조정 폼 (품목 선택 → 방향·수량 → 저장). props 계약은 `docs/screens/QUICK-ENTRY.md`의 "슬롯 계약"이에요.
  * 레이아웃 약속은 `AddSaleForm`과 같아요 (루트 `flex min-h-0 flex-1 flex-col`, 하단 고정 영역 `shrink-0 px-5 pb-5`).
- * 날짜는 없어요 — 재고는 마감과 무관해요.
+ * 날짜는 없어요 — 재고는 마감과 무관해요. 재고 화면의 수량 직접 조정 시트도 이 컴포넌트를 그대로 써요.
+ * - `itemId`가 없으면 품목을 고른 것만으로 dirty예요. 고른 품목이 보관돼 목록에 없으면 다시 고르게 해요.
  */
-export function AdjustStockForm(props: AdjustStockFormProps) {
-  void props;
+export function AdjustStockForm({ itemId, onDone, onCancel, onDirtyChange }: AdjustStockFormProps) {
+  const [selectedId, setSelectedId] = useState<string | null>(itemId ?? null);
+  const { data, isError, refetch } = useQuery(inventoryQueries.list());
+  const item = data?.items.find((candidate) => candidate.id === selectedId);
+  const canChangeItem = itemId === undefined;
+
+  function select(id: string | null) {
+    setSelectedId(id);
+    onDirtyChange?.(id !== null && canChangeItem);
+  }
+
+  // 데이터가 이미 있으면 백그라운드 재조회가 실패해도 폼(입력값)을 그대로 둬요
+  if (selectedId !== null && !data && !isError)
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <LoadingState className="py-6" />
+      </div>
+    );
+  if (selectedId !== null && !data)
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <ErrorState title={STOCK.loadError} onRetry={() => void refetch()} className="py-6" />
+      </div>
+    );
+
+  if (!item)
+    return (
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5">
+        <StockItemPicker onSelect={select} onLeave={onCancel} />
+      </div>
+    );
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <p className="px-5 py-10 text-center text-body text-text-sub">{QUICK.placeholder}</p>
-    </div>
+    <AdjustStockPanel
+      key={item.id}
+      item={item}
+      baseDirty={canChangeItem}
+      onChangeItem={canChangeItem ? () => select(null) : undefined}
+      onDone={onDone}
+      onCancel={onCancel}
+      onDirtyChange={onDirtyChange}
+    />
   );
 }
