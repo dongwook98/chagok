@@ -7,6 +7,7 @@ import {
   CreateStockAdjustmentInputSchema,
   type InventoryItem,
   type InventoryItemList,
+  type InventoryListParams,
   InventoryListParamsSchema,
   type UpdateInventoryItemInput,
   UpdateInventoryItemInputSchema,
@@ -25,7 +26,7 @@ export class InventoryController {
   async list(
     @CurrentAuth() auth: AuthContext,
     @Query(new ZodValidationPipe(InventoryListParamsSchema))
-    query: { lowStock?: boolean },
+    query: InventoryListParams,
   ): Promise<InventoryItemList> {
     return { items: await this.inventory.list(auth.storeId, query.lowStock) };
   }

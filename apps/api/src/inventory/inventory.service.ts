@@ -10,10 +10,12 @@ import {
 import {
   applyItemUpdate,
   applyStockAdjustment,
+  fromCenti,
   isLowQuantity,
   itemCreatedSummary,
   newInventoryItem,
   stockAdjustedSummary,
+  toCenti,
 } from "@chagok/domain";
 
 import type { InventoryUnit } from "../generated/prisma/client";
@@ -78,8 +80,8 @@ export class InventoryService {
           storeId,
           name: draft.name,
           unit: draft.unit,
-          quantity: draft.quantity,
-          minQuantity: draft.minQuantity,
+          quantity: fromCenti(toCenti(draft.quantity)),
+          minQuantity: fromCenti(toCenti(draft.minQuantity)),
         },
         select: SELECT,
       });
@@ -142,35 +144,41 @@ export class InventoryService {
   async adjust(
     storeId: string,
     id: string,
-    { delta }: CreateStockAdjustmentInput,
+    input: CreateStockAdjustmentInput,
   ): Promise<InventoryItem> {
-    return this.prisma.$transaction(async (tx) => {
-      const locked = await tx.$queryRaw<{ id: string }[]>`
+    // 0.01 단위로 맞춰서 저장해요. 기록의 delta와 quantityAfter가 같은 반올림을 거쳐야 장부가 맞아요
+    const delta = fromCenti(toCenti(input.delta));
+    return this.prisma.$transaction(
+      async (tx) => {
+        const locked = await tx.$queryRaw<{ id: string }[]>`
         SELECT "id" FROM "InventoryItem"
         WHERE "id" = ${id} AND "storeId" = ${storeId} AND "archivedAt" IS NULL
         FOR UPDATE`;
-      if (locked.length === 0) throw new DomainError("NOT_FOUND");
+        if (locked.length === 0) throw new DomainError("NOT_FOUND");
 
-      // 잠근 뒤에 읽어요 (먼저 읽으면 기다리는 사이 바뀐 수량을 놓쳐요)
-      const current = await tx.inventoryItem.findUniqueOrThrow({ where: { id }, select: SELECT });
-      const { quantityAfter } = unwrap(applyStockAdjustment(toItem(current), delta, new Date()));
+        // 잠근 뒤에 읽어요 (먼저 읽으면 기다리는 사이 바뀐 수량을 놓쳐요)
+        const current = await tx.inventoryItem.findUniqueOrThrow({ where: { id }, select: SELECT });
+        const { quantityAfter } = unwrap(applyStockAdjustment(toItem(current), delta, new Date()));
 
-      const row = await tx.inventoryItem.update({
-        where: { id },
-        data: { quantity: quantityAfter },
-        select: SELECT,
-      });
-      await tx.stockAdjustment.create({ data: { itemId: id, delta, quantityAfter } });
-      const item = toItem(row);
-      await tx.activity.create({
-        data: {
-          storeId,
-          type: "stock_adjusted",
-          summary: stockAdjustedSummary(item, delta),
-          refId: id,
-        },
-      });
-      return item;
-    });
+        const row = await tx.inventoryItem.update({
+          where: { id },
+          data: { quantity: quantityAfter },
+          select: SELECT,
+        });
+        await tx.stockAdjustment.create({ data: { itemId: id, delta, quantityAfter } });
+        const item = toItem(row);
+        await tx.activity.create({
+          data: {
+            storeId,
+            type: "stock_adjusted",
+            summary: stockAdjustedSummary(item, delta),
+            refId: id,
+          },
+        });
+        return item;
+      },
+      // 같은 품목에 조정이 몰리면 잠금 대기가 기본 한도(2s/5s)를 넘겨 500이 날 수 있어서 넉넉히 둬요
+      { maxWait: 10_000, timeout: 10_000 },
+    );
   }
 }
