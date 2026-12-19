@@ -1,5 +1,5 @@
 import { dehydrate } from "@tanstack/react-query";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "./ApiError";
 import { getForwardHeaders, makeQueryClient, shouldRetryQuery } from "./queryClient";
@@ -45,5 +45,22 @@ describe("makeQueryClient", () => {
     const client = makeQueryClient({ forwardHeaders: { cookie: "sid=SECRET" } });
     await client.prefetchQuery({ queryKey: ["h"], queryFn: () => 1 });
     expect(JSON.stringify(dehydrate(client))).not.toContain("SECRET");
+  });
+
+  it("조회가 UNAUTHORIZED로 실패하면 onUnauthorized를 불러요 (다른 오류는 아니에요)", async () => {
+    const onUnauthorized = vi.fn();
+    const client = makeQueryClient({ onUnauthorized });
+    client.setDefaultOptions({ queries: { retry: false } });
+    const fail = (code: "UNAUTHORIZED" | "NOT_FOUND", status: number) =>
+      client
+        .fetchQuery({
+          queryKey: [code],
+          queryFn: () => Promise.reject(new ApiError({ code, message: "x", status })),
+        })
+        .catch(() => undefined);
+    await fail("NOT_FOUND", 404);
+    expect(onUnauthorized).not.toHaveBeenCalled();
+    await fail("UNAUTHORIZED", 401);
+    expect(onUnauthorized).toHaveBeenCalledWith(client);
   });
 });

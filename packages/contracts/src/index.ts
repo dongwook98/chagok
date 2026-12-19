@@ -1,4 +1,5 @@
 export * from "./activity.contract";
+export * from "./auth.contract";
 export * from "./closing.contract";
 export * from "./common.contract";
 export * from "./dashboard.contract";

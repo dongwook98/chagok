@@ -1,6 +1,10 @@
-import { isServer, QueryClient } from "@tanstack/react-query";
+import { isServer, QueryCache, QueryClient } from "@tanstack/react-query";
 
+import { EmptyResponseSchema } from "@chagok/contracts";
+
+import { ROUTES } from "../config";
 import { ApiError } from "./ApiError";
+import { apiFetch } from "./apiFetch";
 
 /** 서버 prefetch가 요청 헤더(쿠키)를 queryFn까지 넘기는 값 */
 export type ForwardHeaders = Record<string, string>;
@@ -30,8 +34,18 @@ export function makeQueryClient(options?: {
   forwardHeaders?: ForwardHeaders;
   /** 서버 prefetch용이면 재시도하지 않아요. 실패한 쿼리는 dehydrate되지 않고 브라우저가 다시 불러요. */
   isServerPrefetch?: boolean;
+  /** 조회가 `UNAUTHORIZED`(세션 만료·로그아웃)로 실패하면 불러요 (USER-FLOWS (e)). 브라우저 클라이언트만 써요 */
+  onUnauthorized?: (client: QueryClient) => void;
 }): QueryClient {
-  const client = new QueryClient({
+  const onUnauthorized = options?.onUnauthorized;
+  const client: QueryClient = new QueryClient({
+    queryCache: new QueryCache({
+      onError: (error) => {
+        if (onUnauthorized && error instanceof ApiError && error.code === "UNAUTHORIZED") {
+          onUnauthorized(client);
+        }
+      },
+    }),
     defaultOptions: {
       queries: {
         staleTime: 30_000,
@@ -50,6 +64,22 @@ let browserQueryClient: QueryClient | undefined;
 export function getQueryClient(): QueryClient {
   // 서버 렌더 중 실패한 쿼리를 재시도하며 응답을 붙잡지 않게 해요 (브라우저가 다시 불러와요)
   if (isServer) return makeQueryClient({ isServerPrefetch: true });
-  browserQueryClient ??= makeQueryClient();
+  browserQueryClient ??= makeQueryClient({ onUnauthorized: redirectToLogin });
   return browserQueryClient;
+}
+
+let redirectingToLogin = false;
+
+/**
+ * 세션이 끊겼을 때: 캐시를 비우고, 세션 쿠키를 지운 뒤(`POST /auth/logout`) 로그인 화면으로 가요.
+ * 쿠키를 먼저 지워야 proxy가 /login을 다시 /dashboard로 보내지 않아요. 여러 조회가 한꺼번에 실패해도 한 번만 이동해요.
+ * 전체 이동(replace)이라 남은 화면 상태도 정리되고 뒤로가기로 돌아오지 않아요.
+ */
+function redirectToLogin(client: QueryClient): void {
+  if (redirectingToLogin) return;
+  redirectingToLogin = true;
+  client.clear();
+  void apiFetch("/auth/logout", EmptyResponseSchema, { method: "POST" })
+    .catch(() => undefined)
+    .finally(() => window.location.replace(ROUTES.login));
 }

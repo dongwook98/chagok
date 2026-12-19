@@ -1,5 +1,6 @@
 import type { RequestHandler } from "msw";
 
+import { authHandlers } from "./auth";
 import { closingHandlers } from "./closings";
 import { dashboardHandler } from "./dashboard";
 import { expenseCategoryHandlers } from "./expense-categories";
@@ -22,4 +23,5 @@ export const handlers: RequestHandler[] = [
   ...expenseCategoryHandlers,
   ...inventoryHandlers,
   ...closingHandlers,
+  ...authHandlers,
 ];
