@@ -91,4 +91,4 @@ M1 목업 API는 브라우저 MSW(서비스 워커)가 아니라 **별도 목업
 - 읽는 곳은 `shared/config` 한 곳이에요. 비밀 값에 `NEXT_PUBLIC_`을 붙이지 않아요. `NEXT_PUBLIC_*`는 빌드 시점에 고정돼요. 현재 `NEXT_PUBLIC_*` 키는 없어요 (브라우저는 항상 같은 출처 `/api/v1`).
 - Turbopack이 기본이에요. webpack 전용 설정을 추가하지 않아요. `@chagok/contracts`는 소스를 직접 import해요 (`transpilePackages`).
 - 폰트는 `layout.tsx`의 Pretendard CDN `<link>`(버전 고정)예요. `next/font` 전환은 별도 PR로 논의해요.
-- 목업 API 서버는 개발에서만 띄워요. 서버 전용 env `API_ORIGIN`(기본 `http://localhost:4000`)이 rewrites와 서버 fetch의 대상이에요. **rewrites 목적지는 `next build` 때 굳어져서** `API_ORIGIN`을 빌드와 실행 양쪽에 똑같이 줘야 해요. 목업 서버 포트는 `MOCK_API_PORT`(기본 4000)예요.
+- 목업 API 서버는 개발에서만 띄워요. 서버 전용 env `API_ORIGIN`(기본 `http://localhost:4000`)이 rewrites와 서버 fetch의 대상이에요. **rewrites 목적지는 `next build` 때 굳어져서** `API_ORIGIN`을 빌드와 실행 양쪽에 똑같이 줘야 해요. 목업 서버 포트는 `MOCK_API_PORT`(기본 4000)예요. 실제 api에 붙일 땐 `pnpm dev:full`(`API_ORIGIN=http://localhost:4001`, `AUTH_REQUIRE_SESSION=1`).

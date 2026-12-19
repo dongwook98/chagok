@@ -17,6 +17,8 @@ const { values } = parseArgs({
     wait: { type: "string", default: "1500" },
     click: { type: "string", multiple: true, default: [] },
     full: { type: "boolean", default: false },
+    // `이름=값` (여러 번 가능). 실제 api 모드에서 로그인된 화면을 찍을 때 세션 쿠키를 넣어요
+    cookie: { type: "string", multiple: true, default: [] },
   },
 });
 
@@ -116,6 +118,15 @@ try {
     deviceScaleFactor: 2,
     mobile: width < 768,
   });
+  for (const pair of values.cookie) {
+    const index = pair.indexOf("=");
+    await send("Network.setCookie", {
+      name: pair.slice(0, index),
+      value: pair.slice(index + 1),
+      url: values.url,
+      httpOnly: true,
+    });
+  }
   await send("Page.navigate", { url: values.url });
   // 목업 API 지연(300~600ms)이 있어서 타이머가 아니라 실제 시간을 기다려요
   await sleep(Number(values.wait));

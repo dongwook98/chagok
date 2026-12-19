@@ -26,17 +26,17 @@ flowchart LR
   API --- D
 ```
 
-| 단계 | `/api/v1` 응답 주체                                       |
-| ---- | --------------------------------------------------------- |
-| M1   | 목업 API 서버 (MSW 핸들러를 Node HTTP로, 개발 전용)       |
-| M2   | NestJS + PostgreSQL. rewrites 대상(`API_ORIGIN`)만 바꿔요 |
+| 단계 | `/api/v1` 응답 주체                                                               |
+| ---- | --------------------------------------------------------------------------------- |
+| M1   | 목업 API 서버 (MSW 핸들러를 Node HTTP로, 개발 전용)                               |
+| M2   | NestJS + PostgreSQL. rewrites 대상(`API_ORIGIN`)만 바꿔요. 로컬은 `pnpm dev:full` |
 
 ## 2. 모노레포 구조
 
 ```
 chagok/
 ├─ apps/web          Next.js(App Router) + TS + Tailwind, 도메인 폴더
-├─ apps/api          NestJS + Prisma (M2, 하네스까지 완료)
+├─ apps/api          NestJS + Prisma (M2, 업무 엔드포인트 전부 구현)
 ├─ packages/contracts  공유 Zod 스키마·타입 (@chagok/contracts, 소스 직접 import)
 ├─ packages/domain     저장소와 무관한 비즈니스 규칙 (@chagok/domain, contracts만 의존)
 └─ docs/             design · product · architecture · api · exec-plans
@@ -237,15 +237,17 @@ flowchart LR
 - 전역 접두사 `/api/v1`, 포트 `API_PORT`(기본 4001; 목업 API 4000, web 3000)
 - 빌드: webpack + SWC(데코레이터 메타데이터). `@chagok/*`는 번들하고 나머지 의존성은 외부로 둬요 (이유는 [apps/api/README.md](../../apps/api/README.md))
 - 모든 리소스는 현재 사용자의 매장으로 범위를 제한해요 (URL에 storeId 없음)
+- 개발 시드: `pnpm db:seed`가 데모 계정(`demo@chagok.app`)과 `@chagok/domain`의 `createSeedDb`(목업과 같은 약 30일치 카페)를 DB에 넣어요. 데모 계정만 지우고 다시 만들어서 여러 번 실행해도 안전해요. 대시보드가 목업 시드와 같은 값인지 e2e가 확인해요
+- 로컬 전환: `pnpm dev:full`이 api(4001)와 web(3000)을 같이 띄우고 web에는 `API_ORIGIN=http://localhost:4001`, `AUTH_REQUIRE_SESSION=1`만 줘요 (UI 코드 변경 없음). 목업 서버는 `pnpm dev`와 화면 테스트·스크린샷 시나리오에 그대로 써요
 
 ## 8. 인증
 
-| 단계        | 방식                                                                                                                                                                                                                                                                                      |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| M1          | mock. 어떤 입력이든 통과, MSW가 가짜 세션을 만들고 쿠키 플래그로 로그인 상태 표시. 개발·테스트는 쿠키가 없으면 로그인된 상태(데모 매장), 프로덕션 빌드는 로그인 필요(fail-closed, 데모 배포는 `AUTH_DEMO_SESSION=1`). 로그아웃은 `signed-out` 쿠키 (`shared/config/auth.ts` `isSignedIn`) |
-| M2          | 이메일 + 비밀번호(`node:crypto` scrypt 해시), 세션 쿠키 `chagok_session` (`httpOnly` `SameSite=Lax`, 프로덕션에서 `Secure`, 30일 슬라이딩). 로그인 rate limit은 배포(M3) 전에 붙여요                                                                                                      |
-| 라우트 보호 | Next `proxy`(`src/proxy.ts`)가 `(app)` 그룹을 가드, 세션 없으면 `/login`. `(auth)` 그룹(`/login` `/signup`)은 세션 있으면 `/dashboard`                                                                                                                                                    |
-| M3          | 카카오 로그인 추가                                                                                                                                                                                                                                                                        |
+| 단계        | 방식                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1          | mock. 어떤 입력이든 통과, MSW가 가짜 세션을 만들고 쿠키 플래그로 로그인 상태 표시. 개발·테스트는 쿠키가 없으면 로그인된 상태(데모 매장), 프로덕션 빌드는 로그인 필요(fail-closed, 데모 배포는 `AUTH_DEMO_SESSION=1`). 로그아웃은 `signed-out` 쿠키 (`shared/config/auth.ts` `isSignedIn`)                                                                                          |
+| M2          | 이메일 + 비밀번호(`node:crypto` scrypt 해시), 세션 쿠키 `chagok_session` (`httpOnly` `SameSite=Lax`, 프로덕션에서 `Secure`, 30일 슬라이딩). 쿠키가 있어야 로그인된 것으로 봐요: 실제 api에 붙일 때는 `AUTH_REQUIRE_SESSION=1`(`pnpm dev:full`이 설정)로 "쿠키 없으면 데모 로그인"을 꺼요. `Set-Cookie`는 Next rewrites를 그대로 지나가요. 로그인 rate limit은 배포(M3) 전에 붙여요 |
+| 라우트 보호 | Next `proxy`(`src/proxy.ts`)가 `(app)` 그룹을 가드, 세션 없으면 `/login`. `(auth)` 그룹(`/login` `/signup`)은 세션 있으면 `/dashboard`                                                                                                                                                                                                                                             |
+| M3          | 카카오 로그인 추가                                                                                                                                                                                                                                                                                                                                                                 |
 
 ## 9. 날짜·시간
 

@@ -30,11 +30,11 @@
 - [x] 1. 규칙 패키지: 목업의 순수 규칙(`shared/mocks/operations/*`, `aggregate.ts`, `seed.ts`)을 `packages/domain`(`@chagok/domain`, contracts만 의존)으로 옮기고 목업이 그걸 쓰게 해요. 동작 변화 없음(기존 web 테스트 그대로 통과). ARCHITECTURE 2절·AGENTS.md 모노레포 지도 갱신
 - [x] 2. 하네스: `apps/api` 패키지, Nest 부트스트랩, Prisma 스키마 전체 + 첫 마이그레이션, Zod 검증 파이프, 오류 envelope 필터, `pnpm dev:api`, `pnpm verify`·CI에 api 포함, e2e 테스트 틀
 - [x] 3. 인증 + 매장: `POST /auth/signup·login·logout`, `GET /auth/me`, `GET·PATCH /store`, 세션 가드(현재 사용자의 매장으로 범위 제한). 가입 때 기본 카테고리 6개 생성
-- [ ] 4. 매출·지출·카테고리 (API-SPEC 6~8절, `DAY_CLOSED`·카테고리 중복·마지막 보관 규칙)
-- [ ] 5. 재고 (9절, `INSUFFICIENT_STOCK`, 조정 기록)
-- [ ] 6. 마감 (10절, 스냅샷 저장·다시 열기)
-- [ ] 7. 대시보드·운영 기록 (5·11절, activities 커서 페이지네이션)
-- [ ] 8. 전환: web을 NestJS에 붙여 8개 화면 수동 확인(390·1280), 실제 로그인 흐름 확인, 개발 시드 스크립트, 문서(ARCHITECTURE·API-SPEC·AGENTS.md) 갱신
+- [x] 4. 매출·지출·카테고리 (API-SPEC 6~8절, `DAY_CLOSED`·카테고리 중복·마지막 보관 규칙)
+- [x] 5. 재고 (9절, `INSUFFICIENT_STOCK`, 조정 기록)
+- [x] 6. 마감 (10절, 스냅샷 저장·다시 열기)
+- [x] 7. 대시보드·운영 기록 (5·11절, activities 커서 페이지네이션)
+- [x] 8. 전환: web을 NestJS에 붙여 8개 화면 수동 확인(390·1280), 실제 로그인 흐름 확인, 개발 시드 스크립트, 문서(ARCHITECTURE·API-SPEC·AGENTS.md) 갱신. `pnpm dev:full`(api + web, `API_ORIGIN`·`AUTH_REQUIRE_SESSION=1`만 바꿈, UI 코드 변경 없음), `pnpm db:seed`(데모 계정), 목업에 `GET /activities` 추가
 
 ## 슬라이스 완료 기준
 

@@ -2,7 +2,7 @@
 
 차곡 백엔드예요. NestJS 11(Express) + Prisma 7 + PostgreSQL 17. 요청·응답 모양은 `@chagok/contracts`의 Zod 스키마를 그대로 쓰고(API를 따로 정의하지 않아요), 비즈니스 규칙은 `@chagok/domain`을 불러 써요. 기준 문서는 [API-SPEC](../../docs/api/API-SPEC.md), [DATA-MODEL](../../docs/architecture/DATA-MODEL.md), [ARCHITECTURE 7절](../../docs/architecture/ARCHITECTURE.md#7-api-m2)이에요.
 
-지금은 하네스(부트스트랩·검증·오류 처리·DB 스키마·테스트 틀), `GET /api/v1/health`, 인증·매장(`/auth/*`, `/store`), 매출·지출·카테고리(`/sales`, `/expenses`, `/expense-categories`)가 있어요. 나머지는 [002 실행 계획](../../docs/exec-plans/active/002-backend.md) 순서대로 붙여요.
+API-SPEC의 업무 엔드포인트를 전부 구현했어요: 인증·매장(`/auth/*`, `/store`), 매출·지출·카테고리, 재고, 마감, 대시보드, 운영 기록(`/activities`)과 `GET /health`. [002 실행 계획](../../docs/exec-plans/active/002-backend.md)의 마지막 단계(web 전환)까지 끝났어요.
 
 ## 실행
 
@@ -22,9 +22,34 @@ pnpm --filter @chagok/api db:migrate   # 마이그레이션 적용 (+ Prisma 클
 | 테스트              | `pnpm --filter @chagok/api test` (e2e가 DB를 써서 `pnpm db:up` 먼저)                        |
 | 스키마 바꾸기       | `prisma/schema.prisma` 수정 → `pnpm --filter @chagok/api db:migrate -- --name <이름>`       |
 | 마이그레이션 적용만 | `pnpm --filter @chagok/api db:deploy`                                                       |
+| 개발 데이터 넣기    | `pnpm db:seed` (아래 "개발 시드")                                                           |
+| web까지 같이 띄우기 | `pnpm dev:full` (아래 "web에 붙이기")                                                       |
 
 - `dev`·`build`·`typecheck`·`test`는 먼저 `prisma generate`를 돌려요 (`src/generated/prisma`, git에 없어요). 새로 체크아웃해도 그냥 동작해요.
 - DB가 꺼져 있으면 테스트가 바로 `먼저 pnpm db:up으로 PostgreSQL을 띄워 주세요`라고 알려줘요.
+
+## 개발 시드와 데모 계정
+
+`pnpm db:seed`(루트 또는 `pnpm --filter @chagok/api db:seed`)가 개발 DB에 데모 계정과 약 30일치 카페 데이터를 넣어요. 목업 서버와 같은 `@chagok/domain`의 `createSeedDb`라서 화면이 목업과 같은 모양이에요 (매출 69건·지출 26건·재고 8품목·마감 27건·운영 기록 134건 안팎, 오늘은 마감 전).
+
+| 항목     | 값                                     |
+| -------- | -------------------------------------- |
+| 이메일   | `demo@chagok.app`                      |
+| 비밀번호 | `chagok1234` (개발 DB 전용)            |
+| 매장     | 민지네 카페 (카페, 시작 시재 50,000원) |
+
+- 여러 번 실행해도 안전해요: 데모 계정만 지우고(매장·세션·데이터가 cascade로 같이 지워져요) 다시 만들어요. 다른 계정은 건드리지 않아요. 데모 계정으로 입력한 것도 지워져요.
+- `DATABASE_URL`이 가리키는 DB에 넣어요. 테스트 DB(`TEST_DATABASE_URL`)가 아니에요. 운영 DB에는 쓰지 않아요.
+- 비밀번호 해시는 api의 `src/auth/password.ts`를 그대로 써요 (`src/seed/demo-seed.ts`). 실행기는 `scripts/seed.ts`(tsx).
+
+## web에 붙이기
+
+```bash
+pnpm db:up && pnpm db:seed   # DB와 데모 데이터
+pnpm dev:full                # api(4001) + web(3000). 목업 서버는 안 떠요
+```
+
+web에는 `API_ORIGIN=http://localhost:4001`(rewrites·서버 fetch 대상)과 `AUTH_REQUIRE_SESSION=1`만 줘요. 쿠키가 없으면 `/login`이고, 로그인하면 api가 `chagok_session`을 내려줘요(`Set-Cookie`는 Next rewrites를 그대로 지나가요). UI 코드는 그대로예요. `pnpm dev`(목업)는 이전과 같아요.
 
 ## 환경 변수 (`apps/api/.env`, 커밋하지 않아요)
 
