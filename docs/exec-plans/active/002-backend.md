@@ -1,6 +1,6 @@
 # 002 — 백엔드 (M2: NestJS + Prisma + PostgreSQL)
 
-> 상태: **초안**. 아래 "정할 것"을 사용자와 정한 뒤 확정해요.
+> 상태: **확정** (2026-12-19, 결정은 아래 "결정" 절).
 
 ## 목표
 
@@ -20,16 +20,17 @@
 
 ## 진행 순서
 
-각 단계는 이슈 → 브랜치 → PR → `/code-review` → 사용자 승인 후 머지예요. 1단계 뒤로는 001처럼 슬라이스별 병렬 스레드가 가능해요.
+각 단계는 이슈 → 브랜치 → PR → `/code-review` → 사용자 승인 후 머지예요. 3단계(인증) 뒤로는 001처럼 슬라이스별 병렬 스레드가 가능해요.
 
 - [ ] 0. 스파이크: Windows + Node 20.10에서 `embedded-postgres` + Prisma 6 + NestJS 11이 실제로 뜨는지 확인 (버린 브랜치여도 돼요, 결과만 이 문서에 기록)
-- [ ] 1. 하네스: `apps/api` 패키지, Nest 부트스트랩, Prisma 스키마 전체 + 첫 마이그레이션, Zod 검증 파이프, 오류 envelope 필터, `pnpm dev:api`, `pnpm verify`·CI에 api 포함, e2e 테스트 틀
-- [ ] 2. 인증 + 매장: `POST /auth/signup·login·logout`, `GET /auth/me`, `GET·PATCH /store`, 세션 가드(현재 사용자의 매장으로 범위 제한). 가입 때 기본 카테고리 6개 생성
-- [ ] 3. 매출·지출·카테고리 (API-SPEC 6~8절, `DAY_CLOSED`·카테고리 중복·마지막 보관 규칙)
-- [ ] 4. 재고 (9절, `INSUFFICIENT_STOCK`, 조정 기록)
-- [ ] 5. 마감 (10절, 스냅샷 저장·다시 열기)
-- [ ] 6. 대시보드·운영 기록 (5·11절, activities 커서 페이지네이션)
-- [ ] 7. 전환: web을 NestJS에 붙여 8개 화면 수동 확인(390·1280), 실제 로그인 흐름 확인, 개발 시드 스크립트, 문서(ARCHITECTURE·API-SPEC·AGENTS.md) 갱신
+- [ ] 1. 규칙 패키지: 목업의 순수 규칙(`shared/mocks/operations/*`, `aggregate.ts`, `seed.ts`)을 `packages/domain`(`@chagok/domain`, contracts만 의존)으로 옮기고 목업이 그걸 쓰게 해요. 동작 변화 없음(기존 web 테스트 그대로 통과). ARCHITECTURE 2절·AGENTS.md 모노레포 지도 갱신
+- [ ] 2. 하네스: `apps/api` 패키지, Nest 부트스트랩, Prisma 스키마 전체 + 첫 마이그레이션, Zod 검증 파이프, 오류 envelope 필터, `pnpm dev:api`, `pnpm verify`·CI에 api 포함, e2e 테스트 틀
+- [ ] 3. 인증 + 매장: `POST /auth/signup·login·logout`, `GET /auth/me`, `GET·PATCH /store`, 세션 가드(현재 사용자의 매장으로 범위 제한). 가입 때 기본 카테고리 6개 생성
+- [ ] 4. 매출·지출·카테고리 (API-SPEC 6~8절, `DAY_CLOSED`·카테고리 중복·마지막 보관 규칙)
+- [ ] 5. 재고 (9절, `INSUFFICIENT_STOCK`, 조정 기록)
+- [ ] 6. 마감 (10절, 스냅샷 저장·다시 열기)
+- [ ] 7. 대시보드·운영 기록 (5·11절, activities 커서 페이지네이션)
+- [ ] 8. 전환: web을 NestJS에 붙여 8개 화면 수동 확인(390·1280), 실제 로그인 흐름 확인, 개발 시드 스크립트, 문서(ARCHITECTURE·API-SPEC·AGENTS.md) 갱신
 
 ## 슬라이스 완료 기준
 
@@ -60,15 +61,18 @@
 
 목업 서버와 NestJS가 같은 명세를 구현하므로, 같은 요청 시나리오(가입 → 매출 추가 → 마감 → 마감된 날 수정 시도 → …)를 두 서버에 보내 응답 모양과 오류 코드를 비교해요. 목업이 화면 테스트의 기준으로 남는 동안 둘이 어긋나지 않게 해 줘요.
 
-## 정할 것 (사용자 결정)
+## 결정 (2026-12-19, 사용자)
 
-1. **도메인 규칙 공유**: 목업의 순수 규칙(`shared/mocks/operations/*`, `aggregate.ts`, `seed.ts`)을 새 패키지 `packages/domain`으로 옮겨 목업과 api가 같이 쓸까요? 추천은 **옮기기**예요 — 규칙이 한 곳에 있어 어긋날 일이 없어요. 대신 집계는 api에서 SQL로 다시 짜요(메모리 배열 계산은 데이터가 쌓이면 느려요). 대안은 api가 규칙을 새로 짜고 동등성 테스트로만 맞추는 거예요.
-2. **로컬 DB**: `embedded-postgres`(npm, 관리자 권한 불필요, 진짜 PostgreSQL) vs 무료 클라우드 Postgres(Neon 등, 네트워크·계정 필요). 추천은 **embedded-postgres**.
-3. **목업 서버의 미래**: M2 이후에도 web 테스트·스크린샷용으로 유지(추천) vs 지우고 web 테스트도 api에 붙이기.
-4. **배포**: 이번 단계에 넣을지. 추천은 **빼기** — ARCHITECTURE 11절대로 M3에서 정해요.
+| 질문             | 결정                                     | 이유                                                                                                         |
+| ---------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| 도메인 규칙 공유 | `packages/domain`으로 옮겨 목업·api 공유 | 규칙이 한 곳이라 어긋나지 않아요. 집계만 api에서 SQL로 다시 짜요 (메모리 배열 계산은 데이터가 쌓이면 느려요) |
+| 로컬 DB          | `embedded-postgres`                      | 관리자 권한·계정 없이 진짜 PostgreSQL. CI는 Actions 서비스 컨테이너                                          |
+| 목업 서버        | 유지                                     | web 화면 테스트·스크린샷 시나리오(빈·에러 상태)에 계속 써요                                                  |
+| 배포             | 이번 단계에서 빼요                       | ARCHITECTURE 11절대로 M3에서 비용·운영 부담을 비교해 정해요                                                  |
 
 ## Do Not Touch
 
 - `docs/design/DECISIONS.md` — 사용자 승인 없이 수정하지 않아요
+- `packages/contracts`는 계속 `zod`만 의존해요. `packages/domain`은 contracts만 의존하고 web·api를 import하지 않아요
 - web UI 코드 — 전환은 `API_ORIGIN`으로만. 화면을 고쳐야 하면 명세가 어긋났다는 뜻이라 명세부터 봐요
 - 이유 없이 새 의존성을 추가하지 않아요. Node 20.10 제약 때문에 버전은 고정해요
