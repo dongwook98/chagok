@@ -8,6 +8,7 @@
 - 포맷: `pnpm format` (Prettier로 전체 정리), 확인만 `pnpm format:check`
 - 개발 서버: `pnpm dev` (Next http://localhost:3000 + 목업 API http://localhost:4000, 같이 떠요)
 - 빌드: `pnpm --filter @chagok/web build`
+- DB(PostgreSQL 17, Docker): `pnpm db:up` / `pnpm db:down` / `pnpm db:reset`. 접속 정보는 `.env.example`
 
 ## 모노레포 지도
 

@@ -52,5 +52,8 @@ pnpm exec node apps/web/scripts/screenshot.mjs --url http://localhost:3000/dashb
 ## 환경 메모
 
 - Node 26 LTS (`.nvmrc`). 시스템에 Node가 없거나 낮아도 루트 `package.json`의 `devEngines.runtime`(`onFail: download`) 덕분에 `pnpm install` 뒤 `pnpm run …` 스크립트는 pnpm이 받은 Node 26으로 돌아요. 직접 `node`를 부를 땐 `pnpm exec node`를 써요
+- DB: PostgreSQL 17을 `docker-compose.yml`로 띄워요. `pnpm db:up`(헬스체크까지 기다려요) · `pnpm db:down` · `pnpm db:logs` · `pnpm db:reset`(볼륨 삭제 후 다시 생성). 개발 DB `chagok`, e2e 테스트 DB `chagok_test`, 접속 정보는 `.env.example`
+  - Windows에 `docker`가 없으면 `scripts/db.mjs`가 WSL 안의 docker로 실행해요. WSL Ubuntu 준비: `wsl -u root -e bash -c "apt-get install -y docker.io docker-compose-v2 && usermod -aG docker $USER && systemctl enable --now docker"` (WSL2 + systemd). 포트 5432는 Windows `localhost`로 열려요
+  - Docker Desktop을 쓰면 그대로 `docker compose`가 불려요
 - Windows 체크아웃은 CRLF일 수 있어서 Prettier는 `endOfLine: "auto"`예요 (저장소 내용은 LF).
 - hook은 `pnpm install` 때 `prepare` 스크립트로 설치돼요. 안 걸리면 `pnpm prepare`
