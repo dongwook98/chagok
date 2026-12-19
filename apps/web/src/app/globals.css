@@ -207,6 +207,10 @@
 @utility pb-tabbar {
   padding-bottom: calc(3.5rem + env(safe-area-inset-bottom) + 1.5rem);
 }
+/* 하단 고정 CTA(마감하기)가 하단 탭 바로 위에 붙도록 (sticky). 데스크탑에서는 쓰지 않아요 */
+@utility bottom-tabbar {
+  bottom: calc(3.5rem + env(safe-area-inset-bottom) + 0.75rem);
+}
 
 /* 시트·다이얼로그·토스트 모션. reduced-motion이면 아래 전역 규칙이 꺼요 */
 @keyframes chagok-fade-in {

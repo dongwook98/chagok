@@ -173,3 +173,36 @@ describe("MoneyField (모바일 <768)", () => {
     expect(input).toHaveValue("4");
   });
 });
+
+describe("MoneyField allowEmpty · typing (마감의 실제 현금)", () => {
+  function EmptyableField() {
+    const [value, setValue] = useState<number | null>(null);
+    return (
+      <>
+        <MoneyField
+          allowEmpty
+          typing
+          required
+          label="실제 현금"
+          value={value}
+          onChange={setValue}
+        />
+        <output>{value === null ? "빈 칸" : String(value)}</output>
+      </>
+    );
+  }
+
+  it("모바일에서도 OS 숫자 키보드로 직접 입력하고, 비우면 null이에요", () => {
+    stubWide(false);
+    render(<EmptyableField />);
+    const input = screen.getByLabelText("실제 현금");
+    expect(input).toHaveAttribute("inputMode", "numeric");
+    expect(input).not.toHaveAttribute("readonly");
+    expect(input).toHaveAttribute("aria-required", "true");
+    expect(input).toHaveValue("");
+    fireEvent.change(input, { target: { value: "130000" } });
+    expect(input).toHaveValue("130,000");
+    fireEvent.change(input, { target: { value: "" } });
+    expect(screen.getByText("빈 칸")).toBeInTheDocument();
+  });
+});

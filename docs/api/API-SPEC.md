@@ -263,7 +263,7 @@
 { "date": "2026-12-18", "status": "closed", "salesByMethod": { "card": 300000, "cash": 82000, "transfer": 0, "delivery": 100000 }, "expenseTotal": 120000, "startingCash": 50000, "cashExpected": 132000, "cashCounted": 130000, "cashDiff": -2000, "memo": "동전 부족", "closedAt": "2026-12-18T14:00:00Z", "reopenedAt": null }
 ```
 
-`POST /closings/2026-12-18/reopen` → `status: "reopened"`, `reopenedAt` 채움. 다시 마감하면 스냅샷을 덮어써요. `cashExpected = startingCash + 현금 매출`, `cashDiff = cashCounted − cashExpected`. `startingCash`·`cashCounted`는 0 이상 정수, `memo`는 선택(200자). 이미 마감된 날 재마감 → `CONFLICT`, 마감 안 된 날 재오픈 → `CONFLICT`.
+`POST /closings/2026-12-18/reopen` → `status: "reopened"`, `reopenedAt` 채움. 다시 마감하면 스냅샷을 덮어써요. `cashExpected = startingCash + 현금 매출`, `cashDiff = cashCounted − cashExpected`. `startingCash`·`cashCounted`는 0 이상 정수, `memo`는 선택(200자). 이미 마감된 날 재마감 → `CONFLICT`, 마감 안 된 날 재오픈 → `CONFLICT`. 미래 날짜 마감 → `VALIDATION_ERROR`(`VAL.date.future`). 요청의 `cashCounted`는 필수예요(폼에서 아직 안 센 `null`이면 `VAL.cashCounted.required`).
 
 ## 11. Activities
 
