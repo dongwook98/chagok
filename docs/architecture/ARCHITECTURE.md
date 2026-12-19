@@ -36,7 +36,7 @@ flowchart LR
 ```
 chagok/
 ├─ apps/web          Next.js(App Router) + TS + Tailwind, 도메인 폴더
-├─ apps/api          NestJS + Prisma (M2, 지금은 건드리지 않음)
+├─ apps/api          NestJS + Prisma (M2, 하네스까지 완료)
 ├─ packages/contracts  공유 Zod 스키마·타입 (@chagok/contracts, 소스 직접 import)
 ├─ packages/domain     저장소와 무관한 비즈니스 규칙 (@chagok/domain, contracts만 의존)
 └─ docs/             design · product · architecture · api · exec-plans
@@ -231,9 +231,11 @@ flowchart LR
 | `dashboard`          | 대시보드 집계           |
 | `activities`         | 운영 기록               |
 
-- 요청 검증: contracts 스키마를 쓰는 Zod 검증 파이프
-- 영속성: Prisma + PostgreSQL ([DATA-MODEL](DATA-MODEL.md))
-- 오류: 예외 필터가 공통 오류 envelope(`{ error: { code, message, details? } }`)을 만들어요
+- 요청 검증: contracts 스키마를 쓰는 `ZodValidationPipe`. 실패 문구·`details`는 목업과 같은 `@chagok/domain`의 `validationErrorBody`로 만들어요
+- 영속성: Prisma 7 + PostgreSQL ([DATA-MODEL](DATA-MODEL.md)), pg 드라이버 어댑터
+- 오류: 서비스가 `DomainError(code)`를 던지고, 전역 예외 필터가 공통 오류 envelope(`{ error: { code, message, details? } }`)과 HTTP 상태(`ERROR_STATUS`)로 바꿔요. 오류 코드별 상태·기본 문구는 `@chagok/domain`에 한 벌만 있고 목업도 같은 걸 써요
+- 전역 접두사 `/api/v1`, 포트 `API_PORT`(기본 4001; 목업 API 4000, web 3000)
+- 빌드: webpack + SWC(데코레이터 메타데이터). `@chagok/*`는 번들하고 나머지 의존성은 외부로 둬요 (이유는 [apps/api/README.md](../../apps/api/README.md))
 - 모든 리소스는 현재 사용자의 매장으로 범위를 제한해요 (URL에 storeId 없음)
 
 ## 8. 인증

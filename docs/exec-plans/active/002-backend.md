@@ -28,7 +28,7 @@
 - [x] 0. 업그레이드: Node 26 LTS(`devEngines`·`.nvmrc`), 20.10 때문에 고정한 의존성 풀기(tailwindcss, eslint, vitest, jsdom, prettier-plugin-tailwindcss, msw 서비스 워커는 `msw init`으로), 전체 `pnpm verify:full`·화면 확인
 - [x] 0.5. DB 개발 환경: WSL Docker Engine 설치, 루트 `docker-compose.yml`(postgres:17, 볼륨, 헬스체크), `pnpm db:up`/`db:down`, CONTRIBUTING에 준비 방법
 - [x] 1. 규칙 패키지: 목업의 순수 규칙(`shared/mocks/operations/*`, `aggregate.ts`, `seed.ts`)을 `packages/domain`(`@chagok/domain`, contracts만 의존)으로 옮기고 목업이 그걸 쓰게 해요. 동작 변화 없음(기존 web 테스트 그대로 통과). ARCHITECTURE 2절·AGENTS.md 모노레포 지도 갱신
-- [ ] 2. 하네스: `apps/api` 패키지, Nest 부트스트랩, Prisma 스키마 전체 + 첫 마이그레이션, Zod 검증 파이프, 오류 envelope 필터, `pnpm dev:api`, `pnpm verify`·CI에 api 포함, e2e 테스트 틀
+- [x] 2. 하네스: `apps/api` 패키지, Nest 부트스트랩, Prisma 스키마 전체 + 첫 마이그레이션, Zod 검증 파이프, 오류 envelope 필터, `pnpm dev:api`, `pnpm verify`·CI에 api 포함, e2e 테스트 틀
 - [ ] 3. 인증 + 매장: `POST /auth/signup·login·logout`, `GET /auth/me`, `GET·PATCH /store`, 세션 가드(현재 사용자의 매장으로 범위 제한). 가입 때 기본 카테고리 6개 생성
 - [ ] 4. 매출·지출·카테고리 (API-SPEC 6~8절, `DAY_CLOSED`·카테고리 중복·마지막 보관 규칙)
 - [ ] 5. 재고 (9절, `INSUFFICIENT_STOCK`, 조정 기록)
@@ -59,7 +59,17 @@
 | 비밀번호  | `argon2` (프리빌트 바이너리라 빌드 도구 불필요)                                                                                                     |
 | 집계      | 대시보드·마감 미리보기는 SQL `groupBy`/`sum`으로 계산, 저장하지 않음 (마감 스냅샷만 저장)                                                           |
 | 운영 기록 | 변경과 같은 트랜잭션에서 `Activity` 추가 (append-only)                                                                                              |
+| 빌드      | **webpack + SWC** (`nest build`·`nest start --watch`), 테스트는 vitest + `unplugin-swc`. 아래 "빌드 도구 결정" 참고                                 |
 | 테스트    | vitest + supertest, 테스트마다 트랜잭션 롤백 또는 스키마 초기화. 로컬은 compose의 Postgres(테스트 전용 DB `chagok_test`), CI는 서비스 컨테이너      |
+
+### 빌드 도구 결정 (2단계)
+
+- 제약: `@chagok/contracts`·`domain`은 TS 소스를 그대로 export하고(패키징 변경 없음), Nest DI는 데코레이터 메타데이터(`emitDecoratorMetadata`)가 필요해요.
+- esbuild·tsx는 메타데이터를 만들지 못해서 제외. `tsc`/`nest build`(tsc)는 출력에 `@chagok/*`의 `.ts`가 남고, Node 26도 `node_modules` 안 `.ts`는 실행하지 않아서 제외.
+- 선택: **webpack + `swc-loader`**(Nest CLI의 webpack 모드). SWC가 메타데이터를 만들고, `@chagok/*`만 번들하며 나머지 `node_modules`는 외부로 둬요(`webpack-node-externals`). `nest start --watch`가 같은 설정으로 다시 빌드·재시작해요. 테스트는 vitest + `unplugin-swc`로 같은 SWC 설정을 써요.
+- 확인: `build` 산출물(`dist/main.js`)을 `node`로 띄워 `GET /api/v1/health` 200, `dev` 재빌드 동작.
+- Prisma 클라이언트는 새 `prisma-client` generator(`moduleFormat = "cjs"`, `src/generated/prisma`, git 제외)이고 `dev`·`build`·`typecheck`·`test` 스크립트가 먼저 `prisma generate`를 돌려요.
+- 테스트는 vitest 프로젝트 둘: `unit`(DB 없이)과 `e2e`(`test/*.e2e.test.ts`, global setup이 테스트 DB에 `migrate deploy`). CI는 `services: postgres`에 `chagok_test` 하나만 만들어 두 주소를 같게 둬요.
 
 ### 동등성 테스트
 

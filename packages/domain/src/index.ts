@@ -24,6 +24,7 @@ export {
   msUntilKstMidnight,
   todayKst,
 } from "./date";
+export { buildErrorBody, DEFAULT_ERROR_MESSAGE, ERROR_STATUS, validationErrorBody } from "./errors";
 export { formatManWon, formatQuantity, formatSignedWon, formatWon } from "./format";
 export { ERROR_MESSAGES } from "./messages";
 export { addQuantity, fromCenti, hasAtMostTwoDecimals, isLowQuantity, toCenti } from "./quantity";

@@ -1,6 +1,67 @@
 # apps/api
 
-자리만 잡아 둔 디렉터리예요. NestJS + Prisma + PostgreSQL 백엔드는 다음 단계에서 만들어요.
+차곡 백엔드예요. NestJS 11(Express) + Prisma 7 + PostgreSQL 17. 요청·응답 모양은 `@chagok/contracts`의 Zod 스키마를 그대로 쓰고(API를 따로 정의하지 않아요), 비즈니스 규칙은 `@chagok/domain`을 불러 써요. 기준 문서는 [API-SPEC](../../docs/api/API-SPEC.md), [DATA-MODEL](../../docs/architecture/DATA-MODEL.md), [ARCHITECTURE 7절](../../docs/architecture/ARCHITECTURE.md#7-api-m2)이에요.
 
-- 반드시 `@chagok/contracts`의 Zod 스키마를 그대로 사용해야 해요 (API 모양을 따로 정의하지 않아요).
-- 지금은 `package.json`이 없어서 `pnpm -r` 대상에서 빠져요.
+지금은 하네스(부트스트랩·검증·오류 처리·DB 스키마·테스트 틀)와 `GET /api/v1/health`만 있어요. 업무 엔드포인트는 [002 실행 계획](../../docs/exec-plans/active/002-backend.md)의 3단계부터 붙여요.
+
+## 실행
+
+처음 한 번:
+
+```bash
+pnpm install
+pnpm db:up                          # PostgreSQL 17 (Docker). 개발 DB chagok, 테스트 DB chagok_test
+cp apps/api/.env.example apps/api/.env
+pnpm --filter @chagok/api db:migrate   # 마이그레이션 적용 (+ Prisma 클라이언트 생성)
+```
+
+| 하고 싶은 일        | 명령                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| 개발 서버 (watch)   | `pnpm dev:api` → http://localhost:4001/api/v1/health (포트는 `.env`의 `API_PORT`)           |
+| 빌드 + 실행         | `pnpm --filter @chagok/api build` → `pnpm --filter @chagok/api start` (`node dist/main.js`) |
+| 테스트              | `pnpm --filter @chagok/api test` (e2e가 DB를 써서 `pnpm db:up` 먼저)                        |
+| 스키마 바꾸기       | `prisma/schema.prisma` 수정 → `pnpm --filter @chagok/api db:migrate -- --name <이름>`       |
+| 마이그레이션 적용만 | `pnpm --filter @chagok/api db:deploy`                                                       |
+
+- `dev`·`build`·`typecheck`·`test`는 먼저 `prisma generate`를 돌려요 (`src/generated/prisma`, git에 없어요). 새로 체크아웃해도 그냥 동작해요.
+- DB가 꺼져 있으면 테스트가 바로 `먼저 pnpm db:up으로 PostgreSQL을 띄워 주세요`라고 알려줘요.
+
+## 환경 변수 (`apps/api/.env`, 커밋하지 않아요)
+
+| 이름                | 용도                                                          |
+| ------------------- | ------------------------------------------------------------- |
+| `DATABASE_URL`      | 개발 서버가 쓰는 DB                                           |
+| `TEST_DATABASE_URL` | e2e 전용 DB. 테스트가 마이그레이션을 적용하고 테이블을 비워요 |
+| `API_PORT`          | 기본 4001 (목업 API 4000, web 3000과 겹치지 않아요)           |
+
+## 구조
+
+```
+src/
+  main.ts            부트스트랩 (.env 읽기, 포트)
+  app.setup.ts       전역 접두사 /api/v1 + 오류 필터. 서버와 e2e가 같이 써요
+  app.module.ts
+  health/            GET /health
+  prisma/            PrismaService (pg 어댑터, 시작 때 연결·종료 때 해제)
+  shared/            ZodValidationPipe, DomainError, AllExceptionsFilter, 직렬화 helper
+  generated/prisma/  Prisma 클라이언트 (자동 생성, git 제외)
+prisma/              schema.prisma, migrations/
+test/                e2e (*.e2e.test.ts), global-setup(마이그레이션), helpers(앱 생성·테이블 비우기)
+```
+
+## 규칙 한눈에
+
+- **검증**: `@Body(new ZodValidationPipe(Schema))`. 실패는 `400 VALIDATION_ERROR` + `details[{ path, message }]` (목업과 같은 문구).
+- **오류**: 서비스는 `throw new DomainError(code, message?, details?)`. domain 규칙이 돌려준 실패는 `unwrap(result)`로 던져요. 전역 필터가 `{ error: { code, message, details? } }`와 코드별 HTTP 상태(`@chagok/domain`의 `ERROR_STATUS`)로 바꿔요. 알 수 없는 예외는 `INTERNAL` 500이고 스택은 로그에만 남아요.
+- **직렬화**: 금액 `BigInt`↔`number`, 수량 `Decimal`→`number`, `@db.Date`↔`YYYY-MM-DD`는 `src/shared/serialize.ts`로만 바꿔요 (영업일은 UTC 자정 `Date`로 저장하고 시간대 보정을 하지 않아요).
+- **import**: api는 web을 import하지 않아요. `@chagok/contracts`·`@chagok/domain`만 공유해요.
+
+## 빌드 방식 (왜 webpack + SWC인가)
+
+`@chagok/contracts`·`domain`은 TS 소스를 그대로 export해요(빌드 단계 없음). 그런데 Nest DI는 데코레이터 메타데이터가 필요해서 esbuild·tsx로는 안 돼요.
+
+- **번들 (`nest build`, webpack + `swc-loader`)**: SWC가 데코레이터 메타데이터를 만들고, `@chagok/*`는 번들에 넣어요(Node가 `node_modules` 안의 `.ts`를 직접 못 읽어요). 나머지 의존성은 번들하지 않고 런타임에 require해요. 설정은 `webpack.config.cjs`.
+- **테스트 (vitest + `unplugin-swc`)**: 같은 SWC 설정이에요.
+- **dev (`nest start --watch`)**: 같은 webpack 설정으로 다시 빌드하고 다시 띄워요.
+
+`consistent-type-imports` ESLint 규칙은 이 패키지에서만 꺼요. 생성자 타입을 `import type`으로 바꾸면 Nest 주입이 깨져요.

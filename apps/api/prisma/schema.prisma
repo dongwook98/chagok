@@ -1,0 +1,190 @@
+// DATA-MODEL.md 3절과 같은 모델이에요. 바꿀 때 문서도 같이 고쳐요.
+// 금액은 최대 9,999,999,999라 int4를 넘어서 BigInt, 수량은 Decimal(10,2)예요.
+// 응답에서 number로 바꾸는 건 src/shared/serialize.ts가 맡아요.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum BusinessType {
+  cafe
+  dessert
+  bakery
+  restaurant
+  etc
+}
+
+enum InventoryUnit {
+  ea
+  kg
+  L
+}
+
+// 저장되는 값은 closed·reopened뿐이에요 (기록이 없는 날은 응답에서 open)
+enum ClosingStatus {
+  closed
+  reopened
+}
+
+enum ActivityType {
+  sale_created     @map("sale.created")
+  sale_updated     @map("sale.updated")
+  sale_deleted     @map("sale.deleted")
+  expense_created  @map("expense.created")
+  expense_updated  @map("expense.updated")
+  expense_deleted  @map("expense.deleted")
+  stock_adjusted   @map("stock.adjusted")
+  item_created     @map("item.created")
+  day_closed       @map("day.closed")
+  day_reopened     @map("day.reopened")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  store        Store?
+  sessions     Session[]
+}
+
+// id는 무작위 토큰의 sha256 해시예요 (토큰 자체는 쿠키에만 있어요)
+model Session {
+  id        String   @id
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Store {
+  id                  String            @id @default(cuid())
+  userId              String            @unique
+  name                String
+  businessType        BusinessType
+  defaultStartingCash BigInt            @default(0)
+  createdAt           DateTime          @default(now())
+  user                User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  salesEntries        SalesEntry[]
+  expenseCategories   ExpenseCategory[]
+  expenses            Expense[]
+  inventoryItems      InventoryItem[]
+  dailyClosings       DailyClosing[]
+  activities          Activity[]
+}
+
+model SalesEntry {
+  id           String   @id @default(cuid())
+  storeId      String
+  businessDate DateTime @db.Date
+  card         BigInt   @default(0)
+  cash         BigInt   @default(0)
+  transfer     BigInt   @default(0)
+  delivery     BigInt   @default(0)
+  memo         String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  store        Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, businessDate])
+}
+
+model ExpenseCategory {
+  id         String    @id @default(cuid())
+  storeId    String
+  name       String
+  sortOrder  Int
+  isDefault  Boolean   @default(false)
+  archivedAt DateTime?
+  store      Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  expenses   Expense[]
+
+  @@index([storeId])
+}
+
+model Expense {
+  id           String          @id @default(cuid())
+  storeId      String
+  businessDate DateTime        @db.Date
+  categoryId   String
+  amount       BigInt
+  memo         String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  store        Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  category     ExpenseCategory @relation(fields: [categoryId], references: [id])
+
+  @@index([storeId, businessDate])
+  @@index([storeId, categoryId])
+}
+
+model InventoryItem {
+  id          String            @id @default(cuid())
+  storeId     String
+  name        String
+  unit        InventoryUnit
+  quantity    Decimal           @db.Decimal(10, 2)
+  minQuantity Decimal           @db.Decimal(10, 2)
+  archivedAt  DateTime?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  store       Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  adjustments StockAdjustment[]
+
+  @@index([storeId])
+}
+
+model StockAdjustment {
+  id            String        @id @default(cuid())
+  itemId        String
+  delta         Decimal       @db.Decimal(10, 2)
+  quantityAfter Decimal       @db.Decimal(10, 2)
+  createdAt     DateTime      @default(now())
+  item          InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId, createdAt])
+}
+
+// 마감 스냅샷. salesByMethod는 결제수단별 네 컬럼으로 풀어 저장해요
+model DailyClosing {
+  id            String        @id @default(cuid())
+  storeId       String
+  businessDate  DateTime      @db.Date
+  status        ClosingStatus
+  salesCard     BigInt
+  salesCash     BigInt
+  salesTransfer BigInt
+  salesDelivery BigInt
+  expenseTotal  BigInt
+  startingCash  BigInt
+  cashExpected  BigInt
+  cashCounted   BigInt
+  cashDiff      BigInt
+  memo          String?
+  closedAt      DateTime
+  reopenedAt    DateTime?
+  store         Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@unique([storeId, businessDate])
+}
+
+// append-only. 대상이 사라져도 기록은 남겨서 refId에 FK를 걸지 않아요
+model Activity {
+  id        String       @id @default(cuid())
+  storeId   String
+  type      ActivityType
+  summary   String
+  refId     String?
+  createdAt DateTime     @default(now())
+  store     Store        @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, createdAt(sort: Desc), id(sort: Desc)])
+}

@@ -7,6 +7,7 @@
 ```mermaid
 erDiagram
   User ||--|| Store : owns
+  User ||--o{ Session : has
   Store ||--o{ SalesEntry : has
   Store ||--o{ ExpenseCategory : has
   Store ||--o{ Expense : has
@@ -20,6 +21,12 @@ erDiagram
     string id PK
     string email UK
     string passwordHash
+    datetime createdAt
+  }
+  Session {
+    string id PK "토큰 해시"
+    string userId FK
+    datetime expiresAt
     datetime createdAt
   }
   Store {
@@ -96,11 +103,11 @@ erDiagram
 
 | 항목       | 규칙                                                                                        |
 | ---------- | ------------------------------------------------------------------------------------------- |
-| 금액       | 정수 원(KRW), 최대 9,999,999,999                                                            |
+| 금액       | 정수 원(KRW), 최대 9,999,999,999. int4(약 21억)를 넘어서 DB는 `BigInt`, API는 `number`      |
 | 수량       | 소수 둘째 자리까지 `decimal(10,2)`                                                          |
 | 영업일     | `businessDate` = KST 달력 날짜 `YYYY-MM-DD`                                                 |
 | 타임스탬프 | ISO-8601 UTC                                                                                |
-| ID         | 문자열(cuid 또는 uuid, M2에서 확정)                                                         |
+| ID         | 문자열 **cuid** (Prisma `@default(cuid())`, M2에서 확정)                                    |
 | 범위       | 모든 매장 소속 데이터는 `storeId`로 범위가 제한돼요                                         |
 | 파생 값    | 일 합계·월 누적·결제수단 비율·카테고리별 지출은 계산하고 저장하지 않아요 (마감 스냅샷 제외) |
 
@@ -244,6 +251,25 @@ erDiagram
 | `day.closed` `day.reopened`                           | 마감·재오픈 |
 
 수정·삭제·추가 불가(append-only). 대상이 사라져도 기록은 유지돼요.
+
+### 3.10 Session (M2, 인증)
+
+| 필드      | 타입     | 제약     | 비고                                                                      |
+| --------- | -------- | -------- | ------------------------------------------------------------------------- |
+| id        | string   | PK       | 무작위 토큰의 sha256 해시. 토큰 자체는 쿠키에만 있고 DB에 저장하지 않아요 |
+| userId    | string   | FK       | User 삭제 시 같이 삭제. 인덱스 `(userId)`                                 |
+| expiresAt | datetime | not null | 30일, 요청 때마다 슬라이딩 갱신                                           |
+| createdAt | datetime | not null |                                                                           |
+
+- 쿠키 `chagok_session`(`httpOnly`). 응답 스키마(contracts)에는 나오지 않아요.
+
+### 3.11 Prisma 매핑 메모
+
+- `DailyClosing.salesByMethod`(json)는 컬럼 네 개(`salesCard` `salesCash` `salesTransfer` `salesDelivery`)로 풀어 저장해요. API 응답에서 `salesByMethod` 객체로 다시 묶어요.
+- `DailyClosing.cashCounted`·`cashDiff`는 마감 기록이 있으면 항상 값이 있어요. 응답의 `null`은 기록이 없는 `open`(미리보기)일 때만이에요.
+- `Activity.type`은 DB enum이라 점 대신 밑줄 이름(`sale_created`)이고 `@map("sale.created")`로 DB·API 값은 점 표기예요.
+- 영업일(`@db.Date`)은 UTC 자정 `Date`로 주고받고 시간대 보정을 하지 않아요 (`apps/api/src/shared/serialize.ts`).
+- 스키마 원본은 `apps/api/prisma/schema.prisma`예요. 바꿀 때 이 문서도 같이 고쳐요.
 
 ## 4. 파생 값
 

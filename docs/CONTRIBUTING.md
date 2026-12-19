@@ -55,5 +55,7 @@ pnpm exec node apps/web/scripts/screenshot.mjs --url http://localhost:3000/dashb
 - DB: PostgreSQL 17을 `docker-compose.yml`로 띄워요. `pnpm db:up`(헬스체크까지 기다려요) · `pnpm db:down` · `pnpm db:logs` · `pnpm db:reset`(볼륨 삭제 후 다시 생성). 개발 DB `chagok`, e2e 테스트 DB `chagok_test`, 접속 정보는 `.env.example`
   - Windows에 `docker`가 없으면 `scripts/db.mjs`가 WSL 안의 docker로 실행해요. WSL Ubuntu 준비: `wsl -u root -e bash -c "apt-get install -y docker.io docker-compose-v2 && usermod -aG docker $USER && systemctl enable --now docker"` (WSL2 + systemd). 포트 5432는 Windows `localhost`로 열려요
   - Docker Desktop을 쓰면 그대로 `docker compose`가 불려요
+  - WSL은 아무 프로세스도 없으면 몇 분 뒤 꺼지면서 컨테이너도 같이 멈춰요. 오래 작업할 땐 다른 터미널에서 `wsl -e sleep infinity`를 켜 두거나 `pnpm db:up`을 다시 해요
+- api(`pnpm dev:api`)와 api 테스트(`pnpm test`·`pnpm verify`)는 DB가 필요해서 **`pnpm db:up`을 먼저** 해요. 처음엔 `cp apps/api/.env.example apps/api/.env` 하고 `pnpm --filter @chagok/api db:migrate`. 자세한 건 [apps/api/README.md](../apps/api/README.md). 커밋 때 api 파일을 건드리면 관련 e2e가 돌아서 DB가 꺼져 있으면 hook이 실패해요
 - Windows 체크아웃은 CRLF일 수 있어서 Prettier는 `endOfLine: "auto"`예요 (저장소 내용은 LF).
 - hook은 `pnpm install` 때 `prepare` 스크립트로 설치돼요. 안 걸리면 `pnpm prepare`
