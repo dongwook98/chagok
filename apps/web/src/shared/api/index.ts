@@ -12,10 +12,11 @@ export {
   SALES_QUERY_KEY,
 } from "./query-prefixes";
 export {
+  beginSignOut,
+  endSignOut,
   type ForwardHeaders,
   getForwardHeaders,
   getQueryClient,
   makeQueryClient,
-  setSigningOut,
   shouldRetryQuery,
 } from "./queryClient";
