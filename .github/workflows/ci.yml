@@ -44,3 +44,5 @@ jobs:
       - run: pnpm verify
       - run: pnpm --filter @chagok/web build
       - run: pnpm --filter @chagok/api build
+      # 목업 서버와 api가 같은 요청에 같은 응답을 주는지 (api 빌드 산출물과 위의 PostgreSQL이 필요해요)
+      - run: pnpm test:parity

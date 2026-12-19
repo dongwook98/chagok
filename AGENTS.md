@@ -4,7 +4,8 @@
 
 ## 명령어
 
-- 검증: `pnpm verify` (format:check + typecheck + lint + test, 전체 워크스페이스), 빌드까지 `pnpm verify:full`, 커밋 전 빠른 검사 `pnpm check`
+- 검증: `pnpm verify` (format:check + typecheck + lint + test, 전체 워크스페이스), 빌드·동등성 테스트까지 `pnpm verify:full`, 커밋 전 빠른 검사 `pnpm check`
+- 목업 ↔ 실제 api 동등성 테스트: `pnpm test:parity` (api 빌드 `pnpm --filter @chagok/api build`와 DB `pnpm db:up`이 먼저 필요해서 `pnpm verify`에는 없고 `verify:full`·CI에서 돌아요. [tests/parity/README.md](tests/parity/README.md))
 - 포맷: `pnpm format` (Prettier로 전체 정리), 확인만 `pnpm format:check`
 - 개발 서버: `pnpm dev` (Next http://localhost:3000 + 목업 API http://localhost:4000, 같이 떠요), api만 `pnpm dev:api` (http://localhost:4001/api/v1, DB 필요), **실제 api에 붙여서 `pnpm dev:full`** (api 4001 + web 3000, 목업 없음, DB 필요)
 - 개발 데이터: `pnpm db:seed` (데모 계정 `demo@chagok.app`과 약 30일치 카페 데이터를 개발 DB에 넣어요. 다시 실행하면 새로 만들어요. 비밀번호는 [apps/api/README.md](apps/api/README.md))
@@ -17,6 +18,7 @@
 - `apps/api` — NestJS 11 + Prisma 7 + PostgreSQL. API-SPEC의 업무 엔드포인트를 전부 구현했어요 (인증·매장·매출·지출·카테고리·재고·마감·대시보드·운영 기록, [002 계획](docs/exec-plans/active/002-backend.md) 완료). 실행·테스트·시드는 [apps/api/README.md](apps/api/README.md). 테스트에 DB가 필요해서 `pnpm db:up` 먼저
 - `packages/contracts` — 공유 Zod 스키마와 타입 (`@chagok/contracts`, 소스 직접 import)
 - `packages/domain` — 저장소와 무관한 비즈니스 규칙·집계·시드·날짜/금액 함수 (`@chagok/domain`, contracts만 의존). 목업 서버와 api가 같이 써요
+- `tests/parity` — 목업 서버와 실제 api를 같은 요청 시나리오로 비교하는 동등성 테스트 (`@chagok/parity-tests`, 두 서버를 HTTP로만 비교해서 web·api 코드를 import하지 않아요)
 - `docs/design/` — 제품·디자인 결정, `docs/exec-plans/` — 실행 계획
 
 ## 폴더 구조와 import 규칙
@@ -66,7 +68,7 @@ apps/web/src/
 | --------- | -------------------------------- | ------------------ | ------------------------------------------------------------- |
 | 빠른 검사 | 커밋할 때 자동 (pre-commit hook) | `pnpm check`       | 스테이징된 파일 포맷(Prettier) → lint 자동 수정 → 관련 테스트 |
 | 전체 검사 | PR 올리기 전 (로컬)              | `pnpm verify`      | 포맷 검사 + 타입 검사 + lint + 전체 테스트                    |
-| CI        | PR마다 (GitHub Actions)          | `pnpm verify:full` | verify + 빌드                                                 |
+| CI        | PR마다 (GitHub Actions)          | `pnpm verify:full` | verify + 빌드 + 동등성 테스트 (`pnpm test:parity`)            |
 
 - hook을 건너뛰지 않아요 (`--no-verify`, `SKIP_SIMPLE_GIT_HOOKS` 금지).
 - **CI가 통과하지 않은 PR은 머지하지 않아요.** `main`은 브랜치 보호가 켜져 있어서 `verify + build` 체크가 통과해야 머지돼요(관리자 포함). force push·브랜치 삭제도 막혀 있어요.

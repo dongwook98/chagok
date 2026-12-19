@@ -42,3 +42,9 @@ export type MockScenarioInput = z.infer<typeof MockScenarioInputSchema>;
 
 /** 본문 없는 성공 응답(204 등)의 스키마. 삭제 요청의 `apiFetch`에 넘겨요 */
 export const EmptyResponseSchema = z.undefined();
+
+/**
+ * 요청 본문이 JSON 객체여야 한다는 공통 규칙. 모든 본문 스키마가 객체라서, 본문이 없거나 깨졌을 때
+ * 목업(`request.json()` 실패 → `undefined`)과 api(body-parser 오류)가 이 스키마로 같은 오류를 만들어요.
+ */
+export const RequestBodyObjectSchema = z.object({});

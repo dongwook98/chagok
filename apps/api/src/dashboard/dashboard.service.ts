@@ -56,8 +56,12 @@ export class DashboardService {
             storeId_businessDate: { storeId, businessDate: businessDateToDate(date) },
           },
         }),
-        // 보관된 품목은 재고 부족에 넣지 않아요
-        this.prisma.inventoryItem.findMany({ where: { storeId, archivedAt: null } }),
+        // 보관된 품목은 재고 부족에 넣지 않아요. 순서는 GET /inventory-items와 같은 추가순이에요
+        // (ORDER BY가 없으면 행을 고칠 때마다 DB의 물리 순서가 바뀌어서 대시보드 재고 부족 목록 순서가 흔들려요)
+        this.prisma.inventoryItem.findMany({
+          where: { storeId, archivedAt: null },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        }),
         this.prisma.activity.findMany({
           where: { storeId },
           orderBy: [...ACTIVITY_ORDER],
