@@ -16,5 +16,6 @@ export {
   getForwardHeaders,
   getQueryClient,
   makeQueryClient,
+  setSigningOut,
   shouldRetryQuery,
 } from "./queryClient";

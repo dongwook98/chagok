@@ -2,7 +2,7 @@ import { dehydrate } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "./ApiError";
-import { getForwardHeaders, makeQueryClient, shouldRetryQuery } from "./queryClient";
+import { getForwardHeaders, makeQueryClient, setSigningOut, shouldRetryQuery } from "./queryClient";
 
 const apiError = (status: number) => new ApiError({ code: "INTERNAL", message: "x", status });
 
@@ -62,6 +62,25 @@ describe("makeQueryClient", () => {
     expect(onUnauthorized).not.toHaveBeenCalled();
     await fail("UNAUTHORIZED", 401);
     expect(onUnauthorized).toHaveBeenCalledWith(client);
+  });
+
+  it("직접 로그아웃하는 동안에는 UNAUTHORIZED여도 부르지 않아요 (#72)", async () => {
+    const onUnauthorized = vi.fn();
+    const client = makeQueryClient({ onUnauthorized });
+    client.setDefaultOptions({ queries: { retry: false } });
+    setSigningOut(true);
+    try {
+      await client
+        .fetchQuery({
+          queryKey: ["auth", "me"],
+          queryFn: () =>
+            Promise.reject(new ApiError({ code: "UNAUTHORIZED", message: "x", status: 401 })),
+        })
+        .catch(() => undefined);
+      expect(onUnauthorized).not.toHaveBeenCalled();
+    } finally {
+      setSigningOut(false);
+    }
   });
 
   it("저장이 UNAUTHORIZED여도 부르고, meta.authRedirect=false(로그인)면 부르지 않아요", async () => {

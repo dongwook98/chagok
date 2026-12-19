@@ -30,6 +30,17 @@ export function shouldRetryQuery(failureCount: number, error: Error): boolean {
  * 차곡 QueryClient 기본값 (PITFALLS 4). `staleTime`은 서버에서 hydrate한 데이터를
  * 클라이언트가 바로 다시 받지 않게 0보다 크게 둬요.
  */
+let signingOut = false;
+
+/**
+ * 직접 로그아웃하는 동안에는 `UNAUTHORIZED`를 "세션 만료"로 보지 않아요 (#72).
+ * 로그아웃 요청이 서버 세션을 지운 직후, 화면에 남은 조회가 401을 받으면 만료 처리(`/login?expired=1`)가
+ * 로그아웃 이동(`/login`)을 덮어써요. 로그아웃이 실패하면 다시 꺼요.
+ */
+export function setSigningOut(active: boolean): void {
+  signingOut = active;
+}
+
 export function makeQueryClient(options?: {
   forwardHeaders?: ForwardHeaders;
   /** 서버 prefetch용이면 재시도하지 않아요. 실패한 쿼리는 dehydrate되지 않고 브라우저가 다시 불러요. */
@@ -42,6 +53,7 @@ export function makeQueryClient(options?: {
 }): QueryClient {
   const onUnauthorized = options?.onUnauthorized;
   const handleAuthError = (error: Error) => {
+    if (signingOut) return;
     if (onUnauthorized && error instanceof ApiError && error.code === "UNAUTHORIZED") {
       onUnauthorized(client);
     }
