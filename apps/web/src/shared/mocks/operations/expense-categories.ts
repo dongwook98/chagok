@@ -3,28 +3,11 @@ import type {
   ExpenseCategory,
   UpdateExpenseCategoryInput,
 } from "@chagok/contracts";
+import { checkCanArchiveCategory, checkCategoryName, nextCategorySortOrder } from "@chagok/domain";
 
 import type { MockDb } from "../db";
 import { nextId } from "./common";
 import { fail, ok, type OpResult } from "./result";
-
-const DUPLICATE_MESSAGE = "이미 있는 카테고리예요";
-const LAST_CATEGORY_MESSAGE = "카테고리는 하나 이상 있어야 해요";
-
-/** 이름 중복은 보관되지 않은 카테고리끼리만 따져요 (대소문자·앞뒤 공백 무시) */
-function isDuplicateName(db: MockDb, name: string, exceptId?: string): boolean {
-  const key = name.trim().toLowerCase();
-  return db.expenseCategories.some(
-    (category) => category.id !== exceptId && category.name.trim().toLowerCase() === key,
-  );
-}
-
-function duplicateFailure() {
-  return fail("CONFLICT", {
-    message: DUPLICATE_MESSAGE,
-    details: [{ path: ["name"], message: DUPLICATE_MESSAGE }],
-  });
-}
 
 /** `GET /expense-categories` — 보관 제외, `sortOrder` 순 */
 export function listExpenseCategories(db: MockDb): ExpenseCategory[] {
@@ -36,15 +19,15 @@ export function createExpenseCategory(
   db: MockDb,
   input: CreateExpenseCategoryInput,
 ): OpResult<ExpenseCategory> {
-  const name = input.name.trim();
-  if (isDuplicateName(db, name)) return duplicateFailure();
+  const checked = checkCategoryName(db.expenseCategories, input.name);
+  if (!checked.ok) return checked;
   const category: ExpenseCategory = {
     id: nextId("c", [
       ...db.expenseCategories.map((c) => c.id),
       ...db.archived.expenseCategories.map((c) => c.id),
     ]),
-    name,
-    sortOrder: Math.max(-1, ...db.expenseCategories.map((c) => c.sortOrder)) + 1,
+    name: checked.value,
+    sortOrder: nextCategorySortOrder(db.expenseCategories),
     isDefault: false,
   };
   db.expenseCategories.push(category);
@@ -64,8 +47,9 @@ export function updateExpenseCategory(
   const current = db.expenseCategories[index];
   if (!current) return fail("NOT_FOUND");
 
-  const name = input.name?.trim() ?? current.name;
-  if (isDuplicateName(db, name, id)) return duplicateFailure();
+  const checked = checkCategoryName(db.expenseCategories, input.name ?? current.name, id);
+  if (!checked.ok) return checked;
+  const name = checked.value;
 
   const updated: ExpenseCategory = {
     ...current,
@@ -86,7 +70,8 @@ export function archiveExpenseCategory(db: MockDb, id: string): OpResult<null> {
   const index = db.expenseCategories.findIndex((category) => category.id === id);
   const current = db.expenseCategories[index];
   if (!current) return fail("NOT_FOUND");
-  if (db.expenseCategories.length <= 1) return fail("CONFLICT", { message: LAST_CATEGORY_MESSAGE });
+  const archivable = checkCanArchiveCategory(db.expenseCategories);
+  if (!archivable.ok) return archivable;
 
   db.expenseCategories.splice(index, 1);
   db.archived.expenseCategories.push(current);

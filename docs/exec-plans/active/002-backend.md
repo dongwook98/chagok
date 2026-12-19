@@ -27,7 +27,7 @@
 
 - [x] 0. 업그레이드: Node 26 LTS(`devEngines`·`.nvmrc`), 20.10 때문에 고정한 의존성 풀기(tailwindcss, eslint, vitest, jsdom, prettier-plugin-tailwindcss, msw 서비스 워커는 `msw init`으로), 전체 `pnpm verify:full`·화면 확인
 - [x] 0.5. DB 개발 환경: WSL Docker Engine 설치, 루트 `docker-compose.yml`(postgres:17, 볼륨, 헬스체크), `pnpm db:up`/`db:down`, CONTRIBUTING에 준비 방법
-- [ ] 1. 규칙 패키지: 목업의 순수 규칙(`shared/mocks/operations/*`, `aggregate.ts`, `seed.ts`)을 `packages/domain`(`@chagok/domain`, contracts만 의존)으로 옮기고 목업이 그걸 쓰게 해요. 동작 변화 없음(기존 web 테스트 그대로 통과). ARCHITECTURE 2절·AGENTS.md 모노레포 지도 갱신
+- [x] 1. 규칙 패키지: 목업의 순수 규칙(`shared/mocks/operations/*`, `aggregate.ts`, `seed.ts`)을 `packages/domain`(`@chagok/domain`, contracts만 의존)으로 옮기고 목업이 그걸 쓰게 해요. 동작 변화 없음(기존 web 테스트 그대로 통과). ARCHITECTURE 2절·AGENTS.md 모노레포 지도 갱신
 - [ ] 2. 하네스: `apps/api` 패키지, Nest 부트스트랩, Prisma 스키마 전체 + 첫 마이그레이션, Zod 검증 파이프, 오류 envelope 필터, `pnpm dev:api`, `pnpm verify`·CI에 api 포함, e2e 테스트 틀
 - [ ] 3. 인증 + 매장: `POST /auth/signup·login·logout`, `GET /auth/me`, `GET·PATCH /store`, 세션 가드(현재 사용자의 매장으로 범위 제한). 가입 때 기본 카테고리 6개 생성
 - [ ] 4. 매출·지출·카테고리 (API-SPEC 6~8절, `DAY_CLOSED`·카테고리 중복·마지막 보관 규칙)

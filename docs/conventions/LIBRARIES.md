@@ -14,7 +14,7 @@
 | UI 부품     | shadcn/ui (필요할 때 한 개씩 복사)              | MUI, Chakra 등 통째로 설치하는 UI 키트    |
 | 아이콘      | lucide-react                                    | 다른 아이콘 세트, 이모지                  |
 | 차트        | Recharts (shadcn `chart`)                       | Chart.js, D3 직접                         |
-| 날짜        | `Intl` + `shared/lib/date`                      | dayjs, date-fns, moment                   |
+| 날짜        | `Intl` + `@chagok/domain` date                  | dayjs, date-fns, moment                   |
 | API 모킹    | MSW 2                                           | json-server, 하드코딩 목업                |
 | 테스트      | Vitest + Testing Library + MSW                  | Jest, Enzyme                              |
 | 에러 경계   | react-error-boundary (`AsyncBoundary` 안에서만) | 직접 만든 클래스 ErrorBoundary            |
@@ -49,10 +49,10 @@
 | 무엇               | 위치                                                                         |
 | ------------------ | ---------------------------------------------------------------------------- |
 | 핸들러             | `shared/mocks/handlers/<resource>.ts`                                        |
-| 메모리 DB·시드     | `shared/mocks/db.ts`, `seed.ts` (약 30일치 카페)                             |
+| 메모리 DB·시드     | `shared/mocks/db.ts`, `packages/domain/src/seed.ts` (약 30일치 카페)         |
 | 목업 API 서버      | `http-server.ts` (`createMockServer`), 실행기 `apps/web/scripts/mock-api.ts` |
 | 테스트 서버        | 테스트 파일에서 `setupServer` (`msw/node`)                                   |
-| 테스트 데이터 빌더 | `shared/mocks/builders.ts` (`buildSale({ cash: 30000 })`)                    |
+| 테스트 데이터 빌더 | `@chagok/domain/testing` (`buildSale({ cash: 30000 })`)                      |
 
 - `http` + `HttpResponse`, 요청은 contracts로 `safeParse`, 응답은 API-SPEC envelope, 지연 300~600ms, 오류 시뮬레이션은 `?__error=<CODE>` ([API-SPEC](../api/API-SPEC.md#m1-msw-구현-메모)).
 - 서비스 워커(`setupWorker`)와 `public/mockServiceWorker.js`는 쓰지 않아요 ([RENDERING 1.1](RENDERING.md#11-목업-api-서버-2026-12-18-결정)).

@@ -3,6 +3,8 @@
  * 문구를 바꿀 때는 UX-WRITING을 먼저 고치고 여기를 맞춰요.
  */
 
+import { ERROR_MESSAGES } from "@chagok/domain";
+
 export const BTN = {
   save: "저장",
   cancel: "취소",
@@ -29,19 +31,17 @@ export const BTN = {
 /** 필드 검증 문구(`VAL.*`)는 contracts 스키마와 같은 값을 써요 (한 곳에서만 정해요) */
 export { VAL } from "@chagok/contracts";
 
-/** UX-WRITING 4. 서버 `message`가 있으면 그것을 우선하지만, 기본 문구는 이 표예요 */
+/**
+ * UX-WRITING 4. 서버 `message`가 있으면 그것을 우선하지만, 기본 문구는 이 표예요.
+ * 서버가 만드는 문구(`CONFLICT_*`·`LOGIN_FAILED` 등)는 @chagok/domain의 `ERROR_MESSAGES`와 같은 값이에요.
+ */
 export const ERR = {
+  ...ERROR_MESSAGES,
   VALIDATION_ERROR: "입력한 내용을 다시 확인해 주세요",
   UNAUTHORIZED: "로그인이 필요해요",
-  LOGIN_FAILED: "이메일 또는 비밀번호를 확인해 주세요",
   FORBIDDEN: "이 작업을 할 수 없어요",
   NOT_FOUND: "찾을 수 없어요. 이미 삭제됐을 수 있어요",
   CONFLICT: "이미 처리된 요청이에요. 새로고침한 뒤 다시 해 주세요",
-  CONFLICT_EMAIL: "이미 가입된 이메일이에요",
-  CONFLICT_CATEGORY_NAME: "이미 있는 카테고리예요",
-  CONFLICT_LAST_CATEGORY: "카테고리는 하나 이상 있어야 해요",
-  CONFLICT_ALREADY_CLOSED: "이미 마감한 날이에요",
-  CONFLICT_NOT_CLOSED: "마감하지 않은 날이에요",
   DAY_CLOSED: "마감된 날은 수정할 수 없어요. 마감을 다시 열어주세요",
   INSUFFICIENT_STOCK: "재고가 부족해서 줄일 수 없어요",
   INTERNAL: "문제가 생겼어요. 잠시 후 다시 시도해 주세요",

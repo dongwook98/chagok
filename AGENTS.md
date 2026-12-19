@@ -15,6 +15,7 @@
 - `apps/web` — Next.js(App Router) + TypeScript + Tailwind. 도메인 폴더 구조 (`src/app, domains, shared`)
 - `apps/api` — 자리만 있음. NestJS + Prisma + PostgreSQL은 다음 단계 (지금은 건드리지 않음)
 - `packages/contracts` — 공유 Zod 스키마와 타입 (`@chagok/contracts`, 소스 직접 import)
+- `packages/domain` — 저장소와 무관한 비즈니스 규칙·집계·시드·날짜/금액 함수 (`@chagok/domain`, contracts만 의존). 목업 서버와 api가 같이 써요
 - `docs/design/` — 제품·디자인 결정, `docs/exec-plans/` — 실행 계획
 
 ## 폴더 구조와 import 규칙
@@ -85,7 +86,7 @@ apps/web/src/
 - 제품·디자인 결정(기준 문서): [docs/design/DECISIONS.md](docs/design/DECISIONS.md)
 - 디자인 시스템: [docs/design/DESIGN-SYSTEM.md](docs/design/DESIGN-SYSTEM.md) (색·타이포 [COLOR-TYPOGRAPHY](docs/design/COLOR-TYPOGRAPHY.md), [COMPONENT-GUIDE](docs/design/COMPONENT-GUIDE.md), [RESPONSIVE-GUIDE](docs/design/RESPONSIVE-GUIDE.md))
 - 브랜드: [docs/design/BRAND-GUIDE.md](docs/design/BRAND-GUIDE.md)
-- 현재 실행 계획: [docs/exec-plans/active/001-mvp.md](docs/exec-plans/active/001-mvp.md)
+- 현재 실행 계획: [docs/exec-plans/active/002-backend.md](docs/exec-plans/active/002-backend.md)
 - 제품 요구사항: [docs/product/PRD.md](docs/product/PRD.md)
 - 아키텍처: [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md)
 - 데이터 모델: [docs/architecture/DATA-MODEL.md](docs/architecture/DATA-MODEL.md)

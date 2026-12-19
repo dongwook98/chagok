@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@chagok/contracts": "workspace:*",
+    "@chagok/domain": "workspace:*",
     "@hookform/resolvers": "^7.0.22",
     "@tanstack/react-query": "^5.108.7",
     "clsx": "^2.1.1",

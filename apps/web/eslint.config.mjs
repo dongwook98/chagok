@@ -100,7 +100,7 @@ const domainRules = [
 
 /**
  * 코드 컨벤션 규칙 (docs/conventions). 문서의 "(lint)" 표시 규칙이 여기서 강제돼요.
- * 같은 설정이 packages/contracts/eslint.config.mjs에도 있어요. 바꿀 때 같이 바꿔요.
+ * 같은 설정이 packages/contracts·packages/domain의 eslint.config.mjs에도 있어요. 바꿀 때 같이 바꿔요.
  */
 const IMPORT_GROUPS = [
   ["^\\u0000"], // 부수 효과 import (CSS 등)

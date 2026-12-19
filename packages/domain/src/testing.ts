@@ -1,3 +1,4 @@
+/** 테스트 전용 데이터 빌더 (`@chagok/domain/testing`). 호출 순서에 따라 바뀌는 id 카운터가 있어서 메인 진입점에는 넣지 않아요 */
 import type { Activity, Closing, Expense, InventoryItem, SalesEntry } from "@chagok/contracts";
 
 /** 테스트 데이터 빌더. 필요한 값만 덮어쓰고 나머지는 유효한 기본값이에요 */

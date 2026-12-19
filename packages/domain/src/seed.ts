@@ -16,9 +16,9 @@ import {
   PAYMENT_METHODS,
 } from "@chagok/contracts";
 
-import { addDays, dayOfWeek, formatWon, todayKst } from "@/shared/lib";
-
-import type { MockDb } from "./db";
+import { addDays, dayOfWeek, todayKst } from "./date";
+import { formatWon } from "./format";
+import type { SeedData } from "./seed-data";
 
 /** 같은 날짜면 같은 데이터가 나오게 하는 고정 시드 */
 const SEED = 20261218;
@@ -76,7 +76,7 @@ function createCategories(): ExpenseCategory[] {
 }
 
 /** 방금 가입한 새 매장: 기본 카테고리만 있고 나머지는 비어 있어요 */
-export function createEmptyDb(): MockDb {
+export function createEmptyDb(): SeedData {
   return {
     store: { id: "s_1", name: "내 매장", businessType: "cafe", defaultStartingCash: 0 },
     expenseCategories: createCategories(),
@@ -132,7 +132,7 @@ const INGREDIENT_MEMOS = ["원두", "우유", "과일", "시럽", "빵 재료", 
  * 작은 카페의 최근 30일 데이터. `todayKst(now)` 기준이고 난수는 고정 시드라서
  * 같은 날 다시 시작하면 같은 값이에요. 오늘은 마감 전(`open`)이에요.
  */
-export function createSeedDb(now: Date): MockDb {
+export function createSeedDb(now: Date): SeedData {
   const today = todayKst(now);
   const rng = createRng(SEED);
   const db = createEmptyDb();

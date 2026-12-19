@@ -1,10 +1,10 @@
 import { http, HttpResponse } from "msw";
 
 import { DashboardQuerySchema, DashboardSchema } from "@chagok/contracts";
+import { buildDashboard } from "@chagok/domain";
 
 import { todayKst } from "@/shared/lib";
 
-import { buildDashboard } from "../aggregate";
 import { getDb } from "../db";
 import { validationErrorResponse } from "../errors";
 
