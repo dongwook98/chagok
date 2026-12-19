@@ -9,13 +9,16 @@ import {
 import { IsoDateSchema, WonSchema } from "./primitives";
 import { VAL } from "./validation";
 
+/** 표시 순서 상한. DB int4 안에 넉넉히 들어가서 다음 순서(+1)도 넘치지 않아요 */
+export const SORT_ORDER_MAX = 1_000_000;
+
 /** 지출 카테고리 (DATA-MODEL 3.4). 보관된 카테고리는 목록에서 빠지고 `archivedAt`은 응답에 싣지 않아요 */
 export const ExpenseCategoryEntitySchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1, { error: "카테고리 이름을 입력해 주세요" }).max(20, {
     error: "카테고리 이름은 20자까지 입력할 수 있어요",
   }),
-  sortOrder: z.number().int().nonnegative(),
+  sortOrder: z.number().int().nonnegative().max(SORT_ORDER_MAX),
   isDefault: z.boolean(),
 });
 export type ExpenseCategory = z.infer<typeof ExpenseCategoryEntitySchema>;
@@ -88,7 +91,12 @@ export type CreateExpenseCategoryInput = z.input<typeof CreateExpenseCategoryInp
 export const UpdateExpenseCategoryInputSchema = z
   .object({
     name: CategoryNameInputSchema.optional(),
-    sortOrder: z.number().int().nonnegative().optional(),
+    sortOrder: z
+      .number()
+      .int()
+      .nonnegative()
+      .max(SORT_ORDER_MAX, { error: "표시 순서가 너무 커요" })
+      .optional(),
   })
   .refine((value) => Object.values(value).some((field) => field !== undefined), {
     error: VAL.update.empty,
