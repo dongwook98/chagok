@@ -37,11 +37,16 @@ export function sumSales(items: readonly SalesEntry[]): { total: number; byMetho
   return { total, byMethod };
 }
 
+/** 0이 아닌 결제수단만 ["카드 120,000원", "현금 30,000원"] */
+export function listMethods(amounts: SalesByMethod): string[] {
+  return PAYMENT_METHODS.filter((method: PaymentMethod) => amounts[method] > 0).map(
+    (method) => `${PAYMENT_METHOD_LABELS[method]} ${formatWon(amounts[method])}`,
+  );
+}
+
 /** 0이 아닌 결제수단만 "카드 120,000원 · 현금 30,000원" (separator로 이어요) */
 export function describeMethods(amounts: SalesByMethod, separator = " · "): string {
-  return PAYMENT_METHODS.filter((method: PaymentMethod) => amounts[method] > 0)
-    .map((method) => `${PAYMENT_METHOD_LABELS[method]} ${formatWon(amounts[method])}`)
-    .join(separator);
+  return listMethods(amounts).join(separator);
 }
 
 const KST_CLOCK = new Intl.DateTimeFormat("ko-KR", {

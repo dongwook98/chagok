@@ -1,4 +1,5 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { Plus } from "lucide-react";
 import type { Metadata } from "next";
 
 import { QuickEntryButton } from "@/domains/app-shell";
@@ -13,7 +14,14 @@ export default async function SalesPage() {
   await prefetchSalesScreen(queryClient, getServerBusinessDate());
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <SalesScreen addAction={<QuickEntryButton type="sale">{BTN.addSale}</QuickEntryButton>} />
+      <SalesScreen
+        addAction={
+          <QuickEntryButton type="sale">
+            <Plus className="size-5" aria-hidden="true" />
+            {BTN.addSale}
+          </QuickEntryButton>
+        }
+      />
     </HydrationBoundary>
   );
 }

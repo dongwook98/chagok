@@ -34,7 +34,7 @@ export function SalesTrendCard({ className }: { className?: string }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-title-3 text-text">매출 추이</h2>
-          <p className="mt-0.5 text-label text-text-sub">{label}</p>
+          <p className="num mt-0.5 text-label text-text-sub">{label}</p>
         </div>
         <SegmentedControl
           aria-label="추이 구간"

@@ -57,7 +57,7 @@ export function DateField({
         onChange={(event) => onChange(event.target.value)}
         onBlur={onBlur}
         className={cn(
-          "num h-12 w-full min-w-0 rounded-control bg-surface-sunken px-4 text-body text-text outline-none read-only:cursor-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:text-text-disabled",
+          "num h-12 w-full min-w-0 rounded-control bg-surface-sunken px-4 text-body text-text read-only:cursor-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:text-text-disabled",
           error && "outline-2 outline-offset-0 outline-danger",
         )}
       />

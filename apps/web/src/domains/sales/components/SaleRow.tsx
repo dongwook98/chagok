@@ -1,4 +1,5 @@
 import { ChevronRight, TrendingUp } from "lucide-react";
+import { Fragment } from "react";
 
 import type { SalesEntry } from "@chagok/contracts";
 
@@ -6,7 +7,7 @@ import { SALES } from "@/shared/config";
 import { formatMonthDay, formatWon } from "@/shared/lib";
 import { Amount } from "@/shared/ui";
 
-import { describeMethods, formatSaleTime } from "../model/sales-list";
+import { describeMethods, formatSaleTime, listMethods } from "../model/sales-list";
 
 type SaleRowProps = {
   sale: SalesEntry;
@@ -18,8 +19,7 @@ type SaleRowProps = {
  * `ListItem`과 같은 모양이지만 제목이 `Amount`(tabular-nums)라서 직접 그려요. 누르면 수정 시트.
  */
 export function SaleRow({ sale, onSelect }: SaleRowProps) {
-  const methods = describeMethods(sale);
-  const description = [methods, sale.memo].filter(Boolean).join(" · ");
+  const methods = listMethods(sale);
   return (
     <li className="border-b border-border last:border-b-0">
       <button
@@ -37,7 +37,19 @@ export function SaleRow({ sale, onSelect }: SaleRowProps) {
         </span>
         <span className="min-w-0 flex-1">
           <Amount value={sale.total} className="block text-body-strong" />
-          <span className="num block truncate text-label text-text-sub">{description}</span>
+          {/* 좁은 화면에서도 금액이 잘리지 않게 결제수단 단위로 줄바꿈하고, 메모만 말줄임해요 (SALES 2 "매출 행") */}
+          <span className="num block text-label text-text-sub">
+            {methods.map((method, index) => (
+              <Fragment key={method}>
+                {/* 점 앞은 줄바꿈 안 되는 공백이라 다음 줄이 "·"로 시작하지 않아요 */}
+                {index > 0 ? "\u00a0· " : null}
+                <span className="whitespace-nowrap">{method}</span>
+              </Fragment>
+            ))}
+          </span>
+          {sale.memo ? (
+            <span className="block truncate text-label text-text-sub">{sale.memo}</span>
+          ) : null}
         </span>
         <span className="shrink-0 text-caption text-text-sub">
           {formatSaleTime(sale.createdAt)}

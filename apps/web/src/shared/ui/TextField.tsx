@@ -44,7 +44,7 @@ export function TextField({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
         className={cn(
-          "h-14 w-full min-w-0 rounded-control bg-surface-sunken px-4 text-body text-text outline-none placeholder:text-text-sub disabled:text-text-disabled",
+          "h-14 w-full min-w-0 rounded-control bg-surface-sunken px-4 text-body text-text placeholder:text-text-sub disabled:text-text-disabled",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
           error && "outline-2 outline-offset-0 outline-danger",
           className,
