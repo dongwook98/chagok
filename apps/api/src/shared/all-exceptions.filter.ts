@@ -1,8 +1,16 @@
-import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from "@nestjs/common";
+import {
+  ArgumentsHost,
+  BadRequestException,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+  Logger,
+} from "@nestjs/common";
 import type { Response } from "express";
+import { z } from "zod";
 
 import type { ErrorCode } from "@chagok/contracts";
-import { buildErrorBody, ERROR_STATUS } from "@chagok/domain";
+import { buildErrorBody, ERROR_STATUS, validationErrorBody } from "@chagok/domain";
 
 import { DomainError } from "./domain-error";
 
@@ -14,6 +22,32 @@ function codeOfHttpStatus(status: number): ErrorCode {
   if (status === 409) return "CONFLICT";
   if (status >= 400 && status < 500) return "VALIDATION_ERROR";
   return "INTERNAL";
+}
+
+/**
+ * 깨진 JSON 본문인지. body-parser의 `SyntaxError`(`type: "entity.parse.failed"`)를 Nest가 `BadRequestException`으로
+ * 바꿔서 던져요 (`type`이 사라져요). 이 앱은 `BadRequestException`을 직접 던지지 않고(검증은 `DomainError`),
+ * 같은 변환을 타는 `URIError`(경로 인코딩 오류)는 문구로 가려요.
+ */
+function isJsonParseError(exception: unknown): boolean {
+  return (
+    (exception instanceof BadRequestException && exception.message !== "URI malformed") ||
+    (typeof exception === "object" &&
+      exception !== null &&
+      (exception as { type?: unknown }).type === "entity.parse.failed")
+  );
+}
+
+/**
+ * 깨진 JSON은 목업처럼 "본문이 없는 요청"으로 봐요 (목업은 `request.json()` 실패를 `undefined`로 두고 스키마가 판정해요).
+ * 본문 스키마는 모두 객체라서, 어느 엔드포인트든 같은 사유(`expected object, received undefined`)와 `path: []`가 나가요.
+ */
+function missingBodyError(): DomainError {
+  const parsed = z.object({}).safeParse(undefined);
+  const { message, details } = validationErrorBody(
+    parsed.success ? { issues: [] } : parsed.error,
+  ).error;
+  return new DomainError("VALIDATION_ERROR", message, details);
 }
 
 /**
@@ -44,7 +78,8 @@ function clientErrorStatus(exception: unknown): number | undefined {
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger(AllExceptionsFilter.name);
 
-  catch(exception: unknown, host: ArgumentsHost): void {
+  catch(thrown: unknown, host: ArgumentsHost): void {
+    const exception = isJsonParseError(thrown) ? missingBodyError() : thrown;
     const response = host.switchToHttp().getResponse<Response>();
 
     if (exception instanceof DomainError) {

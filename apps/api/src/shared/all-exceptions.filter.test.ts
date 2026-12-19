@@ -1,5 +1,6 @@
 import {
   type ArgumentsHost,
+  BadRequestException,
   ForbiddenException,
   HttpException,
   Logger,
@@ -50,6 +51,29 @@ describe("AllExceptionsFilter", () => {
       body: { error: { code: "NOT_FOUND", message: "찾을 수 없어요" } },
     });
     expect(run(new ForbiddenException()).status).toBe(403);
+  });
+
+  it("깨진 JSON(body-parser 오류)은 목업처럼 본문 없음으로 보고 스키마 검증 오류(path [])를 줘요", () => {
+    const parseError = Object.assign(new SyntaxError("Unexpected token"), {
+      type: "entity.parse.failed",
+      status: 400,
+    });
+    const reason = "Invalid input: expected object, received undefined";
+    const expected = {
+      status: 400,
+      body: {
+        error: {
+          code: "VALIDATION_ERROR",
+          message: reason,
+          details: [{ path: [], message: reason }],
+        },
+      },
+    };
+    expect(run(parseError)).toEqual(expected);
+    // Nest는 body-parser의 SyntaxError를 BadRequestException으로 바꿔서 던져요 (실제 요청이 타는 경로)
+    expect(run(new BadRequestException("Unexpected token } in JSON"))).toEqual(expected);
+    // 경로 인코딩 오류(URIError)는 본문 문제가 아니에요
+    expect(run(new BadRequestException("URI malformed")).body.error.details).toBeUndefined();
   });
 
   it("명세에 없는 4xx는 실제 상태를 유지하고 코드만 VALIDATION_ERROR로 매핑해요", () => {

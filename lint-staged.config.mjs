@@ -13,6 +13,8 @@ const PACKAGES = [
   { dir: "apps/api/", filter: "@chagok/api", vitestArgs: "--project unit" },
   { dir: "packages/contracts/", filter: "@chagok/contracts" },
   { dir: "packages/domain/", filter: "@chagok/domain" },
+  // 동등성 테스트는 서버·DB가 필요해서 순수 함수(unit)만 돌려요 (전체는 pnpm test:parity)
+  { dir: "tests/parity/", filter: "@chagok/parity-tests", vitestArgs: "--project unit" },
 ];
 
 export default {

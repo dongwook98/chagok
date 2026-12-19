@@ -56,6 +56,7 @@ pnpm exec node apps/web/scripts/screenshot.mjs --url http://localhost:3000/dashb
   - Windows에 `docker`가 없으면 `scripts/db.mjs`가 WSL 안의 docker로 실행해요. WSL Ubuntu 준비: `wsl -u root -e bash -c "apt-get install -y docker.io docker-compose-v2 && usermod -aG docker $USER && systemctl enable --now docker"` (WSL2 + systemd). 포트 5432는 Windows `localhost`로 열려요
   - Docker Desktop을 쓰면 그대로 `docker compose`가 불려요
   - WSL은 아무 프로세스도 없으면 몇 분 뒤 꺼지면서 컨테이너도 같이 멈춰요. 오래 작업할 땐 다른 터미널에서 `wsl -e sleep infinity`를 켜 두거나 `pnpm db:up`을 다시 해요
+- 목업과 실제 api가 같은 응답을 주는지는 `pnpm test:parity`로 확인해요 (api 빌드와 DB가 먼저 필요해서 `pnpm verify`에는 없고 `pnpm verify:full`·CI에서 돌아요). 응답을 바꾸는 PR은 로컬에서도 돌려 보고, 어긋나면 목업이 기준이라 api를 고쳐요 (명세와 다르면 명세부터). 시나리오·허용 목록은 [tests/parity/README.md](../tests/parity/README.md)
 - 실제 api에 web을 붙여 보려면 `pnpm dev:full`(api 4001 + web 3000, 목업 없음), 데모 데이터는 `pnpm db:seed` (데모 계정은 [apps/api/README.md](../apps/api/README.md))
 - api(`pnpm dev:api`)와 api 테스트(`pnpm test`·`pnpm verify`)는 DB가 필요해서 **`pnpm db:up`을 먼저** 해요. 처음엔 `cp apps/api/.env.example apps/api/.env` 하고 `pnpm --filter @chagok/api db:migrate`. 자세한 건 [apps/api/README.md](../apps/api/README.md). 커밋 hook은 api의 unit 테스트만 돌려서 DB 없이도 커밋돼요 (e2e는 `pnpm verify`와 CI)
 - Windows 체크아웃은 CRLF일 수 있어서 Prettier는 `endOfLine: "auto"`예요 (저장소 내용은 LF).
