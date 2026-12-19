@@ -2,7 +2,13 @@ import { dehydrate } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "./ApiError";
-import { getForwardHeaders, makeQueryClient, shouldRetryQuery } from "./queryClient";
+import {
+  beginSignOut,
+  endSignOut,
+  getForwardHeaders,
+  makeQueryClient,
+  shouldRetryQuery,
+} from "./queryClient";
 
 const apiError = (status: number) => new ApiError({ code: "INTERNAL", message: "x", status });
 
@@ -62,6 +68,55 @@ describe("makeQueryClient", () => {
     expect(onUnauthorized).not.toHaveBeenCalled();
     await fail("UNAUTHORIZED", 401);
     expect(onUnauthorized).toHaveBeenCalledWith(client);
+  });
+
+  it("직접 로그아웃하는 동안의 UNAUTHORIZED는 미뤄요 (#72)", async () => {
+    const onUnauthorized = vi.fn();
+    const client = makeQueryClient({ onUnauthorized });
+    client.setDefaultOptions({ queries: { retry: false } });
+    const fail401 = (key: string) =>
+      client
+        .fetchQuery({
+          queryKey: [key],
+          queryFn: () =>
+            Promise.reject(new ApiError({ code: "UNAUTHORIZED", message: "x", status: 401 })),
+        })
+        .catch(() => undefined);
+
+    // 로그아웃 중 401: 부르지 않아요
+    beginSignOut(client);
+    await fail401("a");
+    expect(onUnauthorized).not.toHaveBeenCalled();
+    // 로그아웃이 실패하면 미뤄 둔 만료 처리를 해요
+    endSignOut(client);
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+
+    // 401 없이 실패하면 부르지 않고, 그 뒤 401은 바로 처리해요
+    onUnauthorized.mockClear();
+    beginSignOut(client);
+    endSignOut(client);
+    expect(onUnauthorized).not.toHaveBeenCalled();
+    await fail401("b");
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+
+  it("로그아웃 상태는 client마다 따로예요", async () => {
+    const onA = vi.fn();
+    const onB = vi.fn();
+    const a = makeQueryClient({ onUnauthorized: onA });
+    const b = makeQueryClient({ onUnauthorized: onB });
+    b.setDefaultOptions({ queries: { retry: false } });
+    beginSignOut(a);
+    await b
+      .fetchQuery({
+        queryKey: ["x"],
+        queryFn: () =>
+          Promise.reject(new ApiError({ code: "UNAUTHORIZED", message: "x", status: 401 })),
+      })
+      .catch(() => undefined);
+    expect(onB).toHaveBeenCalledTimes(1);
+    expect(onA).not.toHaveBeenCalled();
+    endSignOut(a);
   });
 
   it("저장이 UNAUTHORIZED여도 부르고, meta.authRedirect=false(로그인)면 부르지 않아요", async () => {
