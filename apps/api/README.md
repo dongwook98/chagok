@@ -2,7 +2,7 @@
 
 차곡 백엔드예요. NestJS 11(Express) + Prisma 7 + PostgreSQL 17. 요청·응답 모양은 `@chagok/contracts`의 Zod 스키마를 그대로 쓰고(API를 따로 정의하지 않아요), 비즈니스 규칙은 `@chagok/domain`을 불러 써요. 기준 문서는 [API-SPEC](../../docs/api/API-SPEC.md), [DATA-MODEL](../../docs/architecture/DATA-MODEL.md), [ARCHITECTURE 7절](../../docs/architecture/ARCHITECTURE.md#7-api-m2)이에요.
 
-지금은 하네스(부트스트랩·검증·오류 처리·DB 스키마·테스트 틀), `GET /api/v1/health`, 인증·매장(`/auth/*`, `/store`)이 있어요. 나머지 업무 엔드포인트는 [002 실행 계획](../../docs/exec-plans/active/002-backend.md)의 4단계부터 붙여요.
+지금은 하네스(부트스트랩·검증·오류 처리·DB 스키마·테스트 틀), `GET /api/v1/health`, 인증·매장(`/auth/*`, `/store`), 매출·지출·카테고리(`/sales`, `/expenses`, `/expense-categories`)가 있어요. 나머지는 [002 실행 계획](../../docs/exec-plans/active/002-backend.md) 순서대로 붙여요.
 
 ## 실행
 
@@ -45,7 +45,8 @@ src/
   store/             GET·PATCH /store
   health/            GET /health
   prisma/            PrismaService (pg 어댑터, 시작 때 연결·종료 때 해제)
-  shared/            ZodValidationPipe, DomainError, AllExceptionsFilter, 직렬화 helper
+  shared/            ZodValidationPipe, DomainError, AllExceptionsFilter, 직렬화 helper,
+                     assertDaysOpen(마감일 확인), lockStore(매장 단위 쓰기 직렬화)
   generated/prisma/  Prisma 클라이언트 (자동 생성, git 제외)
 prisma/              schema.prisma, migrations/
 test/                e2e (*.e2e.test.ts), global-setup(마이그레이션), helpers(앱 생성·테이블 비우기)
