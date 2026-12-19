@@ -21,6 +21,7 @@ export {
   QUICK,
   SALES,
   SETTINGS,
+  STOCK,
   TEXT,
   TOAST,
   VAL,
