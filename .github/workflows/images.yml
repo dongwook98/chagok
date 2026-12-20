@@ -20,8 +20,9 @@ on:
   push:
     branches: [main]
 
+# main은 커밋마다 그룹을 따로 둬요. 같은 그룹이면 대기 중인 실행이 다음 실행에 밀려 취소돼서 그 커밋의 SHA 태그가 안 생겨요
 concurrency:
-  group: images-${{ github.ref }}
+  group: images-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -41,7 +42,7 @@ jobs:
             const cli = require("./apps/api/docker/prisma-cli/package.json").dependencies.prisma;
             const locked = require("./apps/api/docker/prisma-cli/package-lock.json").packages["node_modules/prisma"].version;
             if (api !== cli || cli !== locked) {
-              console.error(`prisma 버전이 달라요: api ${api}, prisma-cli ${cli}, lock ${locked}. apps/api/docker/prisma-cli에서 npm install --package-lock-only 해 주세요.`);
+              console.error(`prisma 버전이 달라요: api ${api}, prisma-cli ${cli}, lock ${locked}. apps/api/docker/prisma-cli에서 npm install prisma@${api} --package-lock-only 해 주세요 (.npmrc가 정확한 버전으로 적어요).`);
               process.exit(1);
             }
             console.log(`prisma ${api} 일치`);

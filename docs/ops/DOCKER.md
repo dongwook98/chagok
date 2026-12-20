@@ -41,10 +41,11 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod down -v    # 볼�
 `.github/workflows/images.yml`이 ARM 러너(`ubuntu-24.04-arm`)에서 `linux/arm64` 이미지를 빌드해요. 서버(EC2 t4g)와 같은 아키텍처예요.
 
 - PR: 빌드만 해요 (Dockerfile이 깨졌는지 확인, push 없음)
+- main은 커밋마다 따로 실행해서 머지된 커밋마다 SHA 태그가 생겨요. 그래도 되돌릴 땐 GHCR에 그 태그가 있는지 먼저 봐요
 - main push: `ghcr.io/dongwook98/chagok-web`, `chagok-api`에 push. 태그는 **커밋 SHA 전체**(배포·되돌리기 기준)와 `main`(가장 최근)
 - 서버에서 특정 커밋으로 띄우기: `.env.prod`의 `TAG=<커밋 SHA>` → `pull` → `up -d --no-build`
 - 첫 push 뒤 GHCR 패키지는 비공개라서 3단계에서 **공개로 바꿔요**(이미지에 비밀 값이 없어서 괜찮아요). 그러면 서버에 GHCR 로그인 토큰을 둘 필요가 없어요
-- migrate용 prisma CLI는 `apps/api/docker/prisma-cli`의 lockfile로 고정해요. api의 prisma를 올리면 그 폴더에서 `npm install prisma@<버전> --package-lock-only`도 같이 해요 (CI가 버전 불일치를 막아요)
+- migrate용 prisma CLI는 `apps/api/docker/prisma-cli`의 lockfile로 고정해요. api의 prisma를 올리면 그 폴더에서 `npm install prisma@<버전> --package-lock-only`도 같이 해요. 폴더의 `.npmrc`(`save-exact=true`)가 `^` 없이 정확한 버전으로 적고, CI가 버전 불일치를 막아요
 
 ## 알아둘 것
 
