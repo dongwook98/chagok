@@ -12,7 +12,7 @@
 ## 띄우기
 
 ```bash
-cp .env.prod.example .env.prod          # 비밀번호(POSTGRES_PASSWORD, DATABASE_URL 안의 같은 값)를 바꿔요
+cp .env.prod.example .env.prod          # POSTGRES_PASSWORD를 바꿔요 (DATABASE_URL은 compose가 만들어요)
 docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 docker compose -f docker-compose.prod.yml --env-file .env.prod ps -a   # migrate는 Exited (0)이 정상
 ```
@@ -46,10 +46,11 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod down -v    # 볼�
 
 ## 문제 해결
 
-| 증상                                       | 확인                                                                                                             |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD가 필요해요`             | `--env-file .env.prod`를 빼먹었거나 값이 비었어요                                                                |
-| migrate가 `password authentication failed` | 볼륨을 만든 뒤 비밀번호를 바꿨어요. `down -v`로 볼륨을 지우고 다시 띄워요 (운영에선 DB 안에서 비밀번호를 바꿔요) |
-| web이 `unhealthy`                          | `logs web`. api가 먼저 healthy여야 떠요 (`logs api`, `logs migrate`)                                             |
-| 가입은 되는데 로그인 풀림                  | http가 아닌 곳에서 접속 중이에요 (위 "알아둘 것" 첫 항목)                                                        |
-| 포트 3000이 이미 쓰여요                    | `pnpm dev`를 끄거나 compose의 `ports`를 바꿔요                                                                   |
+| 증상                                       | 확인                                                                                                                   |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD가 필요해요`             | `--env-file .env.prod`를 빼먹었거나 값이 비었어요                                                                      |
+| migrate가 `password authentication failed` | 볼륨을 만든 뒤 비밀번호를 바꿨어요. `down -v`로 볼륨을 지우고 다시 띄워요 (운영에선 DB 안에서 비밀번호를 바꿔요)       |
+| web이 `unhealthy`                          | `logs web`. api가 먼저 healthy여야 떠요 (`logs api`, `logs migrate`)                                                   |
+| 가입은 되는데 로그인 풀림                  | http가 아닌 곳에서 접속 중이에요 (위 "알아둘 것" 첫 항목)                                                              |
+| 포트 3000이 이미 쓰여요                    | `pnpm dev`를 끄거나 compose의 `ports`를 바꿔요                                                                         |
+| 처음 빌드 때 `migrate ... denied`          | 무시해도 돼요. migrate는 api와 같은 이미지라 빌드 설정이 없어 GHCR에서 먼저 받아 보려다 실패하고, api 빌드 결과를 써요 |

@@ -51,5 +51,5 @@ USER node
 ENV API_PORT=4001
 EXPOSE 4001
 HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=5 \
-  CMD wget -q -O /dev/null http://127.0.0.1:4001/api/v1/health || exit 1
+  CMD wget -q -O /dev/null "http://127.0.0.1:${API_PORT}/api/v1/health" || exit 1
 CMD ["node", "dist/main.js"]
