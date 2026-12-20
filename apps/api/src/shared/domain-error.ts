@@ -1,5 +1,5 @@
 import type { ApiErrorBody, ErrorCode } from "@chagok/contracts";
-import { type DomainFailure, type DomainResult } from "@chagok/domain";
+import { type DomainFailure, type DomainResult, retryAfterSeconds } from "@chagok/domain";
 
 /**
  * 서비스가 던지는 도메인 오류. 전역 필터(`AllExceptionsFilter`)가 API-SPEC의
@@ -18,6 +18,17 @@ export class DomainError extends Error {
   }
 
   readonly hasMessage: boolean;
+}
+
+/** 로그인·가입 시도가 한도를 넘었어요. 전역 필터가 `429 TOO_MANY_REQUESTS`와 `Retry-After`(초) 헤더로 바꿔요 */
+export class TooManyAttemptsError extends DomainError {
+  readonly retryAfterSeconds: number;
+
+  constructor(retryAfterMs: number) {
+    super("TOO_MANY_REQUESTS");
+    this.name = "TooManyAttemptsError";
+    this.retryAfterSeconds = retryAfterSeconds(retryAfterMs);
+  }
 }
 
 /** domain 규칙의 실패 결과를 `DomainError`로 */

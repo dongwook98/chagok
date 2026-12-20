@@ -8,9 +8,12 @@ import {
   type SignupInput,
   SignupInputSchema,
 } from "@chagok/contracts";
+import { type AuthAttempt, AuthAttemptLimiter } from "@chagok/domain";
 
+import { TooManyAttemptsError } from "../shared/domain-error";
 import { ZodValidationPipe } from "../shared/zod-validation.pipe";
 import { AuthService } from "./auth.service";
+import { clientIp } from "./client-ip";
 import { type AuthContext, CurrentAuth } from "./current-auth.decorator";
 import { Public } from "./public.decorator";
 import {
@@ -20,17 +23,39 @@ import {
   sessionCookieOptions as cookieOptions,
 } from "./session";
 
+/**
+ * 시도 제한을 통과한 요청만 `run`을 돌려요 (scrypt보다 먼저 막아요). 성공 여부를 limiter에 알려줘요.
+ * 막히면 `429 TOO_MANY_REQUESTS` + `Retry-After` (API-SPEC 3)
+ */
+async function limited<T>(attempt: AuthAttempt, run: () => Promise<T>): Promise<T> {
+  if (!attempt.ok) throw new TooManyAttemptsError(attempt.retryAfterMs);
+  let succeeded = false;
+  try {
+    const result = await run();
+    succeeded = true;
+    return result;
+  } finally {
+    attempt.finish(succeeded);
+  }
+}
+
 @Controller("auth")
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly attempts: AuthAttemptLimiter,
+  ) {}
 
   @Public()
   @Post("signup")
   async signup(
     @Body(new ZodValidationPipe(SignupInputSchema)) input: SignupInput,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<Session> {
-    const { session, token } = await this.auth.signup(input);
+    const { session, token } = await limited(this.attempts.beginSignup(clientIp(req)), () =>
+      this.auth.signup(input),
+    );
     res.cookie(SESSION_COOKIE, token, { ...cookieOptions(), maxAge: SESSION_MAX_AGE_MS });
     return session;
   }
@@ -40,9 +65,13 @@ export class AuthController {
   @HttpCode(200)
   async login(
     @Body(new ZodValidationPipe(LoginInputSchema)) input: LoginInput,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<Session> {
-    const { session, token } = await this.auth.login(input);
+    const { session, token } = await limited(
+      this.attempts.beginLogin(clientIp(req), input.email),
+      () => this.auth.login(input),
+    );
     res.cookie(SESSION_COOKIE, token, { ...cookieOptions(), maxAge: SESSION_MAX_AGE_MS });
     return session;
   }

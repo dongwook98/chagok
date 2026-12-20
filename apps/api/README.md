@@ -53,11 +53,12 @@ web에는 `API_ORIGIN=http://localhost:4001`(rewrites·서버 fetch 대상)과 `
 
 ## 환경 변수 (`apps/api/.env`, 커밋하지 않아요)
 
-| 이름                | 용도                                                          |
-| ------------------- | ------------------------------------------------------------- |
-| `DATABASE_URL`      | 개발 서버가 쓰는 DB                                           |
-| `TEST_DATABASE_URL` | e2e 전용 DB. 테스트가 마이그레이션을 적용하고 테이블을 비워요 |
-| `API_PORT`          | 기본 4001 (목업 API 4000, web 3000과 겹치지 않아요)           |
+| 이름                | 용도                                                                                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`      | 개발 서버가 쓰는 DB                                                                                                                                                                  |
+| `TEST_DATABASE_URL` | e2e 전용 DB. 테스트가 마이그레이션을 적용하고 테이블을 비워요                                                                                                                        |
+| `API_PORT`          | 기본 4001 (목업 API 4000, web 3000과 겹치지 않아요)                                                                                                                                  |
+| `TRUST_PROXY`       | 프록시 뒤에 배포할 때만. 믿을 프록시 단계 수(예: `1`) 또는 express `trust proxy` 값. 켜야 시도 제한이 `X-Forwarded-For`의 원래 IP를 써요. 꺼져 있으면 그 헤더를 무시해요 (우회 방지) |
 
 ## 구조
 
@@ -99,4 +100,5 @@ test/                e2e (*.e2e.test.ts), global-setup(마이그레이션), help
 - **세션**: 쿠키 `chagok_session` = 무작위 32바이트(base64url). `HttpOnly; SameSite=Lax; Path=/; Max-Age=30일`, `NODE_ENV=production`이면 `Secure`. DB `Session.id`에는 토큰의 sha256 hex만 저장하고, 만료된 세션은 없는 것으로 봐요(조회 때 지워요). 인증된 요청마다 확인해서, 만든 지(마지막 갱신 뒤) 하루 이상 지났으면 만료를 30일 뒤로 미루고 쿠키를 다시 내려요(슬라이딩).
 - **비밀번호**: `node:crypto` scrypt, 무작위 salt 16바이트. `scrypt$N$r$p$salt$hash`(base64)로 저장하고 `timingSafeEqual`로 비교해요. 없는 이메일로 로그인해도 더미 해시 비교를 해서 시간 차이를 줄여요.
 - **가드**: 전역 `AuthGuard`(`APP_GUARD`)가 기본으로 모든 엔드포인트를 막아요. 공개로 열려면 컨트롤러·핸들러에 `@Public()`(지금은 signup·login·logout·health). 인증된 요청에는 `{ userId, storeId }`가 붙고, 컨트롤러는 `@CurrentAuth() auth: AuthContext`로 받아 **모든 쿼리를 `auth.storeId`로 제한**해요.
+- **시도 횟수 제한**: 로그인은 IP+이메일 15분 실패 5번·IP 15분 실패 30번, 가입은 IP 1시간 10번. 넘으면 `429 TOO_MANY_REQUESTS` + `Retry-After` (API-SPEC 3). 규칙은 `@chagok/domain`의 `AuthAttemptLimiter`(목업과 같이 써요), api는 `AuthModule`의 provider로 프로세스 메모리에서 세요(인스턴스 하나 기준). scrypt보다 먼저 시도를 잡아서 동시 요청도 한도를 넘지 않아요. e2e의 `createTestApp`은 한도를 사실상 끄고, `auth-rate-limit.e2e.test.ts`만 실제 한도로 돌려요.
 - **이메일**은 소문자로 바꿔 저장해요(대소문자만 다른 중복 가입 방지). 동시 가입은 DB 유니크(P2002)도 `409 CONFLICT`로 바꿔요.

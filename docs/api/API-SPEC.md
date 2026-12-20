@@ -37,6 +37,7 @@
 | `CONFLICT`           | 409  | 중복 등 충돌 (예: 카테고리 이름 중복, 마지막 카테고리 보관) |
 | `DAY_CLOSED`         | 409  | 마감된 날짜의 매출·지출 변경                                |
 | `INSUFFICIENT_STOCK` | 409  | 재고가 0 미만이 되는 조정                                   |
+| `TOO_MANY_REQUESTS`  | 429  | 로그인·가입 시도 횟수 초과 (`Retry-After` 헤더, 3절)        |
 | `INTERNAL`           | 500  | 서버 오류                                                   |
 
 `message`는 사람이 읽는 해요체 문구예요. 예) `DAY_CLOSED` → "마감된 날은 수정할 수 없어요. 마감을 다시 열어주세요".
@@ -81,7 +82,33 @@
 // 응답: signup 응답과 같은 SessionSchema
 ```
 
-오류: 이메일 중복 `CONFLICT`, 로그인 실패 `UNAUTHORIZED`("이메일 또는 비밀번호를 확인해 주세요"). `GET /auth/me`는 세션이 없으면 `UNAUTHORIZED`. M1 mock은 항상 성공해요.
+오류: 이메일 중복 `CONFLICT`, 로그인 실패 `UNAUTHORIZED`("이메일 또는 비밀번호를 확인해 주세요"), 시도 횟수 초과 `TOO_MANY_REQUESTS`(아래). `GET /auth/me`는 세션이 없으면 `UNAUTHORIZED`. M1 mock은 항상 성공해요.
+
+### 시도 횟수 제한 (login·signup)
+
+비밀번호 대입과 scrypt 부하를 막아요. 계정 잠금·CAPTCHA는 하지 않아요. 규칙은 `@chagok/domain`의 `AuthAttemptLimiter`·`AUTH_ATTEMPT_POLICIES`이고 목업과 api가 같이 써요.
+
+| 대상                | 기준        | 한도              | 세는 것                                         |
+| ------------------- | ----------- | ----------------- | ----------------------------------------------- |
+| `POST /auth/login`  | IP + 이메일 | 15분에 실패 5번   | 실패만. 로그인에 성공하면 그 계정 기록을 비워요 |
+| `POST /auth/login`  | IP          | 15분에 실패 30번  | 실패만 (여러 이메일로 돌려 쓰는 대입)           |
+| `POST /auth/signup` | IP          | 1시간에 시도 10번 | 성공·중복 이메일 모두                           |
+
+- 고정 창: 첫 시도부터 창 시간 동안 세고, 한도에 닿으면 창이 끝날 때까지 `429 TOO_MANY_REQUESTS`. 막힌 요청은 세지 않아요. 맞는 비밀번호도 그동안은 막혀요.
+- 본문 검증 실패(`VALIDATION_ERROR`)는 세지 않아요. 이메일은 소문자로 맞춰 세요.
+- 응답에 `Retry-After: <초>` 헤더를 실어요.
+
+```json
+// 429 Retry-After: 840
+{
+  "error": {
+    "code": "TOO_MANY_REQUESTS",
+    "message": "시도가 너무 많아요. 잠시 후 다시 시도해 주세요"
+  }
+}
+```
+
+api는 프로세스 메모리에서 세요(인스턴스 하나 기준, 재시작하면 비워져요). 프록시 뒤에서는 `TRUST_PROXY`로 원래 IP를 읽어요(apps/api README). 목업은 IP를 몰라서 모든 요청을 IP 하나로 보고, `POST /__mock/reset`이 기록을 비워요.
 
 ## 4. Store
 
@@ -297,7 +324,7 @@
 | 오류 시뮬레이션           | 쿼리 `?__error=<CODE>`(`DAY_CLOSED`, `NOT_FOUND` 등 그 코드와 HTTP 상태, `1` 같은 값은 `INTERNAL`) 또는 개발용 토글로 해당 요청을 `INTERNAL` 등 오류로 응답해 에러 상태를 테스트해요                                                                                                                                                                   |
 | 시나리오 전환 (개발 전용) | `POST /__mock/scenario` `{ "scenario": "default" \| "empty" \| "error" }` → `{ scenario }`. `default` = 시드, `empty` = 방금 가입한 새 매장(기본 카테고리 6개만, 모든 합계 0), `error` = 모든 API가 `INTERNAL` 500 (`__mock/*`은 예외). `GET /__mock/scenario`는 현재 값. `POST /__mock/reset`은 시드로 되돌리고 `default`로. M2에는 없어요            |
 | 구현 순서                 | 핸들러 배열은 제어 API → 지연·`__error`·`error` 시나리오 미들웨어 → 리소스 핸들러 순이에요 (`shared/mocks/handlers/index.ts`). 새 핸들러는 맨 아래에 더해요                                                                                                                                                                                            |
-| 세션                      | 로그인·가입은 입력과 관계없이 성공, 쿠키 플래그로 로그인 상태 표시                                                                                                                                                                                                                                                                                     |
+| 세션                      | 로그인·가입은 입력과 관계없이 성공, 쿠키 플래그로 로그인 상태 표시. 시도 횟수 제한(3절)은 api와 같은 규칙으로 세요                                                                                                                                                                                                                                     |
 | 규칙                      | `DAY_CLOSED`, `INSUFFICIENT_STOCK`, 카테고리 중복·마지막 보관 등 도메인 규칙도 mock에서 똑같이 적용해요                                                                                                                                                                                                                                                |
 | 구현 범위 (입력 기초)     | 이 명세의 모든 엔드포인트(인증·매장·대시보드·매출·지출·카테고리·재고·마감·`GET /activities`)가 구현돼 있어요. 비즈니스 규칙은 `@chagok/domain`(`packages/domain`), `shared/mocks/operations/`는 메모리 DB를 읽고 쓰며 그 규칙을 부르는 저장소 어댑터, 라우팅은 `handlers/`(리소스마다 파일)예요                                                        |
 | 목록 응답                 | 모든 목록은 `{ items }` 객체예요 (`/sales`, `/expenses`, `/expense-categories`, `/inventory-items`). `lowStock`은 쿼리 문자열 `true`/`false`                                                                                                                                                                                                           |

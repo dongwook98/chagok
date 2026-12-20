@@ -101,6 +101,7 @@ API `message`는 서버가 해요체로 내려줘요. UI는 아래 표의 문구
 | `ERR.CONFLICT_NOT_CLOSED`     | `CONFLICT` (재오픈)               | 마감하지 않은 날이에요                                       | 오류 토스트 + `closings` 새로고침                                        |
 | `ERR.DAY_CLOSED`              | `DAY_CLOSED` (409)                | 마감된 날은 수정할 수 없어요. 마감을 다시 열어주세요         | 폼 안 알림(`warning-tint`) + "마감 화면으로" 링크. 저장·삭제 버튼 비활성 |
 | `ERR.INSUFFICIENT_STOCK`      | `INSUFFICIENT_STOCK` (409)        | 재고가 부족해서 줄일 수 없어요                               | 낙관적 갱신 롤백 + 오류 토스트                                           |
+| `ERR.TOO_MANY_REQUESTS`       | `TOO_MANY_REQUESTS` (429)         | 시도가 너무 많아요. 잠시 후 다시 시도해 주세요               | 로그인·가입 폼 상단 알림                                                 |
 | `ERR.INTERNAL`                | `INTERNAL` (500)                  | 문제가 생겼어요. 잠시 후 다시 시도해 주세요                  | 조회: 에러 상태 + "다시 시도" / 동작: 오류 토스트                        |
 | `ERR.NETWORK`                 | (응답 없음, fetch 실패)           | 연결이 불안정해요. 인터넷 연결을 확인하고 다시 시도해 주세요 | `INTERNAL`과 같은 방식                                                   |
 | `ERR.LOAD`                    | (조회 실패 공통 제목)             | 불러오지 못했어요                                            | 에러 상태 제목. 화면별 제목은 각 설계서 참고                             |
