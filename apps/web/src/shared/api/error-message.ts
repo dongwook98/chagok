@@ -32,6 +32,8 @@ export function getErrorMessage(error: unknown): string {
       return ERR.DAY_CLOSED;
     case "INSUFFICIENT_STOCK":
       return ERR.INSUFFICIENT_STOCK;
+    case "TOO_MANY_REQUESTS":
+      return ERR.TOO_MANY_REQUESTS;
     case "INTERNAL":
       return ERR.INTERNAL;
     default:

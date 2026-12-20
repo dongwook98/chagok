@@ -7,10 +7,11 @@ import {
   SignupInputSchema,
   type Store,
 } from "@chagok/contracts";
+import { type AuthAttempt, retryAfterSeconds } from "@chagok/domain";
 
 import { ERR, isSignedIn, SESSION_COOKIE, SIGNED_OUT_SESSION } from "@/shared/config";
 
-import { getDb, setMockScenario } from "../db";
+import { getAuthAttempts, getDb, MOCK_CLIENT_IP, setMockScenario } from "../db";
 import { errorResponse } from "../errors";
 import { parseWith, readJson } from "./helpers";
 
@@ -60,26 +61,41 @@ function sessionResponse(email: string, status: number): Response {
   });
 }
 
+/** 시도 한도를 넘었을 때: api와 같은 `429 TOO_MANY_REQUESTS` + `Retry-After` */
+function tooManyAttempts(attempt: Extract<AuthAttempt, { ok: false }>): Response {
+  const response = errorResponse("TOO_MANY_REQUESTS");
+  response.headers.set("retry-after", String(retryAfterSeconds(attempt.retryAfterMs)));
+  return response;
+}
+
 /**
  * 인증 (API-SPEC 3). M1 목업이라 형식만 맞으면 성공해요 (FR-AUTH-01/02).
  * - 로그인: 지금 목업 DB(시드 매장)로 들어가요. 비밀번호가 `wrong-password`면 `UNAUTHORIZED`
  * - 가입: 새 매장 빈 상태(기본 카테고리 6개)로 DB를 바꿔요. 이메일이 `taken@example.com`이면 `CONFLICT`
  * - 로그아웃: 쿠키를 `signed-out`으로 남겨요 (쿠키가 없으면 로그인된 상태로 보기 때문)
  * - me: 쿠키로 판정 (`isSignedIn`)
+ * - 시도 제한: 로그인 실패·가입이 한도를 넘으면 `TOO_MANY_REQUESTS` (api와 같은 domain 규칙, IP는 하나로 봐요)
  */
 export const authHandlers = [
   http.post("*/api/v1/auth/login", async ({ request }) => {
     const parsed = parseWith(LoginInputSchema, await readJson(request));
     if (!parsed.ok) return parsed.response;
+    const attempt = getAuthAttempts().beginLogin(MOCK_CLIENT_IP, parsed.data.email);
+    if (!attempt.ok) return tooManyAttempts(attempt);
     if (parsed.data.password === MOCK_WRONG_PASSWORD) {
+      attempt.finish("failure");
       return errorResponse("UNAUTHORIZED", { message: ERR.LOGIN_FAILED });
     }
+    attempt.finish("success");
     return sessionResponse(parsed.data.email, 200);
   }),
 
   http.post("*/api/v1/auth/signup", async ({ request }) => {
     const parsed = parseWith(SignupInputSchema, await readJson(request));
     if (!parsed.ok) return parsed.response;
+    const attempt = getAuthAttempts().beginSignup(MOCK_CLIENT_IP);
+    if (!attempt.ok) return tooManyAttempts(attempt);
+    attempt.finish("success");
     const { email, storeName, businessType } = parsed.data;
     if (email === MOCK_TAKEN_EMAIL) {
       return errorResponse("CONFLICT", { message: ERR.CONFLICT_EMAIL });

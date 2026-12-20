@@ -11,14 +11,15 @@ import type { Response } from "express";
 import { type ErrorCode, RequestBodyObjectSchema } from "@chagok/contracts";
 import { buildErrorBody, ERROR_STATUS, validationErrorBody } from "@chagok/domain";
 
-import { DomainError } from "./domain-error";
+import { DomainError, TooManyAttemptsError } from "./domain-error";
 
-/** HTTP 상태를 API-SPEC 오류 코드로. 명세에 없는 4xx(413·415·429 …)는 요청이 잘못된 경우라 `VALIDATION_ERROR`로 묶어요 */
+/** HTTP 상태를 API-SPEC 오류 코드로. 명세에 없는 4xx(413·415 …)는 요청이 잘못된 경우라 `VALIDATION_ERROR`로 묶어요 */
 function codeOfHttpStatus(status: number): ErrorCode {
   if (status === 401) return "UNAUTHORIZED";
   if (status === 403) return "FORBIDDEN";
   if (status === 404) return "NOT_FOUND";
   if (status === 409) return "CONFLICT";
+  if (status === 429) return "TOO_MANY_REQUESTS";
   if (status >= 400 && status < 500) return "VALIDATION_ERROR";
   return "INTERNAL";
 }
@@ -89,6 +90,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
         message: exception.hasMessage ? exception.message : undefined,
         details: exception.details,
       });
+      if (exception instanceof TooManyAttemptsError) {
+        response.setHeader("Retry-After", String(exception.retryAfterSeconds));
+      }
       response.status(ERROR_STATUS[exception.code]).json(body);
       return;
     }
