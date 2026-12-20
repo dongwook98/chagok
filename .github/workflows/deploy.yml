@@ -28,53 +28,80 @@ permissions:
 jobs:
   deploy:
     name: deploy
+    # workflow_run은 PR(포크 포함)로 돈 Images에도 불려요. main push로, 이 레포에서 돈 것만 배포해요
     if: >-
       vars.AWS_DEPLOY_ROLE_ARN != '' && vars.EC2_INSTANCE_ID != '' &&
-      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     environment:
       name: production
       url: ${{ vars.PUBLIC_URL }}
     env:
       AWS_REGION: ap-northeast-2
       SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.sha || github.event.workflow_run.head_sha }}
+      INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
     steps:
       - name: SHA 확인
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then echo "SHA 40자가 아니에요: $SHA"; exit 1; fi
+          # 자동 배포는 main 최신 커밋만. 이미지 빌드가 순서 없이 끝나서 옛 커밋이 새 커밋을 덮지 않게 해요 (최신 커밋의 Images가 따로 배포해요)
+          if [ "${{ github.event_name }}" = "workflow_run" ]; then
+            tip=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)
+            if [ "$tip" != "$SHA" ]; then
+              echo "main 최신($tip)이 아니라서 건너뛰어요: $SHA"
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - if: steps.check.outputs.skip != 'true'
+        uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+          role-duration-seconds: 1800
 
       - name: SSM으로 서버에서 deploy.sh 실행
+        if: steps.check.outputs.skip != 'true'
         id: send
         run: |
-          # 스크립트도 배포할 커밋의 것을 받아요 (compose·이미지와 같은 커밋)
-          cmd="curl -fsSL https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${SHA}/deploy/deploy.sh -o /tmp/chagok-deploy.sh && bash /tmp/chagok-deploy.sh ${SHA}"
+          # 배포 스크립트는 이 워크플로가 도는 main 커밋(github.sha)의 것을 써요. 대상 SHA가 스크립트가 생기기 전 커밋이어도 되돌릴 수 있어요.
+          # compose 파일과 이미지는 스크립트가 대상 SHA의 것을 받아요
+          cmd="curl -fsSL https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/deploy/deploy.sh -o /tmp/chagok-deploy.sh && bash /tmp/chagok-deploy.sh ${SHA}"
+          # 최악의 경우(pull + up --wait 300초 + 되돌리기 --wait 180초)보다 넉넉하게 20분
           id=$(aws ssm send-command \
-            --instance-ids "${{ vars.EC2_INSTANCE_ID }}" \
+            --instance-ids "$INSTANCE_ID" \
             --document-name AWS-RunShellScript \
             --comment "chagok deploy ${SHA:0:7}" \
             --timeout-seconds 600 \
-            --parameters "$(jq -nc --arg c "$cmd" '{commands: [$c], executionTimeout: ["600"]}')" \
+            --parameters "$(jq -nc --arg c "$cmd" '{commands: [$c], executionTimeout: ["1200"]}')" \
             --query Command.CommandId --output text)
           echo "command_id=$id" >> "$GITHUB_OUTPUT"
 
       - name: 결과 기다리기
+        if: steps.check.outputs.skip != 'true'
         env:
           CMD_ID: ${{ steps.send.outputs.command_id }}
         run: |
           status=Pending
-          for _ in $(seq 1 120); do
+          for _ in $(seq 1 270); do
             sleep 5
-            status=$(aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "${{ vars.EC2_INSTANCE_ID }}" \
-              --query Status --output text 2>/dev/null || echo Pending)
-            case "$status" in Pending|InProgress|Delayed) continue ;; *) break ;; esac
+            if out=$(aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --query Status --output text 2>&1); then
+              status=$out
+            elif grep -q InvocationDoesNotExist <<<"$out"; then
+              status=Pending   # 명령이 막 만들어져 아직 조회가 안 될 때
+            else
+              echo "SSM 조회 실패: $out"; exit 1
+            fi
+            case "$status" in Pending|InProgress|Delayed|Cancelling) continue ;; *) break ;; esac
           done
-          aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "${{ vars.EC2_INSTANCE_ID }}" \
+          aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
             --query '[StandardOutputContent, StandardErrorContent]' --output text || true
           echo "상태: $status"
           [ "$status" = "Success" ]

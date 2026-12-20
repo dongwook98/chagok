@@ -51,6 +51,6 @@ dc pull --quiet || rollback
 dc up -d --no-build --remove-orphans --wait --wait-timeout 300 || rollback
 
 dc ps -a
-# 안 쓰는 옛 이미지 정리 (디스크 20GB). 방금 되돌릴 수 있게 최근 3일 것은 남겨요
+# 안 쓰는 옛 이미지 정리 (디스크 20GB). until은 이미지를 빌드한 시각 기준이라 직전 버전도 지워질 수 있어요. 되돌리면 GHCR에서 다시 받아요
 docker image prune -af --filter "until=72h" >/dev/null || true
 echo "배포 완료: $SHA"

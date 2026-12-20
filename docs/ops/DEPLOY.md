@@ -13,8 +13,10 @@ main 머지 → CI(verify + build)
                        실패하면 직전 compose·TAG로 되돌리고 실패로 끝나요
 ```
 
-- AWS 액세스 키를 GitHub에 저장하지 않아요. Actions가 실행될 때마다 OIDC로 15분짜리 임시 권한을 받아요.
+- AWS 액세스 키를 GitHub에 저장하지 않아요. Actions가 실행될 때마다 OIDC로 30분짜리 임시 권한을 받아요.
 - 서버에 들어오는 포트를 열지 않아요. SSM 에이전트가 AWS에서 명령을 받아 와요.
+- 자동 배포는 **main 최신 커밋**만 해요. 연달아 머지하면 이미지 빌드가 끝나는 순서가 섞일 수 있어서, 최신이 아닌 커밋은 건너뛰어요(회색 아니고 초록, 로그에 "건너뛰어요").
+- main push로 이 레포에서 돈 Images만 배포해요. PR(포크 포함)의 이미지 빌드는 배포를 부르지 않아요.
 - 워크플로: [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml), 서버 스크립트: [`deploy/deploy.sh`](../../deploy/deploy.sh)
 
 ## 한 번만 하는 설정 (사용자)
