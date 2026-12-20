@@ -168,6 +168,8 @@ export default async function setup(project: TestProject): Promise<() => Promise
         ...process.env,
         NODE_ENV: "test",
         AUTH_REQUIRE_SESSION: "1",
+        // 일반 api(DEMO_ENABLED 없음)와 짝: 비밀번호로 demo@chagok.app에 로그인해도 읽기 전용이 아니에요 (/auth/demo는 그대로)
+        DEMO_ENABLED: "0",
         MOCK_API_PORT: String(mockPort),
       },
     }),
@@ -179,7 +181,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
     // 다른 시나리오는 위의 일반 api를 쓰고, 둘러보기 시나리오(`05-demo`)만 이 api를 써요. DB는 같아요
     start("demo-api", [API_MAIN], {
       cwd: API_DIR,
-      env: { ...dbEnv, API_PORT: String(demoApiPort), DEMO_ENABLED: "1" },
+      env: { ...dbEnv, API_PORT: String(demoApiPort), DEMO_ENABLED: "1", DEMO_RESET_DISABLED: "1" },
     }),
   ];
   const origins: ServerOrigins = {

@@ -22,6 +22,17 @@ describe("msUntilNextReset (04:30 KST = 전날 19:30 UTC)", () => {
     expect(msUntilNextReset(Date.UTC(2026, 11, 21, 14, 30))).toBe(5 * HOUR);
   });
 
+  it("minGapMs: 타이머가 조금 일찍 깨어도 같은 날 다시 걸리지 않아요", () => {
+    const gap = 60_000;
+    // 04:29:59.5에 깨어났어요 (04:30보다 0.5초 일찍). 간격 없이는 0.5초 뒤, 간격이 있으면 다음 날이에요
+    const early = Date.UTC(2026, 11, 20, 19, 29, 59, 500);
+    expect(msUntilNextReset(early)).toBe(500);
+    expect(msUntilNextReset(early, gap)).toBe(24 * HOUR + 500);
+    // 04:30:00.1에 끝났어요
+    const late = Date.UTC(2026, 11, 20, 19, 30, 0, 100);
+    expect(msUntilNextReset(late, gap)).toBe(24 * HOUR - 100);
+  });
+
   it("Date도 받아요", () => {
     expect(msUntilNextReset(new Date(Date.UTC(2026, 11, 20, 18, 30)))).toBe(HOUR);
   });

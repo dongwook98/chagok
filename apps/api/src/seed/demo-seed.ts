@@ -159,9 +159,10 @@ export type SeedDemoResult = {
 export async function seedDemoAccount(
   prisma: PrismaClient,
   now: Date = new Date(),
+  options: { password?: string } = {},
 ): Promise<SeedDemoResult> {
   const data = createSeedDb(now);
-  const passwordHash = await hashPassword(DEMO_PASSWORD);
+  const passwordHash = await hashPassword(options.password ?? DEMO_PASSWORD);
 
   await prisma.$transaction(
     async (tx) => {

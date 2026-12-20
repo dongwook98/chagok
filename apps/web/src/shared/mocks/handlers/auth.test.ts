@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   ApiErrorBodySchema,
@@ -149,8 +149,57 @@ describe("auth 목업 핸들러", () => {
     ).toBe(204);
   });
 
-  it("일반 로그인 세션은 isDemo가 false이고 쓰기가 돼요 (데모 이메일이어도)", async () => {
-    const response = await post("/auth/login", { email: DEMO_ACCOUNT_EMAIL, password: "x" });
+  it("비밀번호로 데모 이메일에 로그인해도 둘러보기예요 (api와 같아요): isDemo, 쓰기 403", async () => {
+    const response = await post("/auth/login", { email: "Demo@Chagok.app", password: "x" });
+    const cookie = cookiePair(response);
+    expect(SessionSchema.parse(await response.json()).isDemo).toBe(true);
+    expect(SessionSchema.parse(await (await me(cookie)).json()).isDemo).toBe(true);
+    const write = await fetch(`${BASE}/sales`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify({
+        businessDate: "2026-12-21",
+        card: 1000,
+        cash: 0,
+        transfer: 0,
+        delivery: 0,
+      }),
+    });
+    expect(write.status).toBe(403);
+  });
+
+  it("가입으로는 데모 이메일을 쓸 수 없어요 (CONFLICT)", async () => {
+    const response = await post("/auth/signup", { ...signup, email: DEMO_ACCOUNT_EMAIL });
+    expect(response.status).toBe(409);
+    expect(getScenario()).not.toBe("empty");
+  });
+
+  it("DEMO_ENABLED=0인 목업은 데모 이메일 로그인이 일반 세션이에요 (parity의 일반 api와 짝)", async () => {
+    vi.stubEnv("DEMO_ENABLED", "0");
+    try {
+      const response = await post("/auth/login", { email: DEMO_ACCOUNT_EMAIL, password: "x" });
+      const cookie = cookiePair(response);
+      expect(SessionSchema.parse(await response.json()).isDemo).toBe(false);
+      expect((await post("/auth/demo")).status).toBe(200);
+      const write = await fetch(`${BASE}/sales`, {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie },
+        body: JSON.stringify({
+          businessDate: "2026-12-21",
+          card: 1000,
+          cash: 0,
+          transfer: 0,
+          delivery: 0,
+        }),
+      });
+      expect(write.status).toBe(201);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("일반 이메일 로그인은 isDemo가 false이고 쓰기가 돼요", async () => {
+    const response = await post("/auth/login", { email: "a@b.co", password: "x" });
     const cookie = cookiePair(response);
     expect(SessionSchema.parse(await response.json()).isDemo).toBe(false);
     const write = await fetch(`${BASE}/sales`, {

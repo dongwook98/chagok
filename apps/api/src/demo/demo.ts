@@ -26,9 +26,24 @@ const RESET_MINUTE_KST = 30;
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** `now` 뒤 처음 오는 04:30 KST까지 남은 밀리초 (한국은 서머타임이 없어서 하루가 항상 24시간이에요) */
-export function msUntilNextReset(now: Date | number = Date.now()): number {
-  const nowMs = typeof now === "number" ? now : now.getTime();
+/** 초기화를 끝낸 직후 다시 같은 시각에 걸리지 않게 두는 최소 간격 (타이머가 조금 일찍 깨어도 같은 날 두 번 돌지 않아요) */
+export const RESET_MIN_GAP_MS = 60_000;
+
+/** `DEMO_RESET_DISABLED=1`이면 매일 초기화 타이머를 켜지 않아요 (시작할 때 계정 보장은 해요). 같은 DB를 쓰는 테스트 서버용이에요 */
+export function isDemoResetDisabled(): boolean {
+  return process.env.DEMO_RESET_DISABLED === "1";
+}
+
+/**
+ * `now`에서 `minGapMs` 이상 지난 뒤 처음 오는 04:30 KST까지 남은 밀리초
+ * (한국은 서머타임이 없어서 하루가 항상 24시간이에요)
+ */
+export function msUntilNextReset(now: Date | number = Date.now(), minGapMs = 0): number {
+  const base = typeof now === "number" ? now : now.getTime();
+  return minGapMs + msUntilReset(base + minGapMs);
+}
+
+function msUntilReset(nowMs: number): number {
   // KST 시각을 UTC 필드처럼 다루려고 9시간을 더한 값에서 하루 안의 위치를 구해요
   const sinceKstMidnight = (((nowMs + KST_OFFSET_MS) % DAY_MS) + DAY_MS) % DAY_MS;
   const target = (RESET_HOUR_KST * 60 + RESET_MINUTE_KST) * 60 * 1000;

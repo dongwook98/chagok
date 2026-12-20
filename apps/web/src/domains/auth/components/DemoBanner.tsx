@@ -18,7 +18,7 @@ export function DemoBanner() {
   const logout = useLogout({ redirectTo: ROUTES.signup });
   if (!me.data?.isDemo) return null;
   return (
-    <div className="bg-primary-tint">
+    <div data-demo-banner className="bg-primary-tint pt-safe">
       <div className="mx-auto flex max-w-300 items-center justify-between gap-3 px-4 py-2 md:px-8">
         <p className="text-label text-text">{AUTH.demoBanner.text}</p>
         <Button

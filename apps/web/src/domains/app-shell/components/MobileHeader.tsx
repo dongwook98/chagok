@@ -9,7 +9,7 @@ import { ShellDate } from "./ShellDate";
 /** 모바일·태블릿(<1024) 상단 헤더: 로고 · 오늘 날짜 · 설정(매장 아이콘) */
 export function MobileHeader() {
   return (
-    <header className="sticky top-0 z-10 bg-background pt-safe lg:hidden">
+    <header className="bg-background pt-safe group-has-[[data-demo-banner]]/top:pt-0 lg:hidden">
       <div className="mx-auto flex h-14 max-w-300 items-center gap-3 px-4 md:px-8">
         <Link
           href={ROUTES.dashboard}

@@ -46,6 +46,15 @@ export function isDemoSessionCookie(value: string | undefined): boolean {
   return value?.startsWith(DEMO_SESSION_PREFIX) ?? false;
 }
 
+/**
+ * 비밀번호로 `demo@chagok.app`에 로그인하면 둘러보기 세션인지. api는 `DEMO_ENABLED=1`일 때만 그래요.
+ * 목업은 기본이 켜짐이고(브라우저엔 환경 변수가 없어요), `DEMO_ENABLED=0`인 목업 서버(parity의 일반 api와 짝)에서만 꺼져요.
+ * `/auth/demo`로 들어온 세션은 이 설정과 상관없이 항상 둘러보기예요.
+ */
+function isDemoLogin(email: string): boolean {
+  return process.env.DEMO_ENABLED !== "0" && email.toLowerCase() === DEMO_ACCOUNT_EMAIL;
+}
+
 /** 요청의 세션 쿠키가 둘러보기 세션인지 */
 export function isDemoRequest(request: Request): boolean {
   return isDemoSessionCookie(readSessionCookie(request));
@@ -87,10 +96,10 @@ function tooManyAttempts(attempt: Extract<AuthAttempt, { ok: false }>): Response
 /**
  * 인증 (API-SPEC 3). M1 목업이라 형식만 맞으면 성공해요 (FR-AUTH-01/02).
  * - 로그인: 지금 목업 DB(시드 매장)로 들어가요. 비밀번호가 `wrong-password`면 `UNAUTHORIZED`
- * - 가입: 새 매장 빈 상태(기본 카테고리 6개)로 DB를 바꿔요. 이메일이 `taken@example.com`이면 `CONFLICT`
+ * - 가입: 새 매장 빈 상태(기본 카테고리 6개)로 DB를 바꿔요. 이메일이 `taken@example.com`·`demo@chagok.app`이면 `CONFLICT`
  * - 로그아웃: 쿠키를 `signed-out`으로 남겨요 (쿠키가 없으면 로그인된 상태로 보기 때문)
  * - 둘러보기(`POST /auth/demo`): 목업은 항상 켜져 있어요. 현재 목업 DB로 들어가고, 이후 쓰기는 `DEMO_READ_ONLY`
- *   (`middleware`가 막아요. api는 `DEMO_ENABLED=1`일 때만 켜져요)
+ *   (`middleware`가 막아요. api는 `DEMO_ENABLED=1`일 때만 켜져요). 비밀번호로 `demo@chagok.app`에 로그인해도 둘러보기예요 (`isDemoLogin`)
  * - me: 쿠키로 판정 (`isSignedIn`)
  * - 시도 제한: 로그인 실패·가입이 한도를 넘으면 `TOO_MANY_REQUESTS` (api와 같은 domain 규칙, IP는 하나로 봐요)
  */
@@ -105,7 +114,7 @@ export const authHandlers = [
       return errorResponse("UNAUTHORIZED", { message: ERR.LOGIN_FAILED });
     }
     attempt.finish("success");
-    return sessionResponse(parsed.data.email, 200);
+    return sessionResponse(parsed.data.email, 200, isDemoLogin(parsed.data.email));
   }),
 
   http.post("*/api/v1/auth/signup", async ({ request }) => {
@@ -115,6 +124,13 @@ export const authHandlers = [
     if (!attempt.ok) return tooManyAttempts(attempt);
     attempt.finish("success");
     const { email, storeName, businessType } = parsed.data;
+    // 둘러보기 계정은 가입으로 만들 수 없어요 (api와 같아요)
+    if (email.toLowerCase() === DEMO_ACCOUNT_EMAIL) {
+      return errorResponse("CONFLICT", {
+        message: ERR.CONFLICT_EMAIL,
+        details: [{ path: ["email"], message: ERR.CONFLICT_EMAIL }],
+      });
+    }
     if (email === MOCK_TAKEN_EMAIL) {
       return errorResponse("CONFLICT", { message: ERR.CONFLICT_EMAIL });
     }

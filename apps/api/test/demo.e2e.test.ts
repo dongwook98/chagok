@@ -11,6 +11,7 @@ import {
 import { AUTH_ATTEMPT_POLICIES, todayKst } from "@chagok/domain";
 
 import { DemoService } from "../src/demo/demo.service";
+import { seedDemoAccount } from "../src/seed/demo-seed";
 import { createTestApp, type TestApp } from "./helpers/app";
 import { truncateAll } from "./helpers/db";
 import { signupStore } from "./helpers/store-data";
@@ -137,8 +138,43 @@ describe("둘러보기 (e2e, DEMO_ENABLED=1)", () => {
       .expect(201);
   });
 
-  it("데모 계정으로 일반 로그인해도 읽기 전용이에요", async () => {
+  it("서비스가 만든 데모 계정은 비밀번호로 로그인할 수 없어요", async () => {
     await enterDemo();
+    await http()
+      .post("/api/v1/auth/login")
+      .send({ email: DEMO_ACCOUNT_EMAIL, password: "chagok1234" })
+      .expect(401);
+  });
+
+  it("가입으로는 데모 이메일을 쓸 수 없어요 (대소문자 무시, 계정이 있든 없든)", async () => {
+    const body = { password: "pass1234!", storeName: "내 카페", businessType: "cafe" };
+    for (const email of [DEMO_ACCOUNT_EMAIL, "Demo@Chagok.app"]) {
+      const res = await http()
+        .post("/api/v1/auth/signup")
+        .send({ ...body, email })
+        .expect(409);
+      expect(ApiErrorBodySchema.parse(res.body).error).toMatchObject({
+        code: "CONFLICT",
+        message: "이미 가입된 이메일이에요",
+      });
+    }
+    await enterDemo();
+    await http()
+      .post("/api/v1/auth/signup")
+      .send({ ...body, email: DEMO_ACCOUNT_EMAIL })
+      .expect(409);
+    expect(await ctx.prisma.user.count({ where: { email: DEMO_ACCOUNT_EMAIL } })).toBe(1);
+  });
+
+  it("초기화와 동시에 둘러보기를 열어도 모두 성공해요", async () => {
+    await enterDemo();
+    const reset = ctx.app.get(DemoService).reset();
+    await Promise.all([enterDemo(), enterDemo(), reset]);
+    expect(await ctx.prisma.user.count({ where: { email: DEMO_ACCOUNT_EMAIL } })).toBe(1);
+  });
+
+  it("개발 시드(비밀번호 있는 데모 계정)로 일반 로그인해도 읽기 전용이에요", async () => {
+    await seedDemoAccount(ctx.prisma);
     const res = await http()
       .post("/api/v1/auth/login")
       .send({ email: DEMO_ACCOUNT_EMAIL, password: "chagok1234" })
@@ -224,8 +260,26 @@ describe("둘러보기 (e2e, DEMO_ENABLED 없음)", () => {
     expect(await ctx.prisma.user.count()).toBe(0);
   });
 
+  it("꺼져 있어도 가입으로 데모 이메일을 만들 수 없어요", async () => {
+    await http()
+      .post("/api/v1/auth/signup")
+      .send({
+        email: DEMO_ACCOUNT_EMAIL,
+        password: "pass1234!",
+        storeName: "내 카페",
+        businessType: "cafe",
+      })
+      .expect(409);
+    expect(await ctx.prisma.user.count()).toBe(0);
+  });
+
   it("데모 이메일이어도 읽기 전용이 아니에요 (개발 시드 계정은 그대로 써요)", async () => {
-    const { cookie } = await signupStore(ctx, DEMO_ACCOUNT_EMAIL);
+    await seedDemoAccount(ctx.prisma);
+    const login = await http()
+      .post("/api/v1/auth/login")
+      .send({ email: DEMO_ACCOUNT_EMAIL, password: "chagok1234" })
+      .expect(200);
+    const cookie = cookieOf(login);
     const me = await http().get("/api/v1/auth/me").set("Cookie", cookie).expect(200);
     expect(SessionSchema.parse(me.body).isDemo).toBe(false);
     await http()

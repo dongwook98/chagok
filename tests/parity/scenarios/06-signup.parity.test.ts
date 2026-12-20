@@ -89,6 +89,19 @@ describe("로그아웃·로그인", () => {
 });
 
 // 마지막에: 목업은 이 가입이 성공해서 매장을 새로 바꿔요
+describe("데모 이메일로 가입", () => {
+  it("POST /auth/signup — 둘러보기 계정 이메일은 CONFLICT (대소문자 무시)", async () => {
+    for (const demoEmail of ["demo@chagok.app", "Demo@Chagok.app"]) {
+      await parity.call({
+        method: "POST",
+        path: "/auth/signup",
+        body: { email: demoEmail, password, storeName: "내 가게", businessType: "cafe" },
+        auth: false,
+      });
+    }
+  });
+});
+
 describe("중복 가입", () => {
   it("같은 이메일로 또 가입하면 CONFLICT (목업은 가입한 사용자를 기억하지 않아요)", async () => {
     await parity.call({
