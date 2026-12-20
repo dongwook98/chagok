@@ -9,5 +9,6 @@ export const ERROR_MESSAGES = {
   CONFLICT_LAST_CATEGORY: "카테고리는 하나 이상 있어야 해요",
   CONFLICT_ALREADY_CLOSED: "이미 마감한 날이에요",
   CONFLICT_NOT_CLOSED: "마감하지 않은 날이에요",
+  DEMO_READ_ONLY: "둘러보기에서는 저장할 수 없어요. 가입하면 내 매장으로 쓸 수 있어요",
   ARCHIVED_CATEGORY: "삭제한 카테고리는 새 지출에 쓸 수 없어요",
 } as const;

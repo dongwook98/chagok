@@ -58,8 +58,12 @@ describe("UpdateStoreInputSchema", () => {
 describe("SessionSchema", () => {
   const store = { id: "s_1", name: "민지네 카페", businessType: "cafe" };
   it("사용자와 매장 요약을 받아요", () => {
-    const session = { user: { id: "u_1", email: "owner@example.com" }, store };
+    const session = { user: { id: "u_1", email: "owner@example.com" }, store, isDemo: false };
     expect(SessionSchema.parse(session)).toEqual(session);
+  });
+  it("isDemo가 없으면 거절해요", () => {
+    const session = { user: { id: "u_1", email: "owner@example.com" }, store };
+    expect(SessionSchema.safeParse(session).success).toBe(false);
   });
   it("사용자나 매장이 없으면 거절해요", () => {
     expect(SessionSchema.safeParse({ store }).success).toBe(false);

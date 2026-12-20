@@ -1,10 +1,13 @@
 import type { ApiErrorBody, ErrorCode } from "@chagok/contracts";
 
+import { ERROR_MESSAGES } from "./messages";
+
 /** 오류 코드별 HTTP 상태 (API-SPEC 1) */
 export const ERROR_STATUS: Record<ErrorCode, number> = {
   VALIDATION_ERROR: 400,
   UNAUTHORIZED: 401,
   FORBIDDEN: 403,
+  DEMO_READ_ONLY: 403,
   NOT_FOUND: 404,
   CONFLICT: 409,
   DAY_CLOSED: 409,
@@ -18,6 +21,7 @@ export const DEFAULT_ERROR_MESSAGE: Record<ErrorCode, string> = {
   VALIDATION_ERROR: "입력한 내용을 확인해 주세요",
   UNAUTHORIZED: "로그인이 필요해요",
   FORBIDDEN: "이 작업을 할 권한이 없어요",
+  DEMO_READ_ONLY: ERROR_MESSAGES.DEMO_READ_ONLY,
   NOT_FOUND: "찾을 수 없어요",
   CONFLICT: "이미 처리된 요청이에요",
   DAY_CLOSED: "마감된 날은 수정할 수 없어요. 마감을 다시 열어주세요",

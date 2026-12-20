@@ -5,6 +5,7 @@ import { ApiErrorBodySchema, ErrorCodeSchema, HealthSchema } from "./index";
 describe("common contract", () => {
   it("오류 코드를 검증해요", () => {
     expect(ErrorCodeSchema.safeParse("DAY_CLOSED").success).toBe(true);
+    expect(ErrorCodeSchema.safeParse("DEMO_READ_ONLY").success).toBe(true);
     expect(ErrorCodeSchema.safeParse("BOOM").success).toBe(false);
   });
   it("오류 envelope의 details는 선택이에요", () => {
