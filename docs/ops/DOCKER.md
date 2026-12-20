@@ -1,0 +1,55 @@
+# 로컬에서 운영 이미지 띄우기
+
+운영과 같은 이미지(web·api)와 `docker-compose.prod.yml`을 내 컴퓨터에서 확인하는 방법이에요. 배포 계획은 [003](../exec-plans/active/003-deploy.md).
+
+## 구성
+
+- `db` postgres:17-alpine (볼륨 `pgdata`, 밖에 포트를 열지 않아요)
+- `migrate` api 이미지로 `prisma migrate deploy`를 한 번 돌리고 끝나요. api는 이게 성공해야 떠요
+- `api` NestJS (4001, 밖에 포트를 열지 않아요)
+- `web` Next standalone (3000). 밖에 여는 건 `127.0.0.1:3000` 하나예요. `/api/v1`은 Next rewrites가 `http://api:4001`로 넘겨요
+
+## 띄우기
+
+```bash
+cp .env.prod.example .env.prod          # 비밀번호(POSTGRES_PASSWORD, DATABASE_URL 안의 같은 값)를 바꿔요
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+docker compose -f docker-compose.prod.yml --env-file .env.prod ps -a   # migrate는 Exited (0)이 정상
+```
+
+http://localhost:3000 에서 가입 → 매출 → 마감을 해봐요. 로그만 볼 때는 `logs -f api`.
+
+## 확인하기 (브라우저 없이)
+
+```bash
+curl -s http://localhost:3000/api/v1/health            # {"ok":true,...}
+curl -s -c jar -H 'Content-Type: application/json' http://localhost:3000/api/v1/auth/signup \
+  -d '{"email":"a@b.com","password":"pass1234!","storeName":"테스트 카페","businessType":"cafe"}'
+```
+
+개발 시드(`pnpm db:seed`)는 운영 DB에 넣지 않아요. 데모 데이터는 7단계에서 따로 다뤄요.
+
+## 내리기
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.prod down       # 데이터는 남아요
+docker compose -f docker-compose.prod.yml --env-file .env.prod down -v    # 볼륨(DB)까지 지워요
+```
+
+## 알아둘 것
+
+- 세션 쿠키는 `NODE_ENV=production`이라 `secure`예요. `http://localhost`는 브라우저가 안전한 출처로 봐서 동작해요. 다른 주소(IP 등)로 http 접속하면 쿠키가 버려져 로그인이 안 돼요. 운영은 HTTPS(Cloudflare)라 문제없어요.
+- `API_ORIGIN`은 web 이미지를 **빌드할 때** rewrites에 굳어요. 주소를 바꾸려면 `--build`(또는 `build --build-arg API_ORIGIN=...`)로 다시 빌드해요.
+- `AUTH_DEMO_SESSION`은 운영에서 설정하지 않아요 (쿠키가 없으면 로그아웃 상태).
+- 이미지 안에는 비밀 값이 없어요. 비밀은 `.env.prod`에서 실행할 때만 들어가요.
+- api 이미지에는 prisma CLI가 따로 들어 있어요(`/opt/prisma`, migrate 서비스용). 그래서 web보다 훨씬 커요.
+
+## 문제 해결
+
+| 증상                                       | 확인                                                                                                             |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD가 필요해요`             | `--env-file .env.prod`를 빼먹었거나 값이 비었어요                                                                |
+| migrate가 `password authentication failed` | 볼륨을 만든 뒤 비밀번호를 바꿨어요. `down -v`로 볼륨을 지우고 다시 띄워요 (운영에선 DB 안에서 비밀번호를 바꿔요) |
+| web이 `unhealthy`                          | `logs web`. api가 먼저 healthy여야 떠요 (`logs api`, `logs migrate`)                                             |
+| 가입은 되는데 로그인 풀림                  | http가 아닌 곳에서 접속 중이에요 (위 "알아둘 것" 첫 항목)                                                        |
+| 포트 3000이 이미 쓰여요                    | `pnpm dev`를 끄거나 compose의 `ports`를 바꿔요                                                                   |
