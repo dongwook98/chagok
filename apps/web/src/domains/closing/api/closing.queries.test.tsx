@@ -18,8 +18,8 @@ describe("closingKeys", () => {
 });
 
 describe("closingQueries.status", () => {
-  it("staleTime 0 (마운트마다 확인)", () => {
-    expect(closingQueries.status("2026-12-18").staleTime).toBe(0);
+  it("staleTime 5초: hydrate 직후엔 다시 받지 않고, 그 뒤엔 마운트마다 확인해요", () => {
+    expect(closingQueries.status("2026-12-18").staleTime).toBe(5_000);
   });
 
   it("어제는 closed, 오늘은 open 미리보기를 읽어와요", async () => {
