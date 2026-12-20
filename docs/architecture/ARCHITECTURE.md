@@ -276,7 +276,7 @@ flowchart LR
 | api  | ECS Fargate    | 컨테이너 표준, 확장 쉬움          | 초기 설정 복잡 |
 | DB   | RDS PostgreSQL | 관리형, 백업                      | 최소 비용 존재 |
 
-**미결정.** M3에서 비용·운영 부담을 비교해 정해요.
+**결정 (2026-12-21)**: 위 후보 대신 EC2 한 대 + docker compose(web·api·postgres) + Cloudflare(DNS·HTTPS·Tunnel, 백업은 R2)로 가요. 이유와 RDS·ECS로 옮기는 기준은 [003 배포 계획](../exec-plans/active/003-deploy.md)에 있어요. 배포가 끝나면 이 절을 실제 구성으로 다시 써요.
 
 ## 12. 결정 요약 (ADR)
 

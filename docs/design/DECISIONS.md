@@ -8,7 +8,8 @@
 - **정의**: 소상공인(1인 카페, 디저트, 베이커리, 소규모 음식점)을 위한 무료 매장 운영 관리 웹앱
 - **언어/통화**: 한국어 전용, 원화(₩). 금액 표기는 `482,000원`
 - **MVP 핵심 흐름**: 오늘 매출·지출 입력 → 대시보드에 즉시 반영
-- **단계**: M1 디자인 문서 + 브랜드 에셋 + 디자인 시스템 + 8개 화면 UI(MSW mock 데이터) — 2026-12-19 완료. M2 백엔드(NestJS + PostgreSQL, web 전환) — 2026-12-20 완료. 다음은 M3 배포(AWS, 방식은 그때 결정)
+- **단계**: M1 디자인 문서 + 브랜드 에셋 + 디자인 시스템 + 8개 화면 UI(MSW mock 데이터) — 2026-12-19 완료. M2 백엔드(NestJS + PostgreSQL, web 전환) — 2026-12-20 완료. M3 배포(AWS EC2 + Docker + Cloudflare, [003](../exec-plans/active/003-deploy.md)) → 차별화 기능([004](../exec-plans/active/004-insights.md))
+- **차별화 방향** (2026-12-21 grill 세션): 회계 지식 없는 사장님에게 숫자를 해석해 줘요. B 해석("오늘의 한 줄" 인사이트, 규칙 기반·LLM 없음) → C 돈 걱정(남은 돈·부가세 예상액, 신고는 안 함) → D 습관(월말 리포트, PWA 웹푸시). 목적은 실사용 + 포트폴리오
 
 ### 도메인 규칙
 
@@ -30,7 +31,7 @@
 - **모노레포**: pnpm 워크스페이스 — `apps/web`(Next.js), `apps/api`(NestJS), `packages/contracts`(공유 Zod 스키마), `packages/domain`(목업·api가 같이 쓰는 비즈니스 규칙), `tests/parity`(목업 ↔ api 동등성 테스트)
 - **web**: Next.js(App Router), TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, Zustand, Zod, React Hook Form, MSW
 - **api**: NestJS, PostgreSQL, Prisma (M2에서 구현. MSW 목업 서버는 화면 테스트·스크린샷용으로 계속 쓴다)
-- **배포**: AWS (방식은 배포 단계에서 결정)
+- **배포**: AWS EC2 한 대 + docker compose(web·api·postgres), 앞단 Cloudflare(DNS·HTTPS·Tunnel), 백업 R2, GitHub Actions 자동 배포. RDS 분리 등 전환 기준은 [003](../exec-plans/active/003-deploy.md)
 - **개발 순서**: contracts 정의 → web을 MSW로 완성 → 같은 contracts로 NestJS 구현 → MSW를 실제 API로 교체 (M2까지 완료)
 - **shadcn/ui**: 접근성·동작만 활용, 스타일은 전부 차곡 토큰으로 재정의. 실제 쓰는 컴포넌트만 추가
 - **차트**: shadcn chart (Recharts)

@@ -89,7 +89,7 @@ apps/web/src/
 - 제품·디자인 결정(기준 문서): [docs/design/DECISIONS.md](docs/design/DECISIONS.md)
 - 디자인 시스템: [docs/design/DESIGN-SYSTEM.md](docs/design/DESIGN-SYSTEM.md) (색·타이포 [COLOR-TYPOGRAPHY](docs/design/COLOR-TYPOGRAPHY.md), [COMPONENT-GUIDE](docs/design/COMPONENT-GUIDE.md), [RESPONSIVE-GUIDE](docs/design/RESPONSIVE-GUIDE.md))
 - 브랜드: [docs/design/BRAND-GUIDE.md](docs/design/BRAND-GUIDE.md)
-- 실행 계획: [docs/exec-plans/README.md](docs/exec-plans/README.md) (지금 진행 중인 계획은 없어요. 끝난 것: 001 MVP, 002 백엔드)
+- 실행 계획: [docs/exec-plans/README.md](docs/exec-plans/README.md) (진행 중: [003 배포](docs/exec-plans/active/003-deploy.md), 대기: [004 차별화](docs/exec-plans/active/004-insights.md). 끝난 것: 001 MVP, 002 백엔드)
 - 제품 요구사항: [docs/product/PRD.md](docs/product/PRD.md)
 - 아키텍처: [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md)
 - 데이터 모델: [docs/architecture/DATA-MODEL.md](docs/architecture/DATA-MODEL.md)

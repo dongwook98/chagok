@@ -80,11 +80,17 @@ describe("DashboardScreen (기본 데이터)", () => {
 
   it("오늘 매출·비교 문구·월 누적을 금액 형식으로 보여줘요", () => {
     renderScreen(data);
-    expect(screen.getByText("482,000원")).toBeInTheDocument();
-    expect(screen.getByText("어제보다 52,000원 더 벌었어요")).toBeInTheDocument();
-    expect(screen.getByText("120,000원")).toBeInTheDocument();
-    expect(screen.getByText("8,420,000원")).toBeInTheDocument();
-    expect(screen.getByText("3,150,000원")).toBeInTheDocument();
+    // 시드 데이터는 날짜마다 달라서 같은 금액이 다른 카드(지출 카테고리 등)에 나올 수 있어요. 카드 안에서만 찾아요.
+    const card = (name: string) => {
+      const section = screen.getAllByRole("heading", { level: 2, name })[0]?.closest("section");
+      if (!section) throw new Error(`${name} 카드가 없어요`);
+      return within(section);
+    };
+    expect(card("오늘 매출").getByText("482,000원")).toBeInTheDocument();
+    expect(card("오늘 매출").getByText("어제보다 52,000원 더 벌었어요")).toBeInTheDocument();
+    expect(card("오늘 지출").getByText("120,000원")).toBeInTheDocument();
+    expect(card("이번 달 매출").getByText("8,420,000원")).toBeInTheDocument();
+    expect(card("이번 달 지출").getByText("3,150,000원")).toBeInTheDocument();
   });
 
   it("마감 전이면 마감하러 가기 링크를 보여줘요", () => {
