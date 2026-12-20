@@ -1,0 +1,29 @@
+# Docker 빌드 컨텍스트는 레포 루트예요. 이미지에 필요 없는 것과 비밀 값을 빼요.
+.git
+.github
+.claude
+.t3
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/*.tsbuildinfo
+**/next-env.d.ts
+apps/api/src/generated
+
+# 비밀 값 (예시 파일만 허용)
+**/.env
+**/.env.*
+!**/.env.example
+!.env.prod.example
+
+# 문서·테스트 산출물·로컬 도구
+docs
+assets
+tests
+**/test-results
+**/playwright-report
+**/*.log
+.DS_Store
+Dockerfile*
+docker-compose*.yml
