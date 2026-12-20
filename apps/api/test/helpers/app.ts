@@ -25,6 +25,7 @@ const RELAXED_POLICIES: AuthAttemptPolicies = {
   loginPerAccount: { ...AUTH_ATTEMPT_POLICIES.loginPerAccount, limit: 10_000 },
   loginPerIp: { ...AUTH_ATTEMPT_POLICIES.loginPerIp, limit: 10_000 },
   signupPerIp: { ...AUTH_ATTEMPT_POLICIES.signupPerIp, limit: 10_000 },
+  demoPerIp: { ...AUTH_ATTEMPT_POLICIES.demoPerIp, limit: 10_000 },
 };
 
 export type TestAppOptions = {

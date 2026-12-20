@@ -33,6 +33,7 @@
 | `VALIDATION_ERROR`   | 400  | 입력 검증 실패 (`details`에 필드별 사유)                    |
 | `UNAUTHORIZED`       | 401  | 로그인 필요 / 인증 실패                                     |
 | `FORBIDDEN`          | 403  | 권한 없음                                                   |
+| `DEMO_READ_ONLY`     | 403  | 둘러보기(데모) 세션의 쓰기 요청 (3절)                       |
 | `NOT_FOUND`          | 404  | 리소스 없음                                                 |
 | `CONFLICT`           | 409  | 중복 등 충돌 (예: 카테고리 이름 중복, 마지막 카테고리 보관) |
 | `DAY_CLOSED`         | 409  | 마감된 날짜의 매출·지출 변경                                |
@@ -46,7 +47,7 @@
 
 | 영역       | 메서드·경로                                                                                      |
 | ---------- | ------------------------------------------------------------------------------------------------ |
-| Auth       | `POST /auth/signup` `POST /auth/login` `POST /auth/logout` `GET /auth/me`                        |
+| Auth       | `POST /auth/signup` `POST /auth/login` `POST /auth/demo` `POST /auth/logout` `GET /auth/me`      |
 | Store      | `GET /store` `PATCH /store`                                                                      |
 | Dashboard  | `GET /dashboard`                                                                                 |
 | Sales      | `GET /sales` `POST /sales` `PATCH /sales/:id` `DELETE /sales/:id` `GET /sales/summary`           |
@@ -62,6 +63,7 @@
 | ------------------- | ------------------------------------------------------------------------------------ |
 | `POST /auth/signup` | `SignupInputSchema` → `SessionSchema`                                                |
 | `POST /auth/login`  | `LoginInputSchema` → `SessionSchema`                                                 |
+| `POST /auth/demo`   | (본문 없음) → `SessionSchema` (`isDemo: true`). `DEMO_ENABLED=1`일 때만 (아래)       |
 | `POST /auth/logout` | - (204). 세션이 없거나 만료돼도 쿠키를 지우고 204 (클라이언트가 만료 처리 때 불러요) |
 | `GET /auth/me`      | `SessionSchema`                                                                      |
 
@@ -71,7 +73,7 @@
 // 요청
 { "email": "owner@example.com", "password": "pass1234!", "storeName": "민지네 카페", "businessType": "cafe" }
 // 응답
-{ "user": { "id": "u_1", "email": "owner@example.com" }, "store": { "id": "s_1", "name": "민지네 카페", "businessType": "cafe" } }
+{ "user": { "id": "u_1", "email": "owner@example.com" }, "store": { "id": "s_1", "name": "민지네 카페", "businessType": "cafe" }, "isDemo": false }
 ```
 
 `POST /auth/login` (200)
@@ -84,6 +86,17 @@
 
 오류: 이메일 중복 `CONFLICT`, 로그인 실패 `UNAUTHORIZED`("이메일 또는 비밀번호를 확인해 주세요"), 시도 횟수 초과 `TOO_MANY_REQUESTS`(아래). `GET /auth/me`는 세션이 없으면 `UNAUTHORIZED`. M1 mock은 항상 성공해요.
 
+`SessionSchema.isDemo`는 읽기 전용 둘러보기 세션이면 `true`예요 (로그인·가입·`GET /auth/me` 모두 같은 필드). 일반 계정은 `false`예요.
+
+### 둘러보기 (데모) 세션
+
+포트폴리오 방문자가 가입 없이 시드 데이터가 든 매장을 보는 기능이에요. 데모 계정은 개발 시드 계정과 같은 `demo@chagok.app`(`DEMO_ACCOUNT_EMAIL`)이고 스키마 변경은 없어요.
+
+- `POST /auth/demo` (200, 본문 없음, 공개): 데모 계정이 없으면 시드로 만들고, 일반 세션 쿠키를 내려요. 응답은 `SessionSchema`(`isDemo: true`). 환경 변수 `DEMO_ENABLED=1`이 아니면 `404 NOT_FOUND`예요. 시도 제한은 IP당 15분에 30번 (`AUTH_ATTEMPT_POLICIES.demoPerIp`, 성공도 세요).
+- **읽기 전용**: `DEMO_ENABLED=1`일 때 데모 계정 세션의 GET·HEAD·OPTIONS 외 요청은 모두 `403 DEMO_READ_ONLY`예요 ("둘러보기에서는 저장할 수 없어요. 가입하면 내 매장으로 쓸 수 있어요"). 전역 `AuthGuard`가 한 곳에서 판정하고, 인증을 거치지 않는 `/auth/*`(로그아웃 포함)는 그대로 돼요. 검증 오류·`NOT_FOUND`보다 먼저 나가요. 세션이 없으면 `401`이 먼저예요. 데모 계정으로 일반 로그인을 해도 같아요 (`isDemo: true`).
+- **매일 초기화**: `DEMO_ENABLED=1`이면 api가 시작할 때 데모 계정이 없으면 만들고, 매일 04:30 KST에 데모 계정만 지우고 시드로 다시 만들어요 (시드는 "오늘" 기준이라 대시보드가 늘 최신이에요). 다른 계정은 건드리지 않아요. 초기화되면 그 계정의 세션이 끝나서 열어 둔 둘러보기는 다음 요청에 `401`(세션 만료 처리)이에요.
+- M1 mock은 `/auth/demo`가 항상 켜져 있고, 둘러보기 쿠키로 보낸 쓰기를 같은 `DEMO_READ_ONLY`로 막아요 (`/__mock`·`/auth/*` 제외).
+
 ### 시도 횟수 제한 (login·signup)
 
 비밀번호 대입과 scrypt 부하를 막아요. 계정 잠금·CAPTCHA는 하지 않아요. 규칙은 `@chagok/domain`의 `AuthAttemptLimiter`·`AUTH_ATTEMPT_POLICIES`이고 목업과 api가 같이 써요.
@@ -93,6 +106,7 @@
 | `POST /auth/login`  | IP + 이메일 | 15분에 실패 5번   | 실패만. 로그인에 성공하면 그 계정 기록을 비워요 |
 | `POST /auth/login`  | IP          | 15분에 실패 30번  | 실패만 (여러 이메일로 돌려 쓰는 대입)           |
 | `POST /auth/signup` | IP          | 1시간에 시도 10번 | 성공·중복 이메일 모두                           |
+| `POST /auth/demo`   | IP          | 15분에 시도 30번  | 성공도 (세션 행이 쌓이는 걸 막아요)             |
 
 - 고정 창: 첫 시도부터 창 시간 동안 세고, 한도에 닿으면 창이 끝날 때까지 `429 TOO_MANY_REQUESTS`. 막힌 요청은 세지 않아요. 맞는 비밀번호도 그동안은 막혀요.
 - 본문 검증 실패(`VALIDATION_ERROR`)는 세지 않아요. 이메일은 소문자로 맞춰 세요.

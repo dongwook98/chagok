@@ -45,6 +45,8 @@ services:
       API_PORT: "4001"
       DATABASE_URL: postgresql://${POSTGRES_USER:-chagok}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD가 필요해요 (.env.prod)}@db:5432/${POSTGRES_DB:-chagok}
       TRUST_PROXY: ${TRUST_PROXY:-1}
+      # 가입 없이 둘러보기(읽기 전용 데모 계정, 매일 04:30 KST 초기화). 끄려면 0
+      DEMO_ENABLED: ${DEMO_ENABLED:-1}
     depends_on:
       migrate:
         condition: service_completed_successfully

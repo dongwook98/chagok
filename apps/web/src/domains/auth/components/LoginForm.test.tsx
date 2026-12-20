@@ -109,3 +109,47 @@ describe("LoginForm", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(ERR.INTERNAL);
   });
 });
+
+describe("DemoEntry (가입 없이 둘러보기)", () => {
+  const demoButton = () => screen.getByRole("button", { name: AUTH.login.demo });
+
+  it("로그인 버튼 아래에 secondary 버튼이 있어요", () => {
+    renderLogin();
+    const buttons = screen.getAllByRole("button").map((button) => button.textContent);
+    expect(buttons.indexOf(AUTH.login.demo)).toBeGreaterThan(buttons.indexOf(AUTH.login.submit));
+    expect(demoButton()).toBeEnabled();
+  });
+
+  it("누르면 데모 세션을 캐시에 넣고 /dashboard로 replace해요 (비밀번호 없이)", async () => {
+    const { client } = renderLogin();
+    client.setQueryData(["sales"], "old");
+    fireEvent.click(demoButton());
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
+    expect(client.getQueryData(["sales"])).toBeUndefined();
+    expect(client.getQueryData(authKeys.me)).toMatchObject({ isDemo: true });
+  });
+
+  it("서버가 둘러보기를 꺼 두면(404) 안내 알림을 보여주고 이동하지 않아요", async () => {
+    server.use(
+      http.post("*/api/v1/auth/demo", () =>
+        HttpResponse.json({ error: { code: "NOT_FOUND", message: "x" } }, { status: 404 }),
+      ),
+    );
+    renderLogin();
+    fireEvent.click(demoButton());
+    expect(await screen.findByRole("alert")).toHaveTextContent(AUTH.login.demoUnavailable);
+    expect(replace).not.toHaveBeenCalled();
+    expect(demoButton()).toBeEnabled();
+  });
+
+  it("그 밖의 오류는 공통 문구예요", async () => {
+    server.use(
+      http.post("*/api/v1/auth/demo", () =>
+        HttpResponse.json({ error: { code: "TOO_MANY_REQUESTS", message: "x" } }, { status: 429 }),
+      ),
+    );
+    renderLogin();
+    fireEvent.click(demoButton());
+    expect(await screen.findByRole("alert")).toHaveTextContent(ERR.TOO_MANY_REQUESTS);
+  });
+});

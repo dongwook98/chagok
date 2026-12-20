@@ -26,6 +26,7 @@
 │ │ 비밀번호  [                  [눈] ]││   (또는 bg-surface rounded-card p-5)
 │ └──────────────────────────────────┘│
 │ [ 로그인 (primary lg) ]               │
+│ [ 가입 없이 둘러보기 (secondary lg) ] │   Eye 아이콘 + 안내 "예시 매장을 보기만 할 수 있어요"
 │ 처음이세요? 가입하기                   │   링크 (primary)
 └──────────────────────────────────────┘
 ```
@@ -93,6 +94,10 @@
 | 키보드(모바일) | 이메일 `inputMode=email`, 소프트 키보드가 열려도 CTA가 보이도록 `scroll-padding`                                                                                                                                                               |
 | M1 mock        | 형식이 맞으면 서버가 항상 성공시켜요. 가입 후 대시보드는 **신규 매장 빈 상태** (`EMPTY.dashboard`), 로그인은 지금 목업 데이터 그대로. 오류 화면 확인용 예외: 비밀번호 `wrong-password` → 로그인 실패, 이메일 `taken@example.com` → 이메일 중복 |
 
+### 가입 없이 둘러보기 (로그인 화면)
+
+로그인 카드 안, 로그인 버튼 아래에 `secondary lg` 버튼 "가입 없이 둘러보기"(`Eye`)가 있어요 (화면당 primary는 로그인 하나). 누르면 `POST /auth/demo`로 읽기 전용 데모 세션을 열고 `/dashboard`로 `replace`해요. 진행 중에는 버튼이 로딩 상태예요. 서버가 둘러보기를 꺼 두면(404) 버튼 위에 "지금은 둘러볼 수 없어요…" 알림(`role="alert"`)이 떠요. 그 밖의 오류는 공통 `ERR.*` 문구예요. 로그인 폼과 상태를 나누지 않아요 (이메일·비밀번호는 그대로 남아요).
+
 ## 6. 문구
 
 | 위치             | 문구                                                                                 |
@@ -103,7 +108,7 @@
 | 업종             | 카페 · 디저트 · 베이커리 · 음식점 · 기타                                             |
 | placeholder      | 이메일 "owner@example.com" · 매장 이름 "예) 민지네 카페"                             |
 | 링크             | `TEXT.auth.login.toSignup` · `TEXT.auth.signup.toLogin`                              |
-| 버튼             | `BTN.login` · `BTN.signup`                                                           |
+| 버튼             | `BTN.login` · `BTN.signup` · `TEXT.auth.login.demo` (둘러보기)                       |
 | 오류             | `VAL.*` · `ERR.LOGIN_FAILED` · `ERR.CONFLICT_EMAIL` · `ERR.INTERNAL` · `ERR.NETWORK` |
 
 ## 7. 접근성 체크

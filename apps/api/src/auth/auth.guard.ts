@@ -2,6 +2,7 @@ import { CanActivate, ExecutionContext, Injectable } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import type { Response } from "express";
 
+import { isDemoAccount, isReadMethod } from "../demo/demo";
 import { PrismaService } from "../prisma/prisma.service";
 import { DomainError } from "../shared/domain-error";
 import type { AuthenticatedRequest } from "./current-auth.decorator";
@@ -40,7 +41,7 @@ export class AuthGuard implements CanActivate {
       select: {
         userId: true,
         expiresAt: true,
-        user: { select: { store: { select: { id: true } } } },
+        user: { select: { email: true, store: { select: { id: true } } } },
       },
     });
     if (!session) throw new DomainError("UNAUTHORIZED");
@@ -50,6 +51,10 @@ export class AuthGuard implements CanActivate {
     }
     const storeId = session.user.store?.id;
     if (!storeId) throw new DomainError("UNAUTHORIZED");
+    // 둘러보기 세션은 읽기 전용: 모든 쓰기 요청을 여기서 한 번에 막아요 (로그아웃은 `@Public()`이라 이 가드를 안 지나요)
+    if (isDemoAccount(session.user.email) && !isReadMethod(request.method)) {
+      throw new DomainError("DEMO_READ_ONLY");
+    }
 
     if (shouldRenewSession(session.expiresAt)) {
       // 슬라이딩 갱신: 하루에 한 번 정도 만료를 30일 뒤로 미루고 쿠키도 다시 내려요

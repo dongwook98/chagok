@@ -360,6 +360,14 @@ export const AUTH = {
     submit: "로그인",
     toSignupQuestion: "처음이세요?",
     toSignup: "가입하기",
+    demo: "가입 없이 둘러보기",
+    demoHint: "예시 매장을 보기만 할 수 있어요",
+    demoUnavailable: "지금은 둘러볼 수 없어요. 가입하고 시작해 주세요",
+  },
+  /** 둘러보기(읽기 전용 데모 세션) 중 앱 위쪽 안내 띠 */
+  demoBanner: {
+    text: "둘러보기 중이에요. 저장은 되지 않아요",
+    signup: "가입하기",
   },
   signup: {
     title: "가입하기",

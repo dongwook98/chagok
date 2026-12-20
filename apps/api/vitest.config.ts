@@ -34,6 +34,8 @@ export default defineConfig({
           globalSetup: ["./test/global-setup.ts"],
           setupFiles: ["./test/setup-env.ts"],
           fileParallelism: false,
+          // unit과 같은 그룹(기본 0)이면 e2e 파일끼리도 동시에 돌 때가 있어서 DB가 섞여요. unit이 끝난 뒤 따로 돌려요
+          sequence: { groupOrder: 1 },
           testTimeout: 15_000,
           hookTimeout: 30_000,
         },

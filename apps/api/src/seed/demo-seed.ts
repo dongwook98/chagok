@@ -1,11 +1,11 @@
+import { DEMO_ACCOUNT_EMAIL } from "@chagok/contracts";
 import { createSeedDb, type SeedData } from "@chagok/domain";
 
 import { hashPassword } from "../auth/password";
 import type { Prisma, PrismaClient } from "../generated/prisma/client";
 import { businessDateToDate, numberToBigint } from "../shared/serialize";
 
-/** 개발용 데모 계정. 비밀번호는 README에도 적어 둬요 (개발 DB 전용이에요) */
-export const DEMO_EMAIL = "demo@chagok.app";
+/** 데모 계정의 비밀번호. 이메일은 `DEMO_ACCOUNT_EMAIL`(contracts)이에요. README에도 적어 둬요. 둘러보기는 비밀번호 없이 `/auth/demo`로 들어가요 */
 export const DEMO_PASSWORD = "chagok1234";
 
 /** 목업 시드 id(`sl_1`…)에 붙여 DB id로 써요. 같은 데이터를 다시 넣어도 id가 같아서 참조(`refId`)를 그대로 옮길 수 있어요 */
@@ -154,21 +154,22 @@ export type SeedDemoResult = {
 
 /**
  * 데모 계정과 약 30일치 카페 데이터를 만들어요. 여러 번 실행해도 안전해요:
- * 데모 계정(`DEMO_EMAIL`)을 지우면 매장·세션·모든 데이터가 같이 지워지고(cascade) 다시 만들어요. 다른 계정은 건드리지 않아요.
+ * 데모 계정(`DEMO_ACCOUNT_EMAIL`)을 지우면 매장·세션·모든 데이터가 같이 지워지고(cascade) 다시 만들어요. 다른 계정은 건드리지 않아요.
  */
 export async function seedDemoAccount(
   prisma: PrismaClient,
   now: Date = new Date(),
+  options: { password?: string } = {},
 ): Promise<SeedDemoResult> {
   const data = createSeedDb(now);
-  const passwordHash = await hashPassword(DEMO_PASSWORD);
+  const passwordHash = await hashPassword(options.password ?? DEMO_PASSWORD);
 
   await prisma.$transaction(
     async (tx) => {
-      await tx.user.deleteMany({ where: { email: DEMO_EMAIL } });
+      await tx.user.deleteMany({ where: { email: DEMO_ACCOUNT_EMAIL } });
       const user = await tx.user.create({
         data: {
-          email: DEMO_EMAIL,
+          email: DEMO_ACCOUNT_EMAIL,
           passwordHash,
           store: {
             create: {
@@ -187,7 +188,7 @@ export async function seedDemoAccount(
   );
 
   return {
-    email: DEMO_EMAIL,
+    email: DEMO_ACCOUNT_EMAIL,
     storeName: data.store.name,
     counts: {
       sales: data.salesEntries.length,

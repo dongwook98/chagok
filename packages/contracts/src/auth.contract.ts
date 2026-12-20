@@ -6,6 +6,12 @@ import { VAL } from "./validation";
 /** 세션 쿠키 이름 (ARCHITECTURE 8). M1 목업·Next proxy·M2 API가 같은 이름을 써요 */
 export const SESSION_COOKIE = "chagok_session";
 
+/**
+ * 둘러보기(데모) 계정의 이메일. 개발 시드·api·목업이 같은 값을 써요.
+ * 지표 집계에서 이 계정은 제외해요 (DATA-MODEL 3.10.1).
+ */
+export const DEMO_ACCOUNT_EMAIL = "demo@chagok.app";
+
 /** 이메일: 앞뒤 공백을 지우고 형식 확인 */
 export const EmailInputSchema = z
   .string({ error: VAL.email.required })
@@ -54,9 +60,10 @@ export const UserSchema = z.object({
 });
 export type User = z.infer<typeof UserSchema>;
 
-/** 로그인·가입·`GET /auth/me` 응답 (API-SPEC 3) */
+/** 로그인·가입·둘러보기·`GET /auth/me` 응답 (API-SPEC 3). `isDemo`면 읽기 전용 둘러보기 세션이에요 */
 export const SessionSchema = z.object({
   user: UserSchema,
   store: StoreSchema.pick({ id: true, name: true, businessType: true }),
+  isDemo: z.boolean(),
 });
 export type Session = z.infer<typeof SessionSchema>;

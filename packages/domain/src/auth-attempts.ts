@@ -14,12 +14,15 @@ export type AuthAttemptPolicies = {
   loginPerIp: AttemptPolicy;
   /** 같은 IP의 가입 시도 (성공도 세요. 가입마다 scrypt를 돌고 매장을 만들어요) */
   signupPerIp: AttemptPolicy;
+  /** 같은 IP의 둘러보기 시작 (세션 행이 쌓이는 걸 막아요. 성공도 세요) */
+  demoPerIp: AttemptPolicy;
 };
 
 export const AUTH_ATTEMPT_POLICIES: AuthAttemptPolicies = {
   loginPerAccount: { limit: 5, windowMs: 15 * MINUTE },
   loginPerIp: { limit: 30, windowMs: 15 * MINUTE },
   signupPerIp: { limit: 10, windowMs: 60 * MINUTE },
+  demoPerIp: { limit: 30, windowMs: 15 * MINUTE },
 };
 
 /** 메모리를 무한히 쓰지 않도록 키 수를 제한해요. 넘으면 끝난 창부터, 그래도 많으면 오래된 키부터 지워요 */
@@ -110,11 +113,13 @@ export class AuthAttemptLimiter {
   private readonly loginPerAccount: AttemptCounter;
   private readonly loginPerIp: AttemptCounter;
   private readonly signupPerIp: AttemptCounter;
+  private readonly demoPerIp: AttemptCounter;
 
   constructor(policies: AuthAttemptPolicies = AUTH_ATTEMPT_POLICIES) {
     this.loginPerAccount = new AttemptCounter(policies.loginPerAccount);
     this.loginPerIp = new AttemptCounter(policies.loginPerIp);
     this.signupPerIp = new AttemptCounter(policies.signupPerIp);
+    this.demoPerIp = new AttemptCounter(policies.demoPerIp);
   }
 
   beginLogin(ip: string, email: string, now: number = Date.now()): AuthAttempt {
@@ -144,6 +149,18 @@ export class AuthAttemptLimiter {
       ok: true,
       finish: (outcome) => {
         if (outcome === "error") this.signupPerIp.release(ip, perIp.resetAt);
+      },
+    };
+  }
+
+  /** 둘러보기 시작: 가입처럼 IP 몫을 잡고 성공도 세요 (`error`만 돌려줘요) */
+  beginDemo(ip: string, now: number = Date.now()): AuthAttempt {
+    const perIp = this.demoPerIp.take(ip, now);
+    if (!perIp.ok) return perIp;
+    return {
+      ok: true,
+      finish: (outcome) => {
+        if (outcome === "error") this.demoPerIp.release(ip, perIp.resetAt);
       },
     };
   }

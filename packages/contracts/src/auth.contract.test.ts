@@ -77,6 +77,7 @@ describe("SessionSchema", () => {
       SessionSchema.safeParse({
         user: { id: "u_1", email: "owner@example.com" },
         store: { id: "s_1", name: "민지네 카페", businessType: "cafe" },
+        isDemo: false,
       }).success,
     ).toBe(true);
   });

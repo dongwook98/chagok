@@ -145,6 +145,8 @@ export default async function setup(project: TestProject): Promise<() => Promise
   const mockPort = await freePort();
   let apiPort = await freePort();
   while (apiPort === mockPort) apiPort = await freePort();
+  let demoApiPort = await freePort();
+  while (demoApiPort === mockPort || demoApiPort === apiPort) demoApiPort = await freePort();
   const dbEnv = { ...process.env, DATABASE_URL: databaseUrl };
 
   // 1) 테스트 DB: 마이그레이션 → 데모 시드 (다시 실행하면 데모 계정만 새로 만들어요)
@@ -166,6 +168,8 @@ export default async function setup(project: TestProject): Promise<() => Promise
         ...process.env,
         NODE_ENV: "test",
         AUTH_REQUIRE_SESSION: "1",
+        // 일반 api(DEMO_ENABLED 없음)와 짝: 비밀번호로 demo@chagok.app에 로그인해도 읽기 전용이 아니에요 (/auth/demo는 그대로)
+        DEMO_ENABLED: "0",
         MOCK_API_PORT: String(mockPort),
       },
     }),
@@ -173,21 +177,26 @@ export default async function setup(project: TestProject): Promise<() => Promise
       cwd: API_DIR,
       env: { ...dbEnv, API_PORT: String(apiPort) },
     }),
+    // 둘러보기(`DEMO_ENABLED=1`)를 켠 api. 켜면 데모 계정(`demo@chagok.app`)이 읽기 전용이라, 그 계정으로 쓰기를 하는
+    // 다른 시나리오는 위의 일반 api를 쓰고, 둘러보기 시나리오(`05-demo`)만 이 api를 써요. DB는 같아요
+    start("demo-api", [API_MAIN], {
+      cwd: API_DIR,
+      env: { ...dbEnv, API_PORT: String(demoApiPort), DEMO_ENABLED: "1", DEMO_RESET_DISABLED: "1" },
+    }),
   ];
   const origins: ServerOrigins = {
     mock: `http://${HOST}:${mockPort}`,
     api: `http://${HOST}:${apiPort}`,
   };
+  const demoOrigins: ServerOrigins = { mock: origins.mock, api: `http://${HOST}:${demoApiPort}` };
+  const healthOrigin = (name: string) =>
+    name === "demo-api" ? demoOrigins.api : origins[name as keyof ServerOrigins];
 
   const stopAll = async () => {
     await Promise.all(servers.map(stop));
   };
   try {
-    await Promise.all(
-      servers.map((server) =>
-        waitUntilHealthy(server, origins[server.name as keyof ServerOrigins]),
-      ),
-    );
+    await Promise.all(servers.map((server) => waitUntilHealthy(server, healthOrigin(server.name))));
   } catch (error) {
     await stopAll();
     throw error;
@@ -195,5 +204,6 @@ export default async function setup(project: TestProject): Promise<() => Promise
 
   // vitest 5는 `provide` 키 타입을 넓힐 수 없어서 느슨한 시그니처로 불러요 (받는 쪽은 `injectOrigins`가 모양을 확인해요)
   (project.provide as (key: string, value: unknown) => void)("origins", origins);
+  (project.provide as (key: string, value: unknown) => void)("demoOrigins", demoOrigins);
   return stopAll;
 }
