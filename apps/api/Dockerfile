@@ -38,12 +38,13 @@ WORKDIR /app
 COPY --from=build --chown=node:node /out/node_modules ./node_modules
 COPY --from=build --chown=node:node /repo/apps/api/dist ./dist
 # migrate 서비스용: prisma는 devDependency라 deploy --prod에 빠져요.
-# 개발 의존성 전체(vitest·webpack …)를 넣는 대신 prisma CLI만 같은 버전(7.10.1, apps/api/package.json)으로 /opt/prisma에 따로 설치해요.
+# 개발 의존성 전체(vitest·webpack …)를 넣는 대신 prisma CLI만 /opt/prisma에 따로 설치해요.
+# 버전과 전이 의존성은 apps/api/docker/prisma-cli의 package-lock.json으로 고정해요 (npm ci).
 # prisma.config.ts가 `prisma/config`를 import해서 설정·스키마·마이그레이션도 같은 폴더에 둬요 (실행: working_dir /opt/prisma).
-RUN mkdir -p /opt/prisma && cd /opt/prisma \
-    && npm init -y >/dev/null \
-    && npm install --omit=dev --no-audit --no-fund prisma@7.10.1 \
-    && chown -R node:node /opt/prisma
+WORKDIR /opt/prisma
+COPY apps/api/docker/prisma-cli/package.json apps/api/docker/prisma-cli/package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund && chown -R node:node /opt/prisma
+WORKDIR /app
 COPY --chown=node:node apps/api/prisma /opt/prisma/prisma
 COPY --chown=node:node apps/api/prisma.config.ts /opt/prisma/
 ENV PATH=/opt/prisma/node_modules/.bin:$PATH

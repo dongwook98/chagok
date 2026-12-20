@@ -64,7 +64,7 @@ GitHub Actions: main 머지 → web·api 이미지 빌드 → 레지스트리(GH
 - [x] 0. 사전 확인: AWS 무료 플랜 크레딧·기간과 `t4g.small` 서울 요금, GHCR 용량, R2 무료 한도, Cloudflare Tunnel 무료 조건을 공식 문서로 확인해서 이 문서의 "비용" 절에 적어요
 - [x] 1. 이미지: `apps/web`(Next `output: "standalone"`)·`apps/api` Dockerfile(멀티 스테이지, ARM64), `.dockerignore`, 로컬에서 `docker-compose.prod.yml`로 web·api·db를 띄워 가입 → 매출 → 마감 확인
 - [ ] 2. CI 이미지 빌드: main 머지 시 ARM64 이미지 빌드 → GHCR push (PR에서는 빌드만)
-- [ ] 3. 서버 (사용자: AWS 계정, Cloudflare 계정·도메인): EC2 생성, Docker 설치, SSM 접속, 보안 그룹 인바운드 없음, Tunnel 연결, `.env.prod`
+- [ ] 3. 서버 (사용자: AWS 계정, Cloudflare 계정·도메인, GHCR 패키지 공개 전환): EC2 생성, Docker 설치, SSM 접속, 보안 그룹 인바운드 없음, Tunnel 연결, `.env.prod`
 - [ ] 4. 자동 배포: Actions → SSM `send-command`(또는 OIDC로 받은 임시 권한)로 pull → `prisma migrate deploy` → `up -d`. 실패하면 이전 태그로 되돌리는 절차를 README에
 - [ ] 5. 실제 IP: Cloudflare → cloudflared → web(rewrites) → api 경로에서 #73 시도 제한이 사용자 IP를 제대로 세는지 확인. `TRUST_PROXY` 홉 수 또는 `CF-Connecting-IP` 사용 중 하나로 정하고 테스트 추가
 - [ ] 6. 백업: backup 컨테이너(매일 KST 04:00), R2 버킷·수명 규칙, **복원 리허설**(빈 DB에 덤프를 복원해 데이터 확인)을 README에 기록

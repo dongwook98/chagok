@@ -1,0 +1,8 @@
+{
+  "name": "chagok-prisma-cli",
+  "private": true,
+  "description": "api 운영 이미지의 migrate 서비스용 prisma CLI. 버전은 apps/api/package.json의 prisma와 같게 맞춰요",
+  "dependencies": {
+    "prisma": "7.10.1"
+  }
+}
