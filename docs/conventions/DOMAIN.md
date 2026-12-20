@@ -2,7 +2,7 @@
 
 차곡은 돈과 날짜를 다루는 앱이라 "대충 맞는" 코드가 곧 버그예요. 아래는 이미 결정된 규칙이에요. 근거 문서: [DATA-MODEL](../architecture/DATA-MODEL.md) · [API-SPEC](../api/API-SPEC.md) · [UX-WRITING](../UX-WRITING.md) · [GLOSSARY](../GLOSSARY.md).
 
-> 날짜·수량 함수(`packages/domain/src/date.ts`, `quantity.ts`)는 `@chagok/domain`에 있고 UI는 `@/shared/lib`로 가져와요. `shared/lib/money`는 **아직 없어요.** 해당 기능을 처음 만드는 도메인 작업에서 같이 추가하고 테스트를 붙여요.
+> 날짜·수량 함수(`packages/domain/src/date.ts`, `quantity.ts`)는 `@chagok/domain`에 있고 UI는 `@/shared/lib`로 가져와요. 금액 입력 파싱(`parseWon`)은 `apps/web/src/shared/lib/money.ts`에 있어요.
 
 ## 1. 영업일은 KST 문자열이에요
 

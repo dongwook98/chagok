@@ -2,7 +2,7 @@
 
 차곡 백엔드예요. NestJS 11(Express) + Prisma 7 + PostgreSQL 17. 요청·응답 모양은 `@chagok/contracts`의 Zod 스키마를 그대로 쓰고(API를 따로 정의하지 않아요), 비즈니스 규칙은 `@chagok/domain`을 불러 써요. 기준 문서는 [API-SPEC](../../docs/api/API-SPEC.md), [DATA-MODEL](../../docs/architecture/DATA-MODEL.md), [ARCHITECTURE 7절](../../docs/architecture/ARCHITECTURE.md#7-api-m2)이에요.
 
-API-SPEC의 업무 엔드포인트를 전부 구현했어요: 인증·매장(`/auth/*`, `/store`), 매출·지출·카테고리, 재고, 마감, 대시보드, 운영 기록(`/activities`)과 `GET /health`. [002 실행 계획](../../docs/exec-plans/active/002-backend.md)의 마지막 단계(web 전환)까지 끝났어요.
+API-SPEC의 업무 엔드포인트를 전부 구현했어요: 인증·매장(`/auth/*`, `/store`), 매출·지출·카테고리, 재고, 마감, 대시보드, 운영 기록(`/activities`)과 `GET /health`. [002 실행 계획](../../docs/exec-plans/completed/002-backend.md)의 마지막 단계(web 전환)까지 끝났어요.
 
 ## 실행
 

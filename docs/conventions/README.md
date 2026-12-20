@@ -30,7 +30,7 @@
 | [PITFALLS](PITFALLS.md)               | Tailwind·Query·Next·Zod·MSW를 처음 건드릴 때 |
 | [INPUT-UX](INPUT-UX.md)               | 폼·시트·키패드를 만들 때                     |
 | [TESTING](TESTING.md)                 | 테스트를 쓸 때                               |
-| [BACKEND](BACKEND.md)                 | M2 NestJS 작업 전                            |
+| [BACKEND](BACKEND.md)                 | `apps/api`를 고칠 때                         |
 | [AGENT-CHECKLIST](AGENT-CHECKLIST.md) | PR 올리기 전 (자주 하는 실수 + 셀프 체크)    |
 
 ## 외부 스킬

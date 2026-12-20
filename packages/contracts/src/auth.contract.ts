@@ -18,7 +18,7 @@ const LoginPasswordSchema = z
   .string({ error: VAL.password.required })
   .min(1, { error: VAL.password.required });
 
-/** 가입 비밀번호: 8자 이상 (초안, M2 확정) */
+/** 가입 비밀번호: 8자 이상 */
 export const SIGNUP_PASSWORD_MIN = 8;
 const SignupPasswordSchema = LoginPasswordSchema.min(SIGNUP_PASSWORD_MIN, {
   error: VAL.password.min,

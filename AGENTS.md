@@ -15,11 +15,11 @@
 ## 모노레포 지도
 
 - `apps/web` — Next.js(App Router) + TypeScript + Tailwind. 도메인 폴더 구조 (`src/app, domains, shared`)
-- `apps/api` — NestJS 11 + Prisma 7 + PostgreSQL. API-SPEC의 업무 엔드포인트를 전부 구현했어요 (인증·매장·매출·지출·카테고리·재고·마감·대시보드·운영 기록, [002 계획](docs/exec-plans/active/002-backend.md) 완료). 실행·테스트·시드는 [apps/api/README.md](apps/api/README.md). 테스트에 DB가 필요해서 `pnpm db:up` 먼저
+- `apps/api` — NestJS 11 + Prisma 7 + PostgreSQL. API-SPEC의 업무 엔드포인트를 전부 구현했어요 (인증·매장·매출·지출·카테고리·재고·마감·대시보드·운영 기록, [002 계획](docs/exec-plans/completed/002-backend.md) 완료). 실행·테스트·시드는 [apps/api/README.md](apps/api/README.md). 테스트에 DB가 필요해서 `pnpm db:up` 먼저
 - `packages/contracts` — 공유 Zod 스키마와 타입 (`@chagok/contracts`, 소스 직접 import)
 - `packages/domain` — 저장소와 무관한 비즈니스 규칙·집계·시드·날짜/금액 함수 (`@chagok/domain`, contracts만 의존). 목업 서버와 api가 같이 써요
 - `tests/parity` — 목업 서버와 실제 api를 같은 요청 시나리오로 비교하는 동등성 테스트 (`@chagok/parity-tests`, 두 서버를 HTTP로만 비교해서 web·api 코드를 import하지 않아요)
-- `docs/design/` — 제품·디자인 결정, `docs/exec-plans/` — 실행 계획
+- `docs/design/` — 제품·디자인 결정, `docs/exec-plans/` — 실행 계획 (진행 중 `active/`, 끝난 것 `completed/`)
 
 ## 폴더 구조와 import 규칙
 
@@ -89,7 +89,7 @@ apps/web/src/
 - 제품·디자인 결정(기준 문서): [docs/design/DECISIONS.md](docs/design/DECISIONS.md)
 - 디자인 시스템: [docs/design/DESIGN-SYSTEM.md](docs/design/DESIGN-SYSTEM.md) (색·타이포 [COLOR-TYPOGRAPHY](docs/design/COLOR-TYPOGRAPHY.md), [COMPONENT-GUIDE](docs/design/COMPONENT-GUIDE.md), [RESPONSIVE-GUIDE](docs/design/RESPONSIVE-GUIDE.md))
 - 브랜드: [docs/design/BRAND-GUIDE.md](docs/design/BRAND-GUIDE.md)
-- 현재 실행 계획: [docs/exec-plans/active/002-backend.md](docs/exec-plans/active/002-backend.md)
+- 실행 계획: [docs/exec-plans/README.md](docs/exec-plans/README.md) (지금 진행 중인 계획은 없어요. 끝난 것: 001 MVP, 002 백엔드)
 - 제품 요구사항: [docs/product/PRD.md](docs/product/PRD.md)
 - 아키텍처: [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md)
 - 데이터 모델: [docs/architecture/DATA-MODEL.md](docs/architecture/DATA-MODEL.md)

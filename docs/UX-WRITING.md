@@ -110,41 +110,41 @@ API `message`는 서버가 해요체로 내려줘요. UI는 아래 표의 문구
 
 검증 규칙은 contracts·[DATA-MODEL](architecture/DATA-MODEL.md)과 같아요. 폼은 `zodResolver`로 contracts 스키마를 쓰고, 문구는 스키마의 `message`에 이 표를 넣어요. 오류는 제출 시도 후와 필드 blur 후에 보여줘요.
 
-| 키                              | 필드                  | 규칙                         | 문구                                                                  |
-| ------------------------------- | --------------------- | ---------------------------- | --------------------------------------------------------------------- |
-| `VAL.email.required`            | 이메일                | 필수                         | 이메일을 입력해 주세요                                                |
-| `VAL.email.format`              | 이메일                | 이메일 형식                  | 이메일 형식을 확인해 주세요                                           |
-| `VAL.password.required`         | 비밀번호              | 필수                         | 비밀번호를 입력해 주세요                                              |
-| `VAL.password.min`              | 비밀번호 (가입)       | 8자 이상 (초안, M2에서 확정) | 비밀번호는 8자 이상으로 입력해 주세요                                 |
-| `VAL.storeName.required`        | 매장 이름             | 필수                         | 매장 이름을 입력해 주세요                                             |
-| `VAL.storeName.max`             | 매장 이름             | 1~30자                       | 매장 이름은 30자까지 쓸 수 있어요                                     |
-| `VAL.businessType.required`     | 업종                  | 5개 중 선택                  | 업종을 선택해 주세요                                                  |
-| `VAL.date.required`             | 날짜                  | 필수                         | 날짜를 선택해 주세요                                                  |
-| `VAL.date.future`               | 날짜                  | 오늘 이후 불가 (UI 규칙)     | 오늘 이후 날짜는 선택할 수 없어요                                     |
-| `VAL.range.order`               | 기간                  | from ≤ to                    | 시작일이 종료일보다 늦어요                                            |
-| `VAL.range.max`                 | 기간                  | 최대 92일                    | 기간은 92일까지 볼 수 있어요                                          |
-| `VAL.sale.amount.min`           | 매출 금액 (각)        | 0 이상 정수                  | 금액은 0원 이상이어야 해요                                            |
-| `VAL.sale.amount.max`           | 모든 금액             | ≤ 9,999,999,999              | 9,999,999,999원까지 입력할 수 있어요                                  |
-| `VAL.sale.anyPositive`          | 매출 네 금액          | 하나 이상 > 0                | 금액을 하나 이상 입력해 주세요                                        |
-| `VAL.expense.amount.positive`   | 지출 금액             | > 0                          | 금액은 0보다 커야 해요                                                |
-| `VAL.expense.category.required` | 지출 카테고리         | 필수                         | 카테고리를 선택해 주세요                                              |
-| `VAL.memo.max`                  | 메모                  | ≤ 200자                      | 메모는 200자까지 쓸 수 있어요                                         |
-| `VAL.categoryName.required`     | 카테고리 이름         | 필수                         | 이름을 입력해 주세요                                                  |
-| `VAL.categoryName.max`          | 카테고리 이름         | 1~20자                       | 이름은 20자까지 쓸 수 있어요                                          |
-| `VAL.itemName.required`         | 품목 이름             | 필수                         | 품목 이름을 입력해 주세요                                             |
-| `VAL.itemName.max`              | 품목 이름             | 1~30자                       | 품목 이름은 30자까지 쓸 수 있어요                                     |
-| `VAL.unit.required`             | 단위                  | 개·kg·L 중 선택              | 단위를 선택해 주세요                                                  |
-| `VAL.quantity.min`              | 현재 수량             | ≥ 0                          | 수량은 0 이상이어야 해요                                              |
-| `VAL.minQuantity.min`           | 최소 수량             | ≥ 0                          | 최소 수량은 0 이상이어야 해요                                         |
-| `VAL.quantity.decimals`         | 수량·최소 수량·조정량 | 소수 둘째 자리까지           | 소수 둘째 자리까지 입력할 수 있어요                                   |
-| `VAL.quantity.max`              | 수량·최소 수량·조정량 | ≤ 99,999,999.99              | 수량이 너무 커요                                                      |
-| `VAL.update.empty`              | 수정 요청 (API)       | 바꿀 필드 하나 이상          | 수정할 내용을 입력해 주세요                                           |
-| `VAL.delta.required`            | 조정량                | ≠ 0                          | 조정할 수량을 입력해 주세요                                           |
-| `VAL.delta.insufficient`        | 조정 미리보기         | 결과 ≥ 0                     | 재고가 부족해서 줄일 수 없어요 (`ERR.INSUFFICIENT_STOCK`와 같은 문구) |
-| `VAL.startingCash.min`          | 시작 시재             | 0 이상 정수                  | 시작 시재는 0원 이상이어야 해요                                       |
-| `VAL.cashCounted.required`      | 실제 현금             | 필수                         | 실제 현금을 입력해 주세요                                             |
-| `VAL.cashCounted.min`           | 실제 현금             | 0 이상 정수                  | 실제 현금은 0원 이상이어야 해요                                       |
-| `VAL.defaultStartingCash.min`   | 기본 시작 시재        | 0 이상 정수                  | 기본 시작 시재는 0원 이상이어야 해요                                  |
+| 키                              | 필드                  | 규칙                     | 문구                                                                  |
+| ------------------------------- | --------------------- | ------------------------ | --------------------------------------------------------------------- |
+| `VAL.email.required`            | 이메일                | 필수                     | 이메일을 입력해 주세요                                                |
+| `VAL.email.format`              | 이메일                | 이메일 형식              | 이메일 형식을 확인해 주세요                                           |
+| `VAL.password.required`         | 비밀번호              | 필수                     | 비밀번호를 입력해 주세요                                              |
+| `VAL.password.min`              | 비밀번호 (가입)       | 8자 이상                 | 비밀번호는 8자 이상으로 입력해 주세요                                 |
+| `VAL.storeName.required`        | 매장 이름             | 필수                     | 매장 이름을 입력해 주세요                                             |
+| `VAL.storeName.max`             | 매장 이름             | 1~30자                   | 매장 이름은 30자까지 쓸 수 있어요                                     |
+| `VAL.businessType.required`     | 업종                  | 5개 중 선택              | 업종을 선택해 주세요                                                  |
+| `VAL.date.required`             | 날짜                  | 필수                     | 날짜를 선택해 주세요                                                  |
+| `VAL.date.future`               | 날짜                  | 오늘 이후 불가 (UI 규칙) | 오늘 이후 날짜는 선택할 수 없어요                                     |
+| `VAL.range.order`               | 기간                  | from ≤ to                | 시작일이 종료일보다 늦어요                                            |
+| `VAL.range.max`                 | 기간                  | 최대 92일                | 기간은 92일까지 볼 수 있어요                                          |
+| `VAL.sale.amount.min`           | 매출 금액 (각)        | 0 이상 정수              | 금액은 0원 이상이어야 해요                                            |
+| `VAL.sale.amount.max`           | 모든 금액             | ≤ 9,999,999,999          | 9,999,999,999원까지 입력할 수 있어요                                  |
+| `VAL.sale.anyPositive`          | 매출 네 금액          | 하나 이상 > 0            | 금액을 하나 이상 입력해 주세요                                        |
+| `VAL.expense.amount.positive`   | 지출 금액             | > 0                      | 금액은 0보다 커야 해요                                                |
+| `VAL.expense.category.required` | 지출 카테고리         | 필수                     | 카테고리를 선택해 주세요                                              |
+| `VAL.memo.max`                  | 메모                  | ≤ 200자                  | 메모는 200자까지 쓸 수 있어요                                         |
+| `VAL.categoryName.required`     | 카테고리 이름         | 필수                     | 이름을 입력해 주세요                                                  |
+| `VAL.categoryName.max`          | 카테고리 이름         | 1~20자                   | 이름은 20자까지 쓸 수 있어요                                          |
+| `VAL.itemName.required`         | 품목 이름             | 필수                     | 품목 이름을 입력해 주세요                                             |
+| `VAL.itemName.max`              | 품목 이름             | 1~30자                   | 품목 이름은 30자까지 쓸 수 있어요                                     |
+| `VAL.unit.required`             | 단위                  | 개·kg·L 중 선택          | 단위를 선택해 주세요                                                  |
+| `VAL.quantity.min`              | 현재 수량             | ≥ 0                      | 수량은 0 이상이어야 해요                                              |
+| `VAL.minQuantity.min`           | 최소 수량             | ≥ 0                      | 최소 수량은 0 이상이어야 해요                                         |
+| `VAL.quantity.decimals`         | 수량·최소 수량·조정량 | 소수 둘째 자리까지       | 소수 둘째 자리까지 입력할 수 있어요                                   |
+| `VAL.quantity.max`              | 수량·최소 수량·조정량 | ≤ 99,999,999.99          | 수량이 너무 커요                                                      |
+| `VAL.update.empty`              | 수정 요청 (API)       | 바꿀 필드 하나 이상      | 수정할 내용을 입력해 주세요                                           |
+| `VAL.delta.required`            | 조정량                | ≠ 0                      | 조정할 수량을 입력해 주세요                                           |
+| `VAL.delta.insufficient`        | 조정 미리보기         | 결과 ≥ 0                 | 재고가 부족해서 줄일 수 없어요 (`ERR.INSUFFICIENT_STOCK`와 같은 문구) |
+| `VAL.startingCash.min`          | 시작 시재             | 0 이상 정수              | 시작 시재는 0원 이상이어야 해요                                       |
+| `VAL.cashCounted.required`      | 실제 현금             | 필수                     | 실제 현금을 입력해 주세요                                             |
+| `VAL.cashCounted.min`           | 실제 현금             | 0 이상 정수              | 실제 현금은 0원 이상이어야 해요                                       |
+| `VAL.defaultStartingCash.min`   | 기본 시작 시재        | 0 이상 정수              | 기본 시작 시재는 0원 이상이어야 해요                                  |
 
 ## 6. 상태 라벨·비교 문구
 

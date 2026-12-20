@@ -7,7 +7,7 @@ labels: ["feature"]
 
 ## 배경
 
-<!-- 왜 필요한가요? 관련 문서: docs/design/DECISIONS.md, docs/exec-plans/active/ -->
+<!-- 왜 필요한가요? 관련 문서: docs/design/DECISIONS.md, docs/exec-plans/ -->
 
 ## 범위
 
