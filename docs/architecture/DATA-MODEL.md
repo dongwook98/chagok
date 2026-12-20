@@ -263,6 +263,10 @@ erDiagram
 
 - 쿠키 `chagok_session`(`httpOnly`). 응답 스키마(contracts)에는 나오지 않아요.
 
+### 3.10.1 둘러보기 계정과 지표
+
+`demo@chagok.app`(`DEMO_ACCOUNT_EMAIL`)은 방문자가 쓰는 읽기 전용 데모 계정이고 매일 04:30 KST에 다시 만들어져요 (API-SPEC 3). 스키마 표시 컬럼은 없어요. **지표·집계 쿼리는 이 이메일의 사용자(와 그 매장·세션)를 제외해요** (예: `WHERE u.email <> 'demo@chagok.app'`). 안 그러면 방문자 수만큼 세션이 늘고 마감률·"꾸준한 매장" 같은 지표가 오염돼요.
+
 ### 3.11 Prisma 매핑 메모
 
 - `DailyClosing.salesByMethod`(json)는 컬럼 네 개(`salesCard` `salesCash` `salesTransfer` `salesDelivery`)로 풀어 저장해요. API 응답에서 `salesByMethod` 객체로 다시 묶어요.

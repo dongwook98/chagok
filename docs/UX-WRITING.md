@@ -86,25 +86,26 @@
 API `message`는 서버가 해요체로 내려줘요. UI는 아래 표의 문구를 기본으로 쓰고, 서버 `message`가 있으면 그것을 우선해요 (필드 오류는 `details[].path`에 맞춰 필드 아래에 표시).
 표시 위치: 필드 오류 = 필드 아래 `text-danger` `caption`, 폼 전체·조회 오류 = 인라인 알림(`danger-tint`) 또는 에러 상태, 동작 실패(삭제·조정 등) = 오류 토스트(`role="alert"`).
 
-| 키                            | 코드 (HTTP)                       | 문구                                                         | 표시·동작                                                                |
-| ----------------------------- | --------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| `ERR.VALIDATION_ERROR`        | `VALIDATION_ERROR` (400)          | 입력한 내용을 다시 확인해 주세요                             | 필드별 `VAL.*` 우선. 필드로 매핑 안 되면 폼 상단 알림                    |
-| `ERR.UNAUTHORIZED`            | `UNAUTHORIZED` (401)              | 로그인이 필요해요                                            | `(app)` 조회 시 `/login`으로 이동                                        |
-| `ERR.LOGIN_FAILED`            | `UNAUTHORIZED` (로그인 요청)      | 이메일 또는 비밀번호를 확인해 주세요                         | 로그인 폼 상단 알림                                                      |
-| `ERR.FORBIDDEN`               | `FORBIDDEN` (403)                 | 이 작업을 할 수 없어요                                       | 오류 토스트                                                              |
-| `ERR.NOT_FOUND`               | `NOT_FOUND` (404)                 | 찾을 수 없어요. 이미 삭제됐을 수 있어요                      | 오류 토스트 + 목록 새로고침                                              |
-| `ERR.CONFLICT`                | `CONFLICT` (409)                  | 이미 처리된 요청이에요. 새로고침한 뒤 다시 해 주세요         | 아래 세부 문구가 없을 때의 기본값                                        |
-| `ERR.CONFLICT_EMAIL`          | `CONFLICT` (가입)                 | 이미 가입된 이메일이에요                                     | 이메일 필드 오류                                                         |
-| `ERR.CONFLICT_CATEGORY_NAME`  | `CONFLICT` (카테고리 이름)        | 이미 있는 카테고리예요                                       | 이름 필드 오류                                                           |
-| `ERR.CONFLICT_LAST_CATEGORY`  | `CONFLICT` (마지막 카테고리 보관) | 카테고리는 하나 이상 있어야 해요                             | 오류 토스트                                                              |
-| `ERR.CONFLICT_ALREADY_CLOSED` | `CONFLICT` (재마감)               | 이미 마감한 날이에요                                         | 오류 토스트 + `closings` 새로고침                                        |
-| `ERR.CONFLICT_NOT_CLOSED`     | `CONFLICT` (재오픈)               | 마감하지 않은 날이에요                                       | 오류 토스트 + `closings` 새로고침                                        |
-| `ERR.DAY_CLOSED`              | `DAY_CLOSED` (409)                | 마감된 날은 수정할 수 없어요. 마감을 다시 열어주세요         | 폼 안 알림(`warning-tint`) + "마감 화면으로" 링크. 저장·삭제 버튼 비활성 |
-| `ERR.INSUFFICIENT_STOCK`      | `INSUFFICIENT_STOCK` (409)        | 재고가 부족해서 줄일 수 없어요                               | 낙관적 갱신 롤백 + 오류 토스트                                           |
-| `ERR.TOO_MANY_REQUESTS`       | `TOO_MANY_REQUESTS` (429)         | 시도가 너무 많아요. 잠시 후 다시 시도해 주세요               | 로그인·가입 폼 상단 알림                                                 |
-| `ERR.INTERNAL`                | `INTERNAL` (500)                  | 문제가 생겼어요. 잠시 후 다시 시도해 주세요                  | 조회: 에러 상태 + "다시 시도" / 동작: 오류 토스트                        |
-| `ERR.NETWORK`                 | (응답 없음, fetch 실패)           | 연결이 불안정해요. 인터넷 연결을 확인하고 다시 시도해 주세요 | `INTERNAL`과 같은 방식                                                   |
-| `ERR.LOAD`                    | (조회 실패 공통 제목)             | 불러오지 못했어요                                            | 에러 상태 제목. 화면별 제목은 각 설계서 참고                             |
+| 키                            | 코드 (HTTP)                       | 문구                                                               | 표시·동작                                                                     |
+| ----------------------------- | --------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `ERR.VALIDATION_ERROR`        | `VALIDATION_ERROR` (400)          | 입력한 내용을 다시 확인해 주세요                                   | 필드별 `VAL.*` 우선. 필드로 매핑 안 되면 폼 상단 알림                         |
+| `ERR.UNAUTHORIZED`            | `UNAUTHORIZED` (401)              | 로그인이 필요해요                                                  | `(app)` 조회 시 `/login`으로 이동                                             |
+| `ERR.LOGIN_FAILED`            | `UNAUTHORIZED` (로그인 요청)      | 이메일 또는 비밀번호를 확인해 주세요                               | 로그인 폼 상단 알림                                                           |
+| `ERR.FORBIDDEN`               | `FORBIDDEN` (403)                 | 이 작업을 할 수 없어요                                             | 오류 토스트                                                                   |
+| `ERR.DEMO_READ_ONLY`          | `DEMO_READ_ONLY` (403)            | 둘러보기에서는 저장할 수 없어요. 가입하면 내 매장으로 쓸 수 있어요 | 서버 message를 그대로. 폼 상단 알림·오류 토스트 (둘러보기 배너가 같이 보여요) |
+| `ERR.NOT_FOUND`               | `NOT_FOUND` (404)                 | 찾을 수 없어요. 이미 삭제됐을 수 있어요                            | 오류 토스트 + 목록 새로고침                                                   |
+| `ERR.CONFLICT`                | `CONFLICT` (409)                  | 이미 처리된 요청이에요. 새로고침한 뒤 다시 해 주세요               | 아래 세부 문구가 없을 때의 기본값                                             |
+| `ERR.CONFLICT_EMAIL`          | `CONFLICT` (가입)                 | 이미 가입된 이메일이에요                                           | 이메일 필드 오류                                                              |
+| `ERR.CONFLICT_CATEGORY_NAME`  | `CONFLICT` (카테고리 이름)        | 이미 있는 카테고리예요                                             | 이름 필드 오류                                                                |
+| `ERR.CONFLICT_LAST_CATEGORY`  | `CONFLICT` (마지막 카테고리 보관) | 카테고리는 하나 이상 있어야 해요                                   | 오류 토스트                                                                   |
+| `ERR.CONFLICT_ALREADY_CLOSED` | `CONFLICT` (재마감)               | 이미 마감한 날이에요                                               | 오류 토스트 + `closings` 새로고침                                             |
+| `ERR.CONFLICT_NOT_CLOSED`     | `CONFLICT` (재오픈)               | 마감하지 않은 날이에요                                             | 오류 토스트 + `closings` 새로고침                                             |
+| `ERR.DAY_CLOSED`              | `DAY_CLOSED` (409)                | 마감된 날은 수정할 수 없어요. 마감을 다시 열어주세요               | 폼 안 알림(`warning-tint`) + "마감 화면으로" 링크. 저장·삭제 버튼 비활성      |
+| `ERR.INSUFFICIENT_STOCK`      | `INSUFFICIENT_STOCK` (409)        | 재고가 부족해서 줄일 수 없어요                                     | 낙관적 갱신 롤백 + 오류 토스트                                                |
+| `ERR.TOO_MANY_REQUESTS`       | `TOO_MANY_REQUESTS` (429)         | 시도가 너무 많아요. 잠시 후 다시 시도해 주세요                     | 로그인·가입 폼 상단 알림                                                      |
+| `ERR.INTERNAL`                | `INTERNAL` (500)                  | 문제가 생겼어요. 잠시 후 다시 시도해 주세요                        | 조회: 에러 상태 + "다시 시도" / 동작: 오류 토스트                             |
+| `ERR.NETWORK`                 | (응답 없음, fetch 실패)           | 연결이 불안정해요. 인터넷 연결을 확인하고 다시 시도해 주세요       | `INTERNAL`과 같은 방식                                                        |
+| `ERR.LOAD`                    | (조회 실패 공통 제목)             | 불러오지 못했어요                                                  | 에러 상태 제목. 화면별 제목은 각 설계서 참고                                  |
 
 ## 5. 필드 검증 문구
 
@@ -234,20 +235,25 @@ API `message`는 서버가 해요체로 내려줘요. UI는 아래 표의 문구
 
 ## 10. 기타 고정 문구
 
-| 키                                                                            | 문구                                                          |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `TEXT.auth.login.title`                                                       | 로그인                                                        |
-| `TEXT.auth.login.sub`                                                         | 이메일과 비밀번호를 입력해 주세요                             |
-| `TEXT.auth.login.toSignup`                                                    | 처음이세요? 가입하기                                          |
-| `TEXT.auth.signup.title`                                                      | 가입하기                                                      |
-| `TEXT.auth.signup.sub`                                                        | 매장 정보만 알려주시면 바로 시작할 수 있어요                  |
-| `TEXT.auth.signup.toLogin`                                                    | 이미 계정이 있어요. 로그인                                    |
-| `TEXT.closing.noteHelp`                                                       | 차액이 있으면 이유를 남겨 두세요                              |
-| `TEXT.closing.diff.zero`                                                      | 현금이 딱 맞아요                                              |
-| `TEXT.closing.diff.minus`                                                     | {abs}원 부족해요                                              |
-| `TEXT.closing.diff.plus`                                                      | {abs}원 남아요                                                |
-| `TEXT.closing.closedAt`                                                       | {date} {time}에 마감했어요                                    |
-| `TEXT.closing.cashNotice`                                                     | 현금 지출은 예상 현금에 반영하지 않아요                       |
-| `TEXT.dayClosed.link`                                                         | 마감 화면으로                                                 |
-| `TEXT.nav.home` / `sales` / `expenses` / `inventory` / `closing` / `settings` | 홈 / 매출 / 지출 / 재고 / 마감 / 설정 (사이드바는 "대시보드") |
-| `TEXT.nav.records`                                                            | 기록 (모바일 탭, 매출·지출 전환)                              |
+| 키                                                                            | 문구                                                                        |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `TEXT.auth.login.title`                                                       | 로그인                                                                      |
+| `TEXT.auth.login.sub`                                                         | 이메일과 비밀번호를 입력해 주세요                                           |
+| `TEXT.auth.login.toSignup`                                                    | 처음이세요? 가입하기                                                        |
+| `TEXT.auth.login.demo`                                                        | 가입 없이 둘러보기 (`secondary` 버튼, 로그인 아래)                          |
+| `TEXT.auth.login.demoHint`                                                    | 예시 매장을 보기만 할 수 있어요                                             |
+| `TEXT.auth.login.demoUnavailable`                                             | 지금은 둘러볼 수 없어요. 가입하고 시작해 주세요 (둘러보기가 꺼진 서버, 404) |
+| `TEXT.auth.demoBanner.text`                                                   | 둘러보기 중이에요. 저장은 되지 않아요 (앱 위 안내 띠)                       |
+| `TEXT.auth.demoBanner.signup`                                                 | 가입하기 (로그아웃 뒤 가입 화면으로)                                        |
+| `TEXT.auth.signup.title`                                                      | 가입하기                                                                    |
+| `TEXT.auth.signup.sub`                                                        | 매장 정보만 알려주시면 바로 시작할 수 있어요                                |
+| `TEXT.auth.signup.toLogin`                                                    | 이미 계정이 있어요. 로그인                                                  |
+| `TEXT.closing.noteHelp`                                                       | 차액이 있으면 이유를 남겨 두세요                                            |
+| `TEXT.closing.diff.zero`                                                      | 현금이 딱 맞아요                                                            |
+| `TEXT.closing.diff.minus`                                                     | {abs}원 부족해요                                                            |
+| `TEXT.closing.diff.plus`                                                      | {abs}원 남아요                                                              |
+| `TEXT.closing.closedAt`                                                       | {date} {time}에 마감했어요                                                  |
+| `TEXT.closing.cashNotice`                                                     | 현금 지출은 예상 현금에 반영하지 않아요                                     |
+| `TEXT.dayClosed.link`                                                         | 마감 화면으로                                                               |
+| `TEXT.nav.home` / `sales` / `expenses` / `inventory` / `closing` / `settings` | 홈 / 매출 / 지출 / 재고 / 마감 / 설정 (사이드바는 "대시보드")               |
+| `TEXT.nav.records`                                                            | 기록 (모바일 탭, 매출·지출 전환)                                            |
