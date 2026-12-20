@@ -23,6 +23,11 @@ beforeEach(() => {
 });
 
 describe("AppShell", () => {
+  it("banner를 맨 위에 그려요", () => {
+    renderShell(<AppShell banner={<p>안내 띠</p>}>본문</AppShell>);
+    expect(screen.getByText("안내 띠")).toBeInTheDocument();
+  });
+
   it("사이드바에 메뉴 6개를 보여주고 현재 메뉴에 aria-current를 달아요", () => {
     renderShell(<AppShell>본문</AppShell>);
     const nav = within(screen.getByRole("navigation", { name: "주 메뉴" }));

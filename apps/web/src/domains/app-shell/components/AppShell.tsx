@@ -12,10 +12,12 @@ import { Sidebar } from "./Sidebar";
 /**
  * `(app)` 라우트 그룹의 틀: 모바일 헤더 + 하단 탭, 데스크탑 사이드바 + 헤더.
  * 데스크탑 헤더는 왼쪽에 매장 이름, 오른쪽에 날짜예요.
+ * `banner`는 맨 위에 끼우는 안내 띠예요. app 라우트가 다른 도메인(둘러보기 배너)을 조합해 넘겨요 (도메인끼리 import하지 않으려고).
  */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, banner }: { children: ReactNode; banner?: ReactNode }) {
   return (
     <div className="min-h-dvh lg:pl-60">
+      {banner}
       <Sidebar />
       <MobileHeader />
       <header className="sticky top-0 z-10 hidden bg-background lg:block">

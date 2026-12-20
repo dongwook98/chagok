@@ -24,6 +24,8 @@ export function getErrorMessage(error: unknown): string {
       return ERR.UNAUTHORIZED;
     case "FORBIDDEN":
       return ERR.FORBIDDEN;
+    case "DEMO_READ_ONLY":
+      return ERR.DEMO_READ_ONLY;
     case "NOT_FOUND":
       return ERR.NOT_FOUND;
     case "CONFLICT":
