@@ -8,23 +8,22 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 
 import { AppModule } from "./app.module";
 import { API_PREFIX, configureApp } from "./app.setup";
+import { parseTrustProxy } from "./trust-proxy";
 
 // 로컬은 apps/api/.env를 읽고, 배포·CI는 환경 변수를 바로 넣어요 (이미 있는 값은 덮어쓰지 않아요)
 if (existsSync(".env")) process.loadEnvFile(".env");
 
-/**
- * 프록시 뒤에 배포할 때 `TRUST_PROXY`로 express `trust proxy`를 켜요 (로그인 시도 제한이 `X-Forwarded-For`의 원래 IP를 써요).
- * 숫자면 믿을 프록시 단계 수(예: `1`), 아니면 express가 받는 값 그대로(`loopback` 등). 비우면 꺼요.
- */
-function trustProxySetting(value: string | undefined): number | string | undefined {
-  if (!value) return undefined;
-  return /^\d+$/.test(value) ? Number(value) : value;
-}
-
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
-  const trustProxy = trustProxySetting(process.env.TRUST_PROXY);
-  if (trustProxy !== undefined) app.set("trust proxy", trustProxy);
+  const trustProxy = parseTrustProxy(process.env.TRUST_PROXY);
+  if (trustProxy !== undefined) {
+    app.set("trust proxy", trustProxy);
+  } else if (process.env.NODE_ENV === "production") {
+    // web의 Next rewrites를 거치면 모든 요청이 Next 주소 하나로 보여서 IP별 시도 제한이 모든 사용자를 같이 막아요
+    new Logger("Bootstrap").warn(
+      "TRUST_PROXY가 없어요. 프록시(web의 Next rewrites·로드밸런서) 뒤라면 로그인·가입 시도 제한이 모든 사용자를 한 IP로 세요. apps/api README의 TRUST_PROXY를 확인해 주세요.",
+    );
+  }
   configureApp(app);
   app.enableShutdownHooks();
   const port = Number(process.env.API_PORT ?? 4001);

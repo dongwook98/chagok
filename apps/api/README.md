@@ -53,12 +53,12 @@ web에는 `API_ORIGIN=http://localhost:4001`(rewrites·서버 fetch 대상)과 `
 
 ## 환경 변수 (`apps/api/.env`, 커밋하지 않아요)
 
-| 이름                | 용도                                                                                                                                                                                 |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DATABASE_URL`      | 개발 서버가 쓰는 DB                                                                                                                                                                  |
-| `TEST_DATABASE_URL` | e2e 전용 DB. 테스트가 마이그레이션을 적용하고 테이블을 비워요                                                                                                                        |
-| `API_PORT`          | 기본 4001 (목업 API 4000, web 3000과 겹치지 않아요)                                                                                                                                  |
-| `TRUST_PROXY`       | 프록시 뒤에 배포할 때만. 믿을 프록시 단계 수(예: `1`) 또는 express `trust proxy` 값. 켜야 시도 제한이 `X-Forwarded-For`의 원래 IP를 써요. 꺼져 있으면 그 헤더를 무시해요 (우회 방지) |
+| 이름                | 용도                                                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`      | 개발 서버가 쓰는 DB                                                                                                                              |
+| `TEST_DATABASE_URL` | e2e 전용 DB. 테스트가 마이그레이션을 적용하고 테이블을 비워요                                                                                    |
+| `API_PORT`          | 기본 4001 (목업 API 4000, web 3000과 겹치지 않아요)                                                                                              |
+| `TRUST_PROXY`       | **web을 거쳐 배포하면 필수**. 믿을 프록시 단계 수(예: `1`), `true`, 또는 express `trust proxy` 값(`loopback`, 서브넷). 아래 "시도 제한과 프록시" |
 
 ## 구조
 
@@ -102,3 +102,10 @@ test/                e2e (*.e2e.test.ts), global-setup(마이그레이션), help
 - **가드**: 전역 `AuthGuard`(`APP_GUARD`)가 기본으로 모든 엔드포인트를 막아요. 공개로 열려면 컨트롤러·핸들러에 `@Public()`(지금은 signup·login·logout·health). 인증된 요청에는 `{ userId, storeId }`가 붙고, 컨트롤러는 `@CurrentAuth() auth: AuthContext`로 받아 **모든 쿼리를 `auth.storeId`로 제한**해요.
 - **시도 횟수 제한**: 로그인은 IP+이메일 15분 실패 5번·IP 15분 실패 30번, 가입은 IP 1시간 10번. 넘으면 `429 TOO_MANY_REQUESTS` + `Retry-After` (API-SPEC 3). 규칙은 `@chagok/domain`의 `AuthAttemptLimiter`(목업과 같이 써요), api는 `AuthModule`의 provider로 프로세스 메모리에서 세요(인스턴스 하나 기준). scrypt보다 먼저 시도를 잡아서 동시 요청도 한도를 넘지 않아요. e2e의 `createTestApp`은 한도를 사실상 끄고, `auth-rate-limit.e2e.test.ts`만 실제 한도로 돌려요.
 - **이메일**은 소문자로 바꿔 저장해요(대소문자만 다른 중복 가입 방지). 동시 가입은 DB 유니크(P2002)도 `409 CONFLICT`로 바꿔요.
+
+### 시도 제한과 프록시 (`TRUST_PROXY`)
+
+- 시도 제한은 `req.ip`로 세요. IPv6는 /64로 묶고, `::ffff:1.2.3.4`는 IPv4로 풀어요 (`src/auth/client-ip.ts`).
+- web은 `/api/v1/*`를 **Next rewrites**로 api에 넘겨요. 그래서 api가 보는 연결 주소는 항상 Next 서버예요. `TRUST_PROXY`가 없으면 모든 사용자가 IP 하나로 묶여서, 누군가 몇 번 틀리면 모두의 로그인·가입이 막혀요. `NODE_ENV=production`인데 비어 있으면 시작할 때 경고를 남겨요.
+- Next rewrites는 `X-Forwarded-For`에 자기 주소를 덧붙이지 않고 받은 헤더를 그대로 넘겨요. 그래서 web 앞에 이 헤더를 붙여 주는 로드밸런서·플랫폼이 있어야 하고, `TRUST_PROXY=1`이면 그 로드밸런서가 붙인 맨 오른쪽 주소를 클라이언트로 봐요. 로드밸런서가 더 있으면 그만큼 숫자를 올려요.
+- 꺼져 있으면 `X-Forwarded-For`를 무시해요 (헤더로 IP를 꾸며 우회할 수 없어요). api를 밖에 바로 열면서 `true`를 쓰지 않아요.

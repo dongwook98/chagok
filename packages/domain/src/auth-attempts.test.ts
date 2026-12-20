@@ -19,28 +19,38 @@ function failLogins(
   for (let i = 0; i < times; i += 1) {
     const attempt = limiter.beginLogin(ip, email, now);
     if (!attempt.ok) throw new Error(`${i + 1}번째 시도가 막혔어요`);
-    attempt.finish(false);
+    attempt.finish("failure");
   }
 }
 
 describe("AttemptCounter", () => {
   it("창 안에서 limit번까지 받고, 넘으면 남은 시간을 돌려줘요", () => {
     const counter = new AttemptCounter({ limit: 2, windowMs: 10 * MIN });
-    expect(counter.take("k", 0)).toEqual({ ok: true });
-    expect(counter.take("k", 1 * MIN)).toEqual({ ok: true });
+    expect(counter.take("k", 0)).toEqual({ ok: true, resetAt: 10 * MIN });
+    expect(counter.take("k", 1 * MIN)).toEqual({ ok: true, resetAt: 10 * MIN });
     expect(counter.take("k", 4 * MIN)).toEqual({ ok: false, retryAfterMs: 6 * MIN });
     // 막힌 시도는 세지 않아서 창이 늘어나지 않아요
-    expect(counter.take("k", 10 * MIN)).toEqual({ ok: true });
+    expect(counter.take("k", 10 * MIN)).toEqual({ ok: true, resetAt: 20 * MIN });
   });
 
-  it("release는 잡은 몫을 돌려주고 reset은 기록을 지워요", () => {
+  it("release는 잡은 몫을 돌려주고(0이면 키를 지워요) reset은 기록을 지워요", () => {
     const counter = new AttemptCounter({ limit: 1, windowMs: MIN });
     counter.take("k", 0);
-    counter.release("k");
+    counter.release("k", MIN);
+    expect(counter.size).toBe(0);
     expect(counter.take("k", 0).ok).toBe(true);
     expect(counter.take("k", 0).ok).toBe(false);
     counter.reset("k");
     expect(counter.take("k", 0).ok).toBe(true);
+  });
+
+  it("release는 그사이 창이 바뀌었으면 새 창을 건드리지 않아요", () => {
+    const counter = new AttemptCounter({ limit: 1, windowMs: MIN });
+    const first = counter.take("k", 0);
+    if (!first.ok) throw new Error("막히면 안 돼요");
+    expect(counter.take("k", MIN).ok).toBe(true); // 새 창
+    counter.release("k", first.resetAt);
+    expect(counter.take("k", MIN).ok).toBe(false);
   });
 
   it("키가 너무 많으면 끝난 창부터, 그다음 오래된 키부터 지워요", () => {
@@ -77,7 +87,7 @@ describe("AuthAttemptLimiter — 로그인", () => {
     failLogins(limiter, "ip", "a@b.co", limit - 1);
     const ok = limiter.beginLogin("ip", "a@b.co", 0);
     if (!ok.ok) throw new Error("막히면 안 돼요");
-    ok.finish(true);
+    ok.finish("success");
     failLogins(limiter, "ip", "a@b.co", limit - 1);
     expect(limiter.beginLogin("ip", "a@b.co", 0).ok).toBe(true);
   });
@@ -90,7 +100,7 @@ describe("AuthAttemptLimiter — 로그인", () => {
     for (let i = 0; i < 10; i += 1) {
       const attempt = limiter.beginLogin("ip", "a@b.co", 0);
       if (!attempt.ok) throw new Error("막히면 안 돼요");
-      attempt.finish(true);
+      attempt.finish("success");
     }
   });
 
@@ -106,6 +116,26 @@ describe("AuthAttemptLimiter — 로그인", () => {
     expect(limiter.beginLogin("other", "d@b.co", 0).ok).toBe(true);
   });
 
+  it("서버 오류(error)는 실패로 세지 않아요", () => {
+    const limiter = new AuthAttemptLimiter();
+    for (let i = 0; i < limit * 3; i += 1) {
+      const attempt = limiter.beginLogin("ip", "a@b.co", 0);
+      if (!attempt.ok) throw new Error("막히면 안 돼요");
+      attempt.finish("error");
+    }
+  });
+
+  it("IP에서 막힌 요청은 이메일별 키를 만들지 않아요 (다른 계정 기록을 밀어내지 못해요)", () => {
+    const limiter = new AuthAttemptLimiter({
+      ...AUTH_ATTEMPT_POLICIES,
+      loginPerIp: { limit: 1, windowMs: MIN },
+    });
+    failLogins(limiter, "ip", "a@b.co", 1);
+    const counters = limiter as unknown as { loginPerAccount: { size: number } };
+    for (let i = 0; i < 50; i += 1) limiter.beginLogin("ip", `r${i}@b.co`, 0);
+    expect(counters.loginPerAccount.size).toBe(1);
+  });
+
   it("결과를 기다리는 동시 시도도 한도를 넘지 않아요 (처리 전에 잡아요)", () => {
     const limiter = new AuthAttemptLimiter();
     const pending = Array.from({ length: limit + 3 }, () => limiter.beginLogin("ip", "a@b.co", 0));
@@ -114,13 +144,22 @@ describe("AuthAttemptLimiter — 로그인", () => {
 });
 
 describe("AuthAttemptLimiter — 가입", () => {
+  it("가입 중 서버 오류(error)는 세지 않아요", () => {
+    const limiter = new AuthAttemptLimiter();
+    for (let i = 0; i < AUTH_ATTEMPT_POLICIES.signupPerIp.limit * 2; i += 1) {
+      const attempt = limiter.beginSignup("ip", 0);
+      if (!attempt.ok) throw new Error("막히면 안 돼요");
+      attempt.finish("error");
+    }
+  });
+
   it("같은 IP의 가입은 성공도 세요", () => {
     const { limit, windowMs } = AUTH_ATTEMPT_POLICIES.signupPerIp;
     const limiter = new AuthAttemptLimiter();
     for (let i = 0; i < limit; i += 1) {
       const attempt = limiter.beginSignup("ip", 0);
       if (!attempt.ok) throw new Error("막히면 안 돼요");
-      attempt.finish(true);
+      attempt.finish("success");
     }
     expect(limiter.beginSignup("ip", 0)).toEqual({ ok: false, retryAfterMs: windowMs });
     expect(limiter.beginSignup("other", 0).ok).toBe(true);

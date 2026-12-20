@@ -8,9 +8,14 @@ import {
   type SignupInput,
   SignupInputSchema,
 } from "@chagok/contracts";
-import { type AuthAttempt, AuthAttemptLimiter } from "@chagok/domain";
+import {
+  type AttemptOutcome,
+  type AuthAttempt,
+  AuthAttemptLimiter,
+  ERROR_STATUS,
+} from "@chagok/domain";
 
-import { TooManyAttemptsError } from "../shared/domain-error";
+import { DomainError, TooManyAttemptsError } from "../shared/domain-error";
 import { ZodValidationPipe } from "../shared/zod-validation.pipe";
 import { AuthService } from "./auth.service";
 import { clientIp } from "./client-ip";
@@ -24,18 +29,26 @@ import {
 } from "./session";
 
 /**
- * 시도 제한을 통과한 요청만 `run`을 돌려요 (scrypt보다 먼저 막아요). 성공 여부를 limiter에 알려줘요.
+ * 오류를 시도 결과로: 4xx `DomainError`(로그인 `UNAUTHORIZED`, 가입 `CONFLICT`)만 실패로 세요.
+ * DB 장애 같은 서버 오류는 사용자 탓이 아니라서 세지 않아요 (복구 뒤 맞는 비밀번호가 막히지 않게).
+ */
+function outcomeOf(error: unknown): AttemptOutcome {
+  return error instanceof DomainError && ERROR_STATUS[error.code] < 500 ? "failure" : "error";
+}
+
+/**
+ * 시도 제한을 통과한 요청만 `run`을 돌려요 (scrypt보다 먼저 막아요). 결과를 limiter에 알려줘요.
  * 막히면 `429 TOO_MANY_REQUESTS` + `Retry-After` (API-SPEC 3)
  */
 async function limited<T>(attempt: AuthAttempt, run: () => Promise<T>): Promise<T> {
   if (!attempt.ok) throw new TooManyAttemptsError(attempt.retryAfterMs);
-  let succeeded = false;
   try {
     const result = await run();
-    succeeded = true;
+    attempt.finish("success");
     return result;
-  } finally {
-    attempt.finish(succeeded);
+  } catch (error) {
+    attempt.finish(outcomeOf(error));
+    throw error;
   }
 }
 

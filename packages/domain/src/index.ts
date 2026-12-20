@@ -15,6 +15,7 @@ export {
 export {
   AttemptCounter,
   type AttemptDecision,
+  type AttemptOutcome,
   type AttemptPolicy,
   AUTH_ATTEMPT_POLICIES,
   type AuthAttempt,

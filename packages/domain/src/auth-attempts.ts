@@ -27,7 +27,8 @@ const MAX_KEYS = 10_000;
 
 type Bucket = { count: number; resetAt: number };
 
-export type AttemptDecision = { ok: true } | { ok: false; retryAfterMs: number };
+/** 통과하면 잡은 창(`resetAt`)을 돌려줘요. `release`가 다른 창의 몫을 돌려주지 않게 같이 넘겨요 */
+export type AttemptDecision = { ok: true; resetAt: number } | { ok: false; retryAfterMs: number };
 
 /** 키별 고정 창 카운터 */
 export class AttemptCounter {
@@ -44,18 +45,24 @@ export class AttemptCounter {
     if (!bucket || bucket.resetAt <= now) {
       this.buckets.delete(key);
       this.prune(now);
-      this.buckets.set(key, { count: 1, resetAt: now + this.policy.windowMs });
-      return { ok: true };
+      const resetAt = now + this.policy.windowMs;
+      this.buckets.set(key, { count: 1, resetAt });
+      return { ok: true, resetAt };
     }
     if (bucket.count >= this.policy.limit) return { ok: false, retryAfterMs: bucket.resetAt - now };
     bucket.count += 1;
-    return { ok: true };
+    return { ok: true, resetAt: bucket.resetAt };
   }
 
-  /** 잡아 둔 시도 하나를 돌려줘요 (실패가 아니었을 때) */
-  release(key: string): void {
+  /**
+   * `take`로 잡은 몫 하나를 돌려줘요 (실패가 아니었을 때). 그사이 창이 바뀌었으면 새 창은 건드리지 않아요.
+   * 0이 되면 키를 지워서, 돌려준 시도가 메모리에 빈 키로 남지 않아요.
+   */
+  release(key: string, resetAt: number): void {
     const bucket = this.buckets.get(key);
-    if (bucket) bucket.count = Math.max(0, bucket.count - 1);
+    if (!bucket || bucket.resetAt !== resetAt) return;
+    bucket.count -= 1;
+    if (bucket.count <= 0) this.buckets.delete(key);
   }
 
   /** 키의 기록을 지워요 */
@@ -80,14 +87,23 @@ export class AttemptCounter {
   }
 }
 
-/** 시도를 잡은 결과. 통과했으면 끝난 뒤 `finish(성공 여부)`를 꼭 불러요 */
+/**
+ * 시도의 결과.
+ * - `success`: 로그인·가입 성공
+ * - `failure`: 시도로 세는 실패 (로그인 `UNAUTHORIZED`, 가입 중복 이메일 등)
+ * - `error`: 사용자 탓이 아닌 오류 (DB 장애·500). 세지 않고 몫을 돌려줘요
+ */
+export type AttemptOutcome = "success" | "failure" | "error";
+
+/** 시도를 잡은 결과. 통과했으면 끝난 뒤 `finish(결과)`를 꼭 불러요 */
 export type AuthAttempt =
-  { ok: true; finish: (succeeded: boolean) => void } | { ok: false; retryAfterMs: number };
+  { ok: true; finish: (outcome: AttemptOutcome) => void } | { ok: false; retryAfterMs: number };
 
 /**
  * 로그인·가입 시도 제한. 요청을 처리하기 **전에** 시도를 잡아서(scrypt보다 먼저), 동시에 몰려와도 한도를 넘지 않아요.
- * - 로그인: IP+이메일·IP 둘 다 잡고, 성공하면 IP+이메일 기록을 비우고 IP 몫은 돌려줘요 (정상 사용자는 실패만 세요)
- * - 가입: IP 몫을 잡고 돌려주지 않아요 (성공도 세요)
+ * - 로그인: IP·IP+이메일 둘 다 잡고, 성공하면 IP+이메일 기록을 비우고 IP 몫은 돌려줘요 (정상 사용자는 실패만 세요)
+ * - 가입: IP 몫을 잡고 성공·실패 모두 세요 (`error`만 돌려줘요)
+ * IP를 먼저 확인해서, IP에서 막힌 요청이 이메일별 키를 만들지 않아요 (키를 채워 다른 계정 기록을 밀어내지 못해요).
  * `ip`를 알 수 없는 환경(브라우저 MSW)은 고정 값을 넘겨요.
  */
 export class AuthAttemptLimiter {
@@ -102,27 +118,34 @@ export class AuthAttemptLimiter {
   }
 
   beginLogin(ip: string, email: string, now: number = Date.now()): AuthAttempt {
+    const perIp = this.loginPerIp.take(ip, now);
+    if (!perIp.ok) return perIp;
     const accountKey = `${ip}\n${email.toLowerCase()}`;
     const account = this.loginPerAccount.take(accountKey, now);
-    if (!account.ok) return account;
-    const perIp = this.loginPerIp.take(ip, now);
-    if (!perIp.ok) {
-      this.loginPerAccount.release(accountKey);
-      return perIp;
+    if (!account.ok) {
+      this.loginPerIp.release(ip, perIp.resetAt);
+      return account;
     }
     return {
       ok: true,
-      finish: (succeeded) => {
-        if (!succeeded) return;
-        this.loginPerAccount.reset(accountKey);
-        this.loginPerIp.release(ip);
+      finish: (outcome) => {
+        if (outcome === "failure") return;
+        this.loginPerIp.release(ip, perIp.resetAt);
+        if (outcome === "success") this.loginPerAccount.reset(accountKey);
+        else this.loginPerAccount.release(accountKey, account.resetAt);
       },
     };
   }
 
   beginSignup(ip: string, now: number = Date.now()): AuthAttempt {
     const perIp = this.signupPerIp.take(ip, now);
-    return perIp.ok ? { ok: true, finish: () => {} } : perIp;
+    if (!perIp.ok) return perIp;
+    return {
+      ok: true,
+      finish: (outcome) => {
+        if (outcome === "error") this.signupPerIp.release(ip, perIp.resetAt);
+      },
+    };
   }
 }
 

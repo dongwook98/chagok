@@ -108,7 +108,7 @@
 }
 ```
 
-api는 프로세스 메모리에서 세요(인스턴스 하나 기준, 재시작하면 비워져요). 프록시 뒤에서는 `TRUST_PROXY`로 원래 IP를 읽어요(apps/api README). 목업은 IP를 몰라서 모든 요청을 IP 하나로 보고, `POST /__mock/reset`이 기록을 비워요.
+api는 프로세스 메모리에서 세요(인스턴스 하나 기준, 재시작하면 비워져요). IP는 IPv6면 /64로 묶어요. web의 Next rewrites·로드밸런서 뒤에서는 `TRUST_PROXY`를 꼭 설정해서 원래 IP를 읽어요(apps/api README "시도 제한과 프록시"). 로그인 결과가 서버 오류(500)면 실패로 세지 않아요. 목업은 IP를 몰라서 모든 요청을 IP 하나로 보고, `POST /__mock/reset`이 기록을 비워요.
 
 ## 4. Store
 

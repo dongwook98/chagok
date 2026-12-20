@@ -83,10 +83,10 @@ export const authHandlers = [
     const attempt = getAuthAttempts().beginLogin(MOCK_CLIENT_IP, parsed.data.email);
     if (!attempt.ok) return tooManyAttempts(attempt);
     if (parsed.data.password === MOCK_WRONG_PASSWORD) {
-      attempt.finish(false);
+      attempt.finish("failure");
       return errorResponse("UNAUTHORIZED", { message: ERR.LOGIN_FAILED });
     }
-    attempt.finish(true);
+    attempt.finish("success");
     return sessionResponse(parsed.data.email, 200);
   }),
 
@@ -95,7 +95,7 @@ export const authHandlers = [
     if (!parsed.ok) return parsed.response;
     const attempt = getAuthAttempts().beginSignup(MOCK_CLIENT_IP);
     if (!attempt.ok) return tooManyAttempts(attempt);
-    attempt.finish(true);
+    attempt.finish("success");
     const { email, storeName, businessType } = parsed.data;
     if (email === MOCK_TAKEN_EMAIL) {
       return errorResponse("CONFLICT", { message: ERR.CONFLICT_EMAIL });
