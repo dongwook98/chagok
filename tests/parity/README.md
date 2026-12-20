@@ -11,7 +11,7 @@ pnpm test:parity                          # 약 10초
 ```
 
 - `pnpm verify`에는 없어요 (api 빌드 산출물과 DB가 필요해서). `pnpm verify:full`(빌드 뒤)과 CI가 돌려요.
-- 같은 서버·DB 상태를 이어 쓰는 시나리오라서 파일을 이름순으로 돌려요 (`01-reads` → `02-errors` → `03-writes` → `04-edges` → `05-rate-limit` → `06-signup`). 새 시나리오는 상태를 바꾸는 정도에 맞는 번호로 추가해요.
+- 같은 서버·DB 상태를 이어 쓰는 시나리오라서 파일을 이름순으로 돌려요 (`01-reads` → `02-errors` → `03-writes` → `04-edges` → `05-demo` → `05-rate-limit` → `06-signup`). 새 시나리오는 상태를 바꾸는 정도에 맞는 번호로 추가해요.
 - `PARITY_LOG=<파일> pnpm test:parity`: 요청마다 두 서버의 상태 코드를 한 줄씩 적어 줘요.
 - 테스트가 끝나면 두 서버를 모두 끝내요. 테스트 DB의 데모 계정은 다음 실행 때 시드가 지우고 다시 만들어요.
 
@@ -21,7 +21,7 @@ pnpm test:parity                          # 약 10초
 
 1. `TEST_DATABASE_URL`을 읽고, DB 이름이 `_test`로 끝나는지 확인해요 (아니면 멈춰요: 시드가 데모 계정을 지워요).
 2. 그 DB에 `prisma migrate deploy` → 데모 시드(`apps/api/scripts/seed.ts`, 목업과 같은 `createSeedDb`).
-3. 목업(`apps/web/scripts/mock-api.ts`, 지연 없이)과 빌드된 api를 빈 포트로 띄우고 `/health`가 열릴 때까지 기다려요.
+3. 목업(`apps/web/scripts/mock-api.ts`, 지연 없이)과 빌드된 api를 빈 포트로 띄우고 `/health`가 열릴 때까지 기다려요. api는 둘이에요: 일반 api(`DEMO_ENABLED` 없음)와 둘러보기를 켠 api(`DEMO_ENABLED=1`, 같은 DB). 켜면 데모 계정이 읽기 전용이라서, 그 계정으로 쓰기를 하는 시나리오는 일반 api를 쓰고 `05-demo`만 둘러보기 api를 써요 (`injectDemoOrigins`).
 
 시나리오는 `Parity.call(...)`(`src/harness.ts`)로 두 서버에 같은 요청을 보내요. 서버마다 달라지는 id는 `capture`로 저장하고 경로·본문에 `{변수}`로 써요.
 

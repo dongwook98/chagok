@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { ApiErrorBodySchema, DEFAULT_EXPENSE_CATEGORIES, SessionSchema } from "@chagok/contracts";
+import {
+  ApiErrorBodySchema,
+  DEFAULT_EXPENSE_CATEGORIES,
+  DEMO_ACCOUNT_EMAIL,
+  SessionSchema,
+} from "@chagok/contracts";
 import { AUTH_ATTEMPT_POLICIES } from "@chagok/domain";
 
 import { setupMockApi } from "@/shared/test";
 
 import { getDb, getScenario, resetMockDb } from "../db";
-import { DEMO_EMAIL, MOCK_TAKEN_EMAIL, MOCK_WRONG_PASSWORD } from "./auth";
+import { DEFAULT_OWNER_EMAIL, MOCK_TAKEN_EMAIL, MOCK_WRONG_PASSWORD } from "./auth";
 
 setupMockApi();
 
@@ -41,7 +46,7 @@ describe("auth 목업 핸들러", () => {
     const response = await me();
     expect(response.status).toBe(200);
     const session = SessionSchema.parse(await response.json());
-    expect(session.user.email).toBe(DEMO_EMAIL);
+    expect(session.user.email).toBe(DEFAULT_OWNER_EMAIL);
     expect(session.store.name).toBe(getDb().store.name);
   });
 
@@ -112,6 +117,63 @@ describe("auth 목업 핸들러", () => {
       );
     }
     expect((await post("/auth/signup", signup)).status).toBe(429);
+  });
+
+  it("둘러보기: 데모 세션을 주고(isDemo), 쓰기는 DEMO_READ_ONLY, 조회·로그아웃은 돼요", async () => {
+    const response = await post("/auth/demo");
+    expect(response.status).toBe(200);
+    const session = SessionSchema.parse(await response.json());
+    expect(session).toMatchObject({ isDemo: true, user: { email: DEMO_ACCOUNT_EMAIL } });
+    const cookie = cookiePair(response);
+    expect(SessionSchema.parse(await (await me(cookie)).json()).isDemo).toBe(true);
+
+    const write = await fetch(`${BASE}/sales`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify({
+        businessDate: "2026-12-21",
+        card: 1000,
+        cash: 0,
+        transfer: 0,
+        delivery: 0,
+      }),
+    });
+    expect(write.status).toBe(403);
+    expect(ApiErrorBodySchema.parse(await write.json()).error).toMatchObject({
+      code: "DEMO_READ_ONLY",
+      message: "둘러보기에서는 저장할 수 없어요. 가입하면 내 매장으로 쓸 수 있어요",
+    });
+    expect((await fetch(`${BASE}/dashboard`, { headers: { cookie } })).status).toBe(200);
+    expect(
+      (await fetch(`${BASE}/auth/logout`, { method: "POST", headers: { cookie } })).status,
+    ).toBe(204);
+  });
+
+  it("일반 로그인 세션은 isDemo가 false이고 쓰기가 돼요 (데모 이메일이어도)", async () => {
+    const response = await post("/auth/login", { email: DEMO_ACCOUNT_EMAIL, password: "x" });
+    const cookie = cookiePair(response);
+    expect(SessionSchema.parse(await response.json()).isDemo).toBe(false);
+    const write = await fetch(`${BASE}/sales`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify({
+        businessDate: "2026-12-21",
+        card: 1000,
+        cash: 0,
+        transfer: 0,
+        delivery: 0,
+      }),
+    });
+    expect(write.status).toBe(201);
+  });
+
+  it("둘러보기도 시도 한도가 있어요 (TOO_MANY_REQUESTS)", async () => {
+    for (let i = 0; i < AUTH_ATTEMPT_POLICIES.demoPerIp.limit; i += 1) {
+      expect((await post("/auth/demo")).status).toBe(200);
+    }
+    const blocked = await post("/auth/demo");
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get("retry-after")).not.toBeNull();
   });
 
   it("로그아웃하면 signed-out 쿠키가 남고, 그 쿠키로는 me가 UNAUTHORIZED예요", async () => {

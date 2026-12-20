@@ -7,7 +7,16 @@ export const SIDE_NAMES = ["mock", "api"] as const satisfies readonly SideName[]
 
 /** global-setup이 `provide`로 넘긴 서버 주소. (vitest 5는 `ProvidedContext`를 모듈 보강으로 넓힐 수 없어서 값을 직접 확인해요) */
 export function injectOrigins(): ServerOrigins {
-  const value: unknown = (inject as (key: string) => unknown)("origins");
+  return readOrigins("origins");
+}
+
+/** 목업 + `DEMO_ENABLED=1`로 띄운 api (둘러보기 시나리오 전용. 같은 DB를 써요) */
+export function injectDemoOrigins(): ServerOrigins {
+  return readOrigins("demoOrigins");
+}
+
+function readOrigins(key: "origins" | "demoOrigins"): ServerOrigins {
+  const value: unknown = (inject as (key: string) => unknown)(key);
   if (
     typeof value === "object" &&
     value !== null &&

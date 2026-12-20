@@ -3,7 +3,7 @@ import { BaseSequencer, type TestSpecification } from "vitest/node";
 
 /**
  * 파일을 이름순으로 돌려요. 시나리오 파일이 같은 서버·DB 상태를 이어 쓰기 때문에 순서가 고정돼야 해요
- * (01-reads → 02-errors → 03-writes → 04-edges → 05-rate-limit → 06-signup: 상태를 바꾸지 않는 것부터, 쓰기 흐름은 뒤에).
+ * (01-reads → 02-errors → 03-writes → 04-edges → 05-demo → 05-rate-limit → 06-signup: 상태를 바꾸지 않는 것부터, 쓰기 흐름은 뒤에).
  */
 class ByNameSequencer extends BaseSequencer {
   override async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
