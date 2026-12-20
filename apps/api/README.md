@@ -42,6 +42,15 @@ pnpm --filter @chagok/api db:migrate   # 마이그레이션 적용 (+ Prisma 클
 - `DATABASE_URL`이 가리키는 DB에 넣어요. 테스트 DB(`TEST_DATABASE_URL`)가 아니에요. 운영 DB에는 쓰지 않아요.
 - 비밀번호 해시는 api의 `src/auth/password.ts`를 그대로 써요 (`src/seed/demo-seed.ts`). 실행기는 `scripts/seed.ts`(tsx).
 
+## 둘러보기 (`DEMO_ENABLED`)
+
+`DEMO_ENABLED=1`이면 로그인 화면의 "가입 없이 둘러보기"가 `POST /auth/demo`로 읽기 전용 데모 세션을 열어요 (API-SPEC 3). 위 데모 계정(`demo@chagok.app`)을 그대로 써요.
+
+- 켜져 있으면 그 계정의 세션은 쓰기 요청이 모두 `403 DEMO_READ_ONLY`예요 (개발 중에 `pnpm db:seed` 계정으로 입력해 보려면 `DEMO_ENABLED`를 끄세요. **로컬 기본값은 꺼짐**이에요). `docker-compose.prod.yml`의 기본값은 켜짐(`1`)이에요.
+- 시작할 때 데모 계정이 없으면 시드로 만들고, 매일 04:30 KST에 **데모 계정만** 지우고 다시 만들어요 (프로세스 안 타이머, 로그 한 줄: `데모 계정을 초기화했어요 …`). 다른 계정과 데이터는 건드리지 않아요.
+- 꺼져 있으면 `/auth/demo`는 404고 데모 이메일도 일반 계정처럼 써요.
+- 운영 DB의 `demo@chagok.app`은 방문자 데이터라 지표 집계에서 빼요 (DATA-MODEL 3.10.1).
+
 ## web에 붙이기
 
 ```bash
@@ -58,6 +67,7 @@ web에는 `API_ORIGIN=http://localhost:4001`(rewrites·서버 fetch 대상)과 `
 | `DATABASE_URL`      | 개발 서버가 쓰는 DB                                                                                                                              |
 | `TEST_DATABASE_URL` | e2e 전용 DB. 테스트가 마이그레이션을 적용하고 테이블을 비워요                                                                                    |
 | `API_PORT`          | 기본 4001 (목업 API 4000, web 3000과 겹치지 않아요)                                                                                              |
+| `DEMO_ENABLED`      | `1`이면 둘러보기 켜짐 (위 "둘러보기"). 기본 꺼짐                                                                                                 |
 | `TRUST_PROXY`       | **web을 거쳐 배포하면 필수**. 믿을 프록시 단계 수(예: `1`), `true`, 또는 express `trust proxy` 값(`loopback`, 서브넷). 아래 "시도 제한과 프록시" |
 
 ## 구조

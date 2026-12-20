@@ -15,6 +15,7 @@ import {
   ERROR_STATUS,
 } from "@chagok/domain";
 
+import { isDemoEnabled } from "../demo/demo";
 import { DomainError, TooManyAttemptsError } from "../shared/domain-error";
 import { ZodValidationPipe } from "../shared/zod-validation.pipe";
 import { AuthService } from "./auth.service";
@@ -84,6 +85,22 @@ export class AuthController {
     const { session, token } = await limited(
       this.attempts.beginLogin(clientIp(req), input.email),
       () => this.auth.login(input),
+    );
+    res.cookie(SESSION_COOKIE, token, { ...cookieOptions(), maxAge: SESSION_MAX_AGE_MS });
+    return session;
+  }
+
+  /**
+   * 가입 없이 둘러보기: 비밀번호 없이 시드 데이터가 든 데모 계정으로 들어가요 (읽기 전용 세션).
+   * `DEMO_ENABLED=1`이 아니면 404예요 (시도 한도도 쓰지 않아요).
+   */
+  @Public()
+  @Post("demo")
+  @HttpCode(200)
+  async demo(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<Session> {
+    if (!isDemoEnabled()) throw new DomainError("NOT_FOUND");
+    const { session, token } = await limited(this.attempts.beginDemo(clientIp(req)), () =>
+      this.auth.demoLogin(),
     );
     res.cookie(SESSION_COOKIE, token, { ...cookieOptions(), maxAge: SESSION_MAX_AGE_MS });
     return session;

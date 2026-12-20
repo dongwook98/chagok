@@ -5,12 +5,13 @@ import {
   ActivityPageSchema,
   ClosingSchema,
   DashboardSchema,
+  DEMO_ACCOUNT_EMAIL,
   SESSION_COOKIE,
   SessionSchema,
 } from "@chagok/contracts";
 import { addDays, buildDashboard, createSeedDb, todayKst } from "@chagok/domain";
 
-import { DEMO_EMAIL, DEMO_PASSWORD, seedDemoAccount } from "../src/seed/demo-seed";
+import { DEMO_PASSWORD, seedDemoAccount } from "../src/seed/demo-seed";
 import { createTestApp, type TestApp } from "./helpers/app";
 import { truncateAll } from "./helpers/db";
 import { signupStore } from "./helpers/store-data";
@@ -36,7 +37,7 @@ describe("개발 시드 (e2e)", () => {
   async function loginDemo(): Promise<string> {
     const res = await http()
       .post("/api/v1/auth/login")
-      .send({ email: DEMO_EMAIL, password: DEMO_PASSWORD })
+      .send({ email: DEMO_ACCOUNT_EMAIL, password: DEMO_PASSWORD })
       .expect(200);
     expect(SessionSchema.parse(res.body).store.name).toBe(expected.store.name);
     const setCookie = res.headers["set-cookie"] as unknown as string[];
@@ -120,7 +121,7 @@ describe("개발 시드 (e2e)", () => {
     await seedDemoAccount(ctx.prisma, now);
     await seedDemoAccount(ctx.prisma, now);
 
-    expect(await ctx.prisma.user.count({ where: { email: DEMO_EMAIL } })).toBe(1);
+    expect(await ctx.prisma.user.count({ where: { email: DEMO_ACCOUNT_EMAIL } })).toBe(1);
     expect(await ctx.prisma.store.count()).toBe(1);
     expect(await ctx.prisma.salesEntry.count()).toBe(expected.salesEntries.length);
     expect(await ctx.prisma.expense.count()).toBe(expected.expenses.length);

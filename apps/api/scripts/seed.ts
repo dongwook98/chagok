@@ -3,8 +3,10 @@ import { existsSync } from "node:fs";
 
 import { PrismaPg } from "@prisma/adapter-pg";
 
+import { DEMO_ACCOUNT_EMAIL } from "@chagok/contracts";
+
 import { PrismaClient } from "../src/generated/prisma/client";
-import { DEMO_EMAIL, DEMO_PASSWORD, seedDemoAccount } from "../src/seed/demo-seed";
+import { DEMO_PASSWORD, seedDemoAccount } from "../src/seed/demo-seed";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 
@@ -23,7 +25,7 @@ async function main(): Promise<void> {
     console.log(
       `  매출 ${counts.sales}건 · 지출 ${counts.expenses}건 · 재고 ${counts.inventoryItems}품목(조정 ${counts.stockAdjustments}건) · 마감 ${counts.closings}건 · 운영 기록 ${counts.activities}건`,
     );
-    console.log(`  로그인: ${DEMO_EMAIL} / ${DEMO_PASSWORD}`);
+    console.log(`  로그인: ${DEMO_ACCOUNT_EMAIL} / ${DEMO_PASSWORD}`);
   } finally {
     await prisma.$disconnect();
   }
