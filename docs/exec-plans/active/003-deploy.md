@@ -55,7 +55,7 @@ GitHub Actions: main 머지 → web·api 이미지 빌드 → 레지스트리(GH
 | Cloudflare Tunnel  | 이름 있는 터널은 무료 플랜에서 사용 가능. 무료 플랜 전용 한도는 공식 문서에서 찾지 못했어요. 임시 터널(TryCloudflare)은 운영용이 아니라서 쓰지 않아요                                 | [Tunnel docs](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/) |
 | 도메인             | Cloudflare Registrar 원가, `.com` 기준 연 약 USD 10~15                                                                                                                                | Cloudflare Registrar                                                                                   |
 
-**예상**: 크레딧이 남아 있는 동안 현금 지출은 도메인뿐이에요. 크레딧 차감은 월 약 USD 20(T4g 체험이 적용되면 약 USD 6)이라 USD 100만 받아도 6개월을 버텨요. 6개월 뒤에는 유료 플랜으로 올리거나 "전환 기준"대로 옮겨요.
+**예상**: 크레딧이 남아 있는 동안 현금 지출은 도메인뿐이에요. 크레딧 차감은 월 약 USD 20(T4g 체험이 적용되면 약 USD 6)이라 가입 크레딧 USD 100만이면 약 5개월이고, 활동 보상 크레딧이나 T4g 체험이 있으면 6개월을 버텨요. 6개월 뒤에는 유료 플랜으로 올리거나 "전환 기준"대로 옮겨요.
 
 ## 진행 순서
 
