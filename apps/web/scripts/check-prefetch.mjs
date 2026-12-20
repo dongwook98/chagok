@@ -19,6 +19,12 @@ const { values } = parseArgs({
   },
 });
 
+const settleMs = Number(values.settle);
+if (!Number.isFinite(settleMs) || settleMs < 0) {
+  console.error(`--settle은 0 이상의 밀리초여야 해요: ${values.settle}`);
+  process.exit(1);
+}
+
 const ROUTES = values.route.length
   ? values.route
   : ["/dashboard", "/sales", "/expenses", "/inventory", "/closing", "/settings"];
@@ -81,24 +87,45 @@ async function pageSocketUrl() {
 let failed = false;
 try {
   const ws = new WebSocket(await pageSocketUrl());
-  await new Promise((r) => ws.once("open", r));
+  await new Promise((resolve, reject) => {
+    ws.once("open", resolve);
+    ws.once("error", reject);
+  });
   let seq = 0;
+  /** id → { resolve, reject, timer } */
   const pending = new Map();
   const listeners = new Set();
+  const failPending = (error) => {
+    for (const { reject, timer } of pending.values()) {
+      clearTimeout(timer);
+      reject(error);
+    }
+    pending.clear();
+  };
   ws.on("message", (raw) => {
     const msg = JSON.parse(String(raw));
     if (msg.id && pending.has(msg.id)) {
-      pending.get(msg.id)(msg);
+      const { resolve, timer } = pending.get(msg.id);
+      clearTimeout(timer);
       pending.delete(msg.id);
+      resolve(msg);
     } else if (msg.method) {
       for (const l of listeners) l(msg);
     }
   });
+  // Chrome이 죽거나 연결이 끊기면 기다리던 요청을 실패로 끝내요 (무한 대기 방지)
+  ws.on("error", (error) => failPending(error));
+  ws.on("close", () => failPending(new Error("Chrome 연결이 끊겼어요")));
   const send = (method, params = {}) =>
-    new Promise((r) => {
+    new Promise((resolve, reject) => {
       seq += 1;
-      pending.set(seq, r);
-      ws.send(JSON.stringify({ id: seq, method, params }));
+      const id = seq;
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        reject(new Error(`${method}: 30초 안에 Chrome이 답하지 않았어요`));
+      }, 30_000);
+      pending.set(id, { resolve, reject, timer });
+      ws.send(JSON.stringify({ id, method, params }));
     });
 
   await send("Network.enable");
@@ -144,7 +171,7 @@ try {
       listeners.delete(onLoad);
     }
     // hydrate 뒤 늦게 나가는 요청(마운트 refetch 등)까지 잡아요
-    await sleep(Number(values.settle));
+    await sleep(settleMs);
     listeners.delete(onEvent);
     const { result } = await send("Runtime.evaluate", {
       expression: "location.pathname",
@@ -176,31 +203,43 @@ try {
     awaitPromise: true,
     returnByValue: true,
   });
-  const { status, id } = created.result.value;
-  const reloaded = await load();
-  // 확인용 매출은 지워요 (개발 DB의 데모 계정 화면에 남지 않게)
-  if (id) {
-    const { result: removed } = await send("Runtime.evaluate", {
-      expression: `fetch("/api/v1/sales/${id}", { method: "DELETE" }).then((r) => r.status)`,
-      awaitPromise: true,
-      returnByValue: true,
+  if (created.exceptionDetails) {
+    failed = true;
+    console.log(
+      `실패 매출을 추가하지 못했어요: ${created.exceptionDetails.exception?.description ?? created.exceptionDetails.text}`,
+    );
+  } else if (created.result.value.status === 409) {
+    // 오늘을 이미 마감한 계정이에요 (DAY_CLOSED). prefetch와 무관해서 실패로 세지 않아요
+    console.log(
+      "건너뜀 오늘이 마감돼 있어서 매출을 추가할 수 없어요 (확인 2는 마감 전 계정으로 돌려요)",
+    );
+  } else {
+    const { status, id } = created.result.value;
+    const reloaded = await load();
+    // 확인용 매출은 지워요 (개발 DB의 데모 계정 화면에 남지 않게)
+    if (id) {
+      const { result: removed } = await send("Runtime.evaluate", {
+        expression: `fetch("/api/v1/sales/${id}", { method: "DELETE" }).then((r) => r.status)`,
+        awaitPromise: true,
+        returnByValue: true,
+      });
+      if (removed.result.value !== 204)
+        console.log(`  확인용 매출(${id})을 지우지 못했어요: ${removed.result.value}`);
+    }
+    const { result: body } = await send("Network.getResponseBody", {
+      requestId: reloaded.document?.requestId,
     });
-    if (removed.result.value !== 204)
-      console.log(`  확인용 매출(${id})을 지우지 못했어요: ${removed.result.value}`);
+    const html = body
+      ? body.base64Encoded
+        ? Buffer.from(body.body, "base64").toString("utf8")
+        : body.body
+      : "";
+    const inHtml = status === 201 && reloaded.pathname === "/sales" && html.includes(marker);
+    if (!inHtml) failed = true;
+    console.log(
+      `${inHtml ? "통과" : "실패"} /sales 새로고침 후 서버 HTML에 방금 추가한 매출이 ${inHtml ? "있어요" : "없어요"} (추가 응답 ${status}, 도착 ${reloaded.pathname})`,
+    );
   }
-  const { result: body } = await send("Network.getResponseBody", {
-    requestId: reloaded.document?.requestId,
-  });
-  const html = body
-    ? body.base64Encoded
-      ? Buffer.from(body.body, "base64").toString("utf8")
-      : body.body
-    : "";
-  const inHtml = status === 201 && reloaded.pathname === "/sales" && html.includes(marker);
-  if (!inHtml) failed = true;
-  console.log(
-    `${inHtml ? "통과" : "실패"} /sales 새로고침 후 서버 HTML에 방금 추가한 매출이 ${inHtml ? "있어요" : "없어요"} (추가 응답 ${status}, 도착 ${reloaded.pathname})`,
-  );
   ws.close();
 } finally {
   await cleanup();

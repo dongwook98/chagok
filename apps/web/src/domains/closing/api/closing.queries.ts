@@ -15,6 +15,7 @@ export const closingKeys = {
  * 마감 상태를 새 것으로 보는 시간. 다른 탭·기기에서 먼저 마감했을 수 있어서 마운트마다 다시 확인하지만 (PITFALLS 4, DOMAIN 5),
  * 받은 지 5초 안이면 다시 받지 않아요. 서버가 방금 prefetch해서 hydrate한 데이터를 첫 화면에서 또 받지 않으려고요 (#68).
  * 그 사이 다른 기기에서 마감해도 서버가 `DAY_CLOSED`로 저장을 막아요.
+ * 5초는 서버가 받은 시각부터 세요. 첫 로드가 5초를 넘거나 기기 시계가 서버보다 빠르면 hydrate 직후 한 번 더 받는데, 요청이 하나 느는 것뿐이에요.
  */
 export const CLOSING_STATUS_STALE_TIME = 5_000;
 
