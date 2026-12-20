@@ -69,15 +69,19 @@ services:
       # 밖에 여는 건 web 하나, 그것도 이 서버 안(127.0.0.1)에서만. 공개는 Cloudflare Tunnel이 맡아요(3단계)
       - "127.0.0.1:3000:3000"
 
-  # 3단계(서버·Tunnel)에서 켜요. 토큰은 .env.prod의 TUNNEL_TOKEN
-  # cloudflared:
-  #   image: cloudflare/cloudflared:latest
-  #   restart: unless-stopped
-  #   command: tunnel --no-autoupdate run
-  #   environment:
-  #     TUNNEL_TOKEN: ${TUNNEL_TOKEN}
-  #   depends_on:
-  #     - web
+  # Cloudflare Tunnel: 서버가 Cloudflare로 먼저 연결해서, 들어오는 포트 없이 공개돼요.
+  # 서버에서만 켜요(.env.prod의 COMPOSE_PROFILES=tunnel). 로컬 확인에는 뜨지 않아요.
+  # Cloudflare 대시보드의 Public hostname은 http://web:3000 으로 둬요 (같은 compose 네트워크).
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      web:
+        condition: service_healthy
 
 volumes:
   pgdata:
