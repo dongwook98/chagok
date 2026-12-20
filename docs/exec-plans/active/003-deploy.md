@@ -67,7 +67,7 @@ GitHub Actions: main 머지 → web·api 이미지 빌드 → 레지스트리(GH
 - [ ] 3. 서버 (사용자: AWS 계정, Cloudflare 계정·도메인. GHCR 패키지는 공개로 생겨서 할 일 없음): EC2 생성, Docker 설치, SSM 접속, 보안 그룹 인바운드 없음, Tunnel 연결, `.env.prod`. 절차: [SERVER-SETUP](../../ops/SERVER-SETUP.md) (Ubuntu 24.04 arm64, 사용자 데이터 [`deploy/ec2-user-data.sh`](../../../deploy/ec2-user-data.sh), cloudflared는 compose `tunnel` 프로필)
 - [ ] 4. 자동 배포: Images 성공 → Deploy(GitHub OIDC 임시 권한 → SSM `send-command`) → 서버 `deploy/deploy.sh <SHA>`(pull → migrate → `up --wait`, 실패 시 직전 버전으로 자동 복귀). 수동 되돌리기는 Deploy를 이전 SHA로 실행. 설정·절차: [DEPLOY](../../ops/DEPLOY.md) (사용자: OIDC 공급자·IAM 역할·`production` 환경·변수)
 - [ ] 5. 실제 IP: Cloudflare → cloudflared → web(rewrites) → api 경로에서 #73 시도 제한이 사용자 IP를 제대로 세는지 확인. `TRUST_PROXY` 홉 수 또는 `CF-Connecting-IP` 사용 중 하나로 정하고 테스트 추가
-- [ ] 6. 백업: backup 컨테이너(매일 KST 04:00), R2 버킷·수명 규칙, **복원 리허설**(빈 DB에 덤프를 복원해 데이터 확인)을 README에 기록
+- [ ] 6. 백업: backup 컨테이너(매일 KST 04:00), R2 버킷·수명 규칙, **복원 리허설**(빈 DB에 덤프를 복원해 데이터 확인)을 README에 기록. 절차: [BACKUP](../../ops/BACKUP.md) (코드·로컬 검증 완료, 사용자: R2 버킷·토큰, 서버에서 첫 백업과 복원 리허설 기록)
 - [ ] 7. 데모 계정: 둘러보기 버튼(로그인 화면), 데모 세션의 쓰기 요청 차단(api에서, 해요체 안내), 매일 시드 초기화. 데모 계정으로 지표가 오염되지 않게 구분
 - [ ] 8. 운영 마무리: 가동률 모니터링·알림, 루트 README 맨 위에 배포 링크와 아키텍처 그림, ARCHITECTURE 11절을 결정으로 갱신, 운영 런북(`docs/ops/RUNBOOK.md`: 배포·되돌리기·복원·로그 보기)
 
