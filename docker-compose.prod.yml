@@ -1,0 +1,83 @@
+# 운영 구성 (web + api + db). 로컬 개발용 docker-compose.yml과 별개예요.
+# 비밀 값은 .env.prod에서 읽어요 (.env.prod.example 참고, 레포에는 없어요).
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+# 사용법과 문제 해결: docs/ops/DOCKER.md
+name: chagok-prod
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-chagok}
+      POSTGRES_DB: ${POSTGRES_DB:-chagok}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD가 필요해요 (.env.prod)}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # ports 없음: 같은 compose 네트워크의 api·migrate만 접속해요
+
+  # 한 번 돌고 끝나는 서비스: 마이그레이션 적용. api는 이게 성공해야 떠요
+  migrate:
+    # api와 같은 이미지예요. 빌드는 api 쪽에만 둬서 두 번 빌드하지 않아요
+    image: ghcr.io/dongwook98/chagok-api:${TAG:-local}
+    working_dir: /opt/prisma
+    command: ["prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-chagok}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD가 필요해요 (.env.prod)}@db:5432/${POSTGRES_DB:-chagok}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    image: ghcr.io/dongwook98/chagok-api:${TAG:-local}
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      API_PORT: "4001"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-chagok}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD가 필요해요 (.env.prod)}@db:5432/${POSTGRES_DB:-chagok}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    # ports 없음: web(Next rewrites)만 api:4001로 접근해요
+
+  web:
+    image: ghcr.io/dongwook98/chagok-web:${TAG:-local}
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        # rewrites는 빌드할 때 굳어서 빌드 인자로 넣어요 (기본값과 같아요)
+        API_ORIGIN: http://api:4001
+    restart: unless-stopped
+    environment:
+      # 서버 쪽 fetch가 런타임에 읽는 값. AUTH_DEMO_SESSION은 운영에서 설정하지 않아요
+      API_ORIGIN: http://api:4001
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      # 밖에 여는 건 web 하나, 그것도 이 서버 안(127.0.0.1)에서만. 공개는 Cloudflare Tunnel이 맡아요(3단계)
+      - "127.0.0.1:3000:3000"
+
+  # 3단계(서버·Tunnel)에서 켜요. 토큰은 .env.prod의 TUNNEL_TOKEN
+  # cloudflared:
+  #   image: cloudflare/cloudflared:latest
+  #   restart: unless-stopped
+  #   command: tunnel --no-autoupdate run
+  #   environment:
+  #     TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+  #   depends_on:
+  #     - web
+
+volumes:
+  pgdata:
