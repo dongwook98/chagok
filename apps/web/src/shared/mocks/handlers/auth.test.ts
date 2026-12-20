@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_EXPENSE_CATEGORIES, SessionSchema } from "@chagok/contracts";
+import { ApiErrorBodySchema, DEFAULT_EXPENSE_CATEGORIES, SessionSchema } from "@chagok/contracts";
+import { AUTH_ATTEMPT_POLICIES } from "@chagok/domain";
 
 import { setupMockApi } from "@/shared/test";
 
-import { getDb, getScenario } from "../db";
+import { getDb, getScenario, resetMockDb } from "../db";
 import { DEMO_EMAIL, MOCK_TAKEN_EMAIL, MOCK_WRONG_PASSWORD } from "./auth";
 
 setupMockApi();
@@ -72,6 +73,45 @@ describe("auth 목업 핸들러", () => {
   it("이미 가입된 이메일이면 CONFLICT", async () => {
     const response = await post("/auth/signup", { ...signup, email: MOCK_TAKEN_EMAIL });
     expect(response.status).toBe(409);
+  });
+
+  it("같은 이메일로 로그인을 계속 틀리면 TOO_MANY_REQUESTS(429)와 Retry-After, 맞아도 잠시 막혀요", async () => {
+    const wrong = { email: "a@b.co", password: MOCK_WRONG_PASSWORD };
+    for (let i = 0; i < AUTH_ATTEMPT_POLICIES.loginPerAccount.limit; i += 1) {
+      expect((await post("/auth/login", wrong)).status).toBe(401);
+    }
+    const blocked = await post("/auth/login", { email: "A@b.co", password: "x" });
+    expect(blocked.status).toBe(429);
+    expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(ApiErrorBodySchema.parse(await blocked.json()).error).toEqual({
+      code: "TOO_MANY_REQUESTS",
+      message: "시도가 너무 많아요. 잠시 후 다시 시도해 주세요",
+    });
+    // 다른 이메일은 영향 없고, 목업 초기화로 기록이 비워져요
+    expect((await post("/auth/login", { email: "c@d.co", password: "x" })).status).toBe(200);
+    resetMockDb();
+    expect((await post("/auth/login", { email: "a@b.co", password: "x" })).status).toBe(200);
+  });
+
+  it("성공한 로그인은 실패 기록을 지우고 한도를 쓰지 않아요", async () => {
+    const { limit } = AUTH_ATTEMPT_POLICIES.loginPerAccount;
+    for (let round = 0; round < 3; round += 1) {
+      for (let i = 0; i < limit - 1; i += 1) {
+        await post("/auth/login", { email: "a@b.co", password: MOCK_WRONG_PASSWORD });
+      }
+      expect((await post("/auth/login", { email: "a@b.co", password: "x" })).status).toBe(200);
+    }
+  });
+
+  it("가입은 한도까지 받고 그다음은 TOO_MANY_REQUESTS예요 (중복 이메일도 세요)", async () => {
+    const { limit } = AUTH_ATTEMPT_POLICIES.signupPerIp;
+    await post("/auth/signup", { ...signup, email: MOCK_TAKEN_EMAIL });
+    for (let i = 1; i < limit; i += 1) {
+      expect((await post("/auth/signup", { ...signup, email: `n${i}@example.com` })).status).toBe(
+        201,
+      );
+    }
+    expect((await post("/auth/signup", signup)).status).toBe(429);
   });
 
   it("로그아웃하면 signed-out 쿠키가 남고, 그 쿠키로는 me가 UNAUTHORIZED예요", async () => {

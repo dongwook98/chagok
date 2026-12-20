@@ -9,6 +9,7 @@ export const ERROR_CODES = [
   "CONFLICT",
   "DAY_CLOSED",
   "INSUFFICIENT_STOCK",
+  "TOO_MANY_REQUESTS",
   "INTERNAL",
 ] as const;
 export const ErrorCodeSchema = z.enum(ERROR_CODES);

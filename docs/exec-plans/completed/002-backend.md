@@ -85,7 +85,7 @@
 | 로컬 DB          | WSL2 Docker + `docker compose` PostgreSQL 17 | 표준 방식, CI와 같은 이미지. (처음엔 Node 20.10·Docker 없음 제약으로 `embedded-postgres`였는데, 사용자가 업그레이드·설치를 허용해서 바꿨어요)                                                                |
 | Node             | 26 LTS (`devEngines`로 pnpm이 받음)          | 관리자 권한 없이 최신 LTS. Prisma 7과 고정해 둔 의존성 최신화 가능                                                                                                                                           |
 | 목업 서버        | 유지                                         | web 화면 테스트·스크린샷 시나리오(빈·에러 상태)에 계속 써요                                                                                                                                                  |
-| 배포             | 이번 단계에서 빼요                           | ARCHITECTURE 11절대로 M3에서 비용·운영 부담을 비교해 정해요. 로그인·가입 rate limit도 배포 전에 붙여요                                                                                                       |
+| 배포             | 이번 단계에서 빼요                           | ARCHITECTURE 11절대로 M3에서 비용·운영 부담을 비교해 정해요. 로그인·가입 시도 횟수 제한은 #73에서 붙였어요 (API-SPEC 3)                                                                                      |
 
 ## Do Not Touch
 

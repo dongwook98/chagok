@@ -10,18 +10,23 @@ import type { Response } from "express";
 import { describe, expect, it, vi } from "vitest";
 
 import { AllExceptionsFilter } from "./all-exceptions.filter";
-import { DomainError, toDomainError, unwrap } from "./domain-error";
+import { DomainError, toDomainError, TooManyAttemptsError, unwrap } from "./domain-error";
 
 Logger.overrideLogger(false); // 오류 로그가 테스트 출력을 채우지 않게 해요
 
 function run(exception: unknown) {
   const json = vi.fn();
   const status = vi.fn<(code: number) => { json: typeof json }>(() => ({ json }));
+  const setHeader = vi.fn<(name: string, value: string) => void>();
   const host = {
-    switchToHttp: () => ({ getResponse: () => ({ status }) as unknown as Response }),
+    switchToHttp: () => ({ getResponse: () => ({ status, setHeader }) as unknown as Response }),
   } as unknown as ArgumentsHost;
   new AllExceptionsFilter().catch(exception, host);
-  return { status: status.mock.calls[0]?.[0], body: json.mock.calls[0]?.[0] };
+  return {
+    status: status.mock.calls[0]?.[0],
+    body: json.mock.calls[0]?.[0],
+    headers: setHeader.mock.calls.length > 0 ? Object.fromEntries(setHeader.mock.calls) : undefined,
+  };
 }
 
 describe("AllExceptionsFilter", () => {
@@ -35,6 +40,20 @@ describe("AllExceptionsFilter", () => {
         },
       },
     });
+  });
+
+  it("시도 제한은 429 TOO_MANY_REQUESTS와 Retry-After(초, 올림)를 줘요", () => {
+    expect(run(new TooManyAttemptsError(61_500))).toEqual({
+      status: 429,
+      body: {
+        error: {
+          code: "TOO_MANY_REQUESTS",
+          message: "시도가 너무 많아요. 잠시 후 다시 시도해 주세요",
+        },
+      },
+      headers: { "Retry-After": "62" },
+    });
+    expect(run(new HttpException("x", 429)).body.error.code).toBe("TOO_MANY_REQUESTS");
   });
 
   it("DomainError의 문구와 details를 유지해요", () => {
@@ -81,7 +100,7 @@ describe("AllExceptionsFilter", () => {
   });
 
   it("명세에 없는 4xx는 실제 상태를 유지하고 코드만 VALIDATION_ERROR로 매핑해요", () => {
-    for (const status of [413, 415, 422, 429]) {
+    for (const status of [413, 415, 422]) {
       const { status: actual, body } = run(new HttpException("x", status));
       expect(actual).toBe(status);
       expect(body.error.code).toBe("VALIDATION_ERROR");

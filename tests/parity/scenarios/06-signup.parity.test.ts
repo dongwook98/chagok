@@ -1,4 +1,5 @@
 // 가입 동등성: 새 매장(빈 상태 + 기본 카테고리 6개)이 두 서버에서 같은 모습인지 봐요.
+// 가입은 IP당 시도 한도(AUTH_ATTEMPT_POLICIES.signupPerIp) 안에서만 해요. 두 서버가 같은 수를 세요.
 // 목업은 가입하면 DB를 통째로 빈 상태로 바꿔서(시나리오 `empty`) 이 파일이 마지막에 돌아야 해요.
 import { describe, it } from "vitest";
 

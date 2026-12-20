@@ -13,7 +13,7 @@ describe("api 하네스 (e2e)", () => {
   let ctx: TestApp;
 
   beforeAll(async () => {
-    ctx = await createTestApp([TestController]);
+    ctx = await createTestApp({ controllers: [TestController] });
   });
   afterAll(async () => {
     await ctx.app.close();

@@ -9,6 +9,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   CONFLICT: 409,
   DAY_CLOSED: 409,
   INSUFFICIENT_STOCK: 409,
+  TOO_MANY_REQUESTS: 429,
   INTERNAL: 500,
 };
 
@@ -21,6 +22,7 @@ export const DEFAULT_ERROR_MESSAGE: Record<ErrorCode, string> = {
   CONFLICT: "이미 처리된 요청이에요",
   DAY_CLOSED: "마감된 날은 수정할 수 없어요. 마감을 다시 열어주세요",
   INSUFFICIENT_STOCK: "재고가 부족해서 줄일 수 없어요",
+  TOO_MANY_REQUESTS: "시도가 너무 많아요. 잠시 후 다시 시도해 주세요",
   INTERNAL: "서버에서 문제가 생겼어요. 잠시 뒤에 다시 시도해 주세요",
 };
 

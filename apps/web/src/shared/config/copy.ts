@@ -44,6 +44,7 @@ export const ERR = {
   CONFLICT: "이미 처리된 요청이에요. 새로고침한 뒤 다시 해 주세요",
   DAY_CLOSED: "마감된 날은 수정할 수 없어요. 마감을 다시 열어주세요",
   INSUFFICIENT_STOCK: "재고가 부족해서 줄일 수 없어요",
+  TOO_MANY_REQUESTS: "시도가 너무 많아요. 잠시 후 다시 시도해 주세요",
   INTERNAL: "문제가 생겼어요. 잠시 후 다시 시도해 주세요",
   NETWORK: "연결이 불안정해요. 인터넷 연결을 확인하고 다시 시도해 주세요",
   LOAD: "불러오지 못했어요",

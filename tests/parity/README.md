@@ -11,7 +11,7 @@ pnpm test:parity                          # 약 10초
 ```
 
 - `pnpm verify`에는 없어요 (api 빌드 산출물과 DB가 필요해서). `pnpm verify:full`(빌드 뒤)과 CI가 돌려요.
-- 같은 서버·DB 상태를 이어 쓰는 시나리오라서 파일을 이름순으로 돌려요 (`01-reads` → `02-errors` → `03-writes` → `04-edges` → `05-signup`). 새 시나리오는 상태를 바꾸는 정도에 맞는 번호로 추가해요.
+- 같은 서버·DB 상태를 이어 쓰는 시나리오라서 파일을 이름순으로 돌려요 (`01-reads` → `02-errors` → `03-writes` → `04-edges` → `05-rate-limit` → `06-signup`). 새 시나리오는 상태를 바꾸는 정도에 맞는 번호로 추가해요.
 - `PARITY_LOG=<파일> pnpm test:parity`: 요청마다 두 서버의 상태 코드를 한 줄씩 적어 줘요.
 - 테스트가 끝나면 두 서버를 모두 끝내요. 테스트 DB의 데모 계정은 다음 실행 때 시드가 지우고 다시 만들어요.
 
