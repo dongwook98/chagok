@@ -83,5 +83,36 @@ services:
       web:
         condition: service_healthy
 
+  # 매일 새벽 DB 백업 → Cloudflare R2 (6단계). 서버에서만 켜요(COMPOSE_PROFILES에 backup).
+  # 손으로 백업: dc run --rm backup backup.sh / 복원 리허설: dc run --rm backup restore-check.sh
+  backup:
+    image: ghcr.io/dongwook98/chagok-backup:${TAG:-local}
+    build:
+      context: deploy/backup
+    profiles: ["backup"]
+    restart: unless-stopped
+    # 셸 루프가 PID 1이면 종료 신호를 무시해서, 작은 init이 신호를 넘겨줘요
+    init: true
+    # 백업 도중 배포로 컨테이너가 바뀌어도 그날 백업을 끝내고 멈추게 넉넉히 기다려요 (보통은 1초 안에 멈춰요)
+    stop_grace_period: 10m
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-chagok}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD가 필요해요 (.env.prod)}
+      PGDATABASE: ${POSTGRES_DB:-chagok}
+      BACKUP_HOUR: ${BACKUP_HOUR:-4}
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      AWS_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      # R2는 리전 개념이 없어서 auto. 최신 aws-cli의 기본 체크섬 헤더를 R2가 다 받지 않을 수 있어 필요할 때만 보내요
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      BACKUP_HEARTBEAT_URL: ${BACKUP_HEARTBEAT_URL:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:
