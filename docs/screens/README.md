@@ -3,7 +3,7 @@
 > 기준: [DECISIONS.md](../design/DECISIONS.md) · 요구사항: [PRD](../product/PRD.md) · API: [API-SPEC](../api/API-SPEC.md) · 문구: [UX-WRITING](../UX-WRITING.md) · 흐름: [USER-FLOWS](../USER-FLOWS.md) · 용어: [GLOSSARY](../GLOSSARY.md)
 > 토큰·컴포넌트: [DESIGN-SYSTEM](../design/DESIGN-SYSTEM.md) · [COLOR-TYPOGRAPHY](../design/COLOR-TYPOGRAPHY.md) · [COMPONENT-GUIDE](../design/COMPONENT-GUIDE.md) · [RESPONSIVE-GUIDE](../design/RESPONSIVE-GUIDE.md)
 
-수직 슬라이스를 구현할 때 해당 화면 설계서를 그대로 따라요 ([실행 계획](../exec-plans/active/001-mvp.md)). 설계서와 구현이 달라지면 설계서를 먼저 고쳐요.
+수직 슬라이스를 구현할 때 해당 화면 설계서를 그대로 따라요 ([실행 계획](../exec-plans/completed/001-mvp.md)). 설계서와 구현이 달라지면 설계서를 먼저 고쳐요.
 
 ## 화면 목록
 
