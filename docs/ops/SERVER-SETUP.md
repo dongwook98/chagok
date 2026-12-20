@@ -10,7 +10,7 @@ AWS EC2 한 대에 Docker로 차곡을 띄우고, Cloudflare Tunnel로 `https://
 2. SSM용 IAM 역할
 3. EC2 만들기 (들어오는 포트 0개)
 4. Cloudflare 계정·도메인·Tunnel (사용자)
-5. GHCR 이미지 공개로 바꾸기 (사용자)
+5. GHCR 이미지 공개 확인
 6. 서버에서 `.env.prod` 만들고 띄우기
 7. 확인
 
@@ -59,9 +59,9 @@ EC2 → 인스턴스 시작:
 4. 설치 방법 화면에서 **Docker** 를 고르면 `... --token eyJ...` 명령이 보여요. `eyJ`로 시작하는 **토큰 부분만** 6단계에서 서버에 넣어요. 다른 곳에 저장하지 않아요.
 5. Public hostname 추가: 서브도메인 비움(또는 `www`), 도메인 선택, Service **HTTP**, URL **`web:3000`**.
 
-## 5. GHCR 이미지 공개 (사용자)
+## 5. GHCR 이미지 공개 확인
 
-main에 머지되면 `Images` 워크플로가 이미지를 올려요. 처음엔 비공개라 서버가 받을 수 없어요.
+main에 머지되면 `Images` 워크플로가 이미지를 올려요. 레포가 공개라서 패키지도 **공개로 생겨요** (2026-12-21 로그인 없이 받아지는 것 확인). 혹시 비공개로 바뀌었다면:
 
 1. GitHub → 내 프로필 → **Packages** → `chagok-web` → Package settings → Danger Zone → **Change visibility → Public**
 2. `chagok-api`도 똑같이
@@ -125,7 +125,7 @@ dc ps -a        # migrate Exited (0), db·api·web healthy, cloudflared Up
 | 증상                      | 확인                                                                                   |
 | ------------------------- | -------------------------------------------------------------------------------------- |
 | Fleet Manager에 안 보여요 | IAM 인스턴스 프로파일이 붙었는지, 퍼블릭 IP가 있는지 (SSM도 밖으로 나가야 연결돼요)    |
-| `dc pull`이 `denied`      | 5단계(GHCR 공개)를 안 했거나 `TAG`에 해당하는 이미지가 없어요                          |
+| `dc pull`이 `denied`      | 패키지가 비공개예요(5단계)거나 `TAG`에 해당하는 이미지가 없어요                        |
 | Tunnel이 DOWN             | `dc logs cloudflared`. 토큰이 잘렸는지, `COMPOSE_PROFILES=tunnel`인지                  |
 | 도메인에서 502            | Public hostname URL이 `web:3000`인지 (`localhost` 아님), `dc ps`에서 web이 healthy인지 |
 | 로그인이 바로 풀려요      | `http://`로 접속했어요. Always Use HTTPS를 켜요                                        |
