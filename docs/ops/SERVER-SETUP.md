@@ -70,34 +70,47 @@ main에 머지되면 `Images` 워크플로가 이미지를 올려요. 처음엔 
 
 ## 6. 서버에서 띄우기
 
-Session Manager 터미널에서:
+Session Manager 터미널에서 블록을 **하나씩** 붙여 넣어요. 토큰 입력(②)은 꼭 따로 해요.
+
+① 준비: compose 파일과 `.env.prod` (토큰 빼고)
 
 ```bash
 sudo -i
 cd /opt/chagok
-curl -fsSLO https://raw.githubusercontent.com/dongwook98/chagok/main/docker-compose.prod.yml
+# GitHub → Actions → Images의 main 실행이 성공한 커밋 SHA 전체(40자). compose 파일도 같은 커밋에서 받아요
+SHA=<커밋 SHA 40자>
+curl -fsSL -o docker-compose.prod.yml "https://raw.githubusercontent.com/dongwook98/chagok/$SHA/docker-compose.prod.yml"
 
-# .env.prod: DB 비밀번호는 서버에서 만들어요. TAG는 GitHub main의 최신 커밋 SHA 전체(40자)
+# DB 비밀번호는 서버에서 만들어요
 umask 077
 cat > .env.prod <<EOF
 POSTGRES_USER=chagok
 POSTGRES_DB=chagok
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 TRUST_PROXY=1
-TAG=<main 최신 커밋 SHA 40자>
+TAG=$SHA
 COMPOSE_PROFILES=tunnel
 EOF
+```
 
-# Tunnel 토큰은 화면·기록에 남지 않게 입력만 받아요 (붙여 넣고 Enter)
-read -rsp 'Tunnel token: ' t && echo "TUNNEL_TOKEN=$t" >> .env.prod && unset t; echo
+② Tunnel 토큰: 이 줄만 붙여 넣고 Enter → 토큰을 붙여 넣고 Enter (화면·셸 기록에 남지 않아요)
 
+```bash
+read -rsp 'Tunnel token: ' t; echo; if [ -n "$t" ]; then echo "TUNNEL_TOKEN=$t" >> /opt/chagok/.env.prod; echo 저장했어요; else echo '토큰이 비었어요. 다시 해요'; fi; unset t
+```
+
+③ 띄우기
+
+```bash
+cd /opt/chagok
+grep -q '^TUNNEL_TOKEN=.' .env.prod || echo 'TUNNEL_TOKEN이 없어요. ②를 다시 해요'
 alias dc='docker compose -f docker-compose.prod.yml --env-file .env.prod'
 dc pull
 dc up -d --no-build
 dc ps -a        # migrate Exited (0), db·api·web healthy, cloudflared Up
 ```
 
-`TAG`는 GitHub → Actions → Images의 main 실행이 성공한 커밋이어야 해요 (그 태그로 이미지가 있어요).
+버전을 바꿀 때는 ①처럼 compose 파일과 `TAG`를 **같은 SHA**로 맞춰요. 4단계부터는 자동 배포가 이 일을 맡아요.
 
 ## 7. 확인
 
