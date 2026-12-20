@@ -93,6 +93,8 @@ services:
     restart: unless-stopped
     # 셸 루프가 PID 1이면 종료 신호를 무시해서, 작은 init이 신호를 넘겨줘요
     init: true
+    # 백업 도중 배포로 컨테이너가 바뀌어도 그날 백업을 끝내고 멈추게 넉넉히 기다려요 (보통은 1초 안에 멈춰요)
+    stop_grace_period: 10m
     environment:
       PGHOST: db
       PGUSER: ${POSTGRES_USER:-chagok}

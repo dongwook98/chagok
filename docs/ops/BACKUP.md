@@ -19,6 +19,7 @@ Cloudflare 대시보드 → **R2 Object Storage** → (처음이면 R2 구독 �
 
 - 이름: `chagok-backups`, 위치: Automatic, 저장 클래스: **Standard** (무료 한도는 Standard만)
 - 버킷 → Settings → **Object lifecycle rules** → Add rule: 접두사 `daily/`, **30일 후 삭제**
+- 버킷 → Settings → **Bucket lock rules** → Add rule: 접두사 `daily/`, **7일 보존**. 서버가 털려 키가 새도 최근 7일 백업은 지울 수 없어요 (30일 삭제 규칙과 같이 써도 돼요)
 
 ### 2. R2 API 토큰
 
@@ -69,9 +70,11 @@ dc run --rm backup restore-check.sh daily/chagok-20270101-040000.dump
 ```bash
 cd /opt/chagok
 dc stop web api                                     # 쓰기 멈춤
+# public 스키마를 통째로 비우고 복원해요. --clean은 덤프에 있는 것만 지워서, 백업 뒤에 생긴 테이블이 남아 migrate가 실패해요
 dc run --rm backup sh -c '
   aws s3 cp "s3://$R2_BUCKET/daily/<파일 이름>" /tmp/r.dump --endpoint-url "$R2_ENDPOINT" &&
-  pg_restore --clean --if-exists --no-owner --no-privileges --exit-on-error -d "$PGDATABASE" /tmp/r.dump'
+  psql -v ON_ERROR_STOP=1 -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" &&
+  pg_restore --no-owner --no-privileges --exit-on-error -d "$PGDATABASE" /tmp/r.dump'
 dc up -d --no-build --wait                          # migrate가 다시 돌아 스키마를 맞춰요
 ```
 

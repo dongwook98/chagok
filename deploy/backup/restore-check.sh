@@ -7,7 +7,8 @@
 set -eu
 
 : "${R2_ENDPOINT:?R2_ENDPOINT가 필요해요}" "${R2_BUCKET:?R2_BUCKET이 필요해요}"
-check_db="chagok_restore_check"
+# 이름에 프로세스 번호를 붙여서 리허설 두 개가 겹쳐도 서로의 DB를 지우지 않아요
+check_db="chagok_restore_check_$$"
 file="/tmp/restore-check.dump"
 trap 'rm -f "$file"; dropdb --if-exists "$check_db" >/dev/null 2>&1 || true' EXIT
 
@@ -21,7 +22,6 @@ fi
 echo "[restore] ${key} 내려받기"
 aws s3 cp "s3://${R2_BUCKET}/${key}" "$file" --endpoint-url "$R2_ENDPOINT" --only-show-errors
 
-dropdb --if-exists "$check_db"
 createdb "$check_db"
 pg_restore --no-owner --no-privileges --exit-on-error --dbname="$check_db" "$file"
 echo "[restore] 복원 성공. 테이블별 행 수 (백업 / 지금 운영 DB)"
