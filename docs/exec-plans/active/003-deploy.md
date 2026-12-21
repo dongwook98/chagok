@@ -69,7 +69,7 @@ GitHub Actions: main 머지 → web·api 이미지 빌드 → 레지스트리(GH
 - [ ] 5. 실제 IP: Cloudflare → cloudflared → web(rewrites) → api 경로에서 #73 시도 제한이 사용자 IP를 제대로 세는지 확인. `TRUST_PROXY` 홉 수 또는 `CF-Connecting-IP` 사용 중 하나로 정하고 테스트 추가
 - [ ] 6. 백업: backup 컨테이너(매일 KST 04:00), R2 버킷·수명 규칙, **복원 리허설**(빈 DB에 덤프를 복원해 데이터 확인)을 README에 기록. 절차: [BACKUP](../../ops/BACKUP.md) (코드·로컬 검증 완료, 사용자: R2 버킷·토큰, 서버에서 첫 백업과 복원 리허설 기록)
 - [x] 7. 데모 계정: 둘러보기 버튼(로그인 화면), 데모 세션의 쓰기 요청 차단(api에서, 해요체 안내), 매일 시드 초기화. 데모 계정으로 지표가 오염되지 않게 구분
-- [ ] 8. 운영 마무리: 가동률 모니터링·알림, 루트 README 맨 위에 배포 링크와 아키텍처 그림, ARCHITECTURE 11절을 결정으로 갱신, 운영 런북(`docs/ops/RUNBOOK.md`: 배포·되돌리기·복원·로그 보기)
+- [x] 8. 운영 마무리: 가동률 모니터링·알림, 루트 README 맨 위에 배포 링크와 아키텍처 그림, ARCHITECTURE 11절을 결정으로 갱신, 운영 런북(`docs/ops/RUNBOOK.md`: 배포·되돌리기·복원·로그 보기). health가 DB까지 확인해요. 남은 일(사용자): UptimeRobot·Healthchecks.io 계정과 감시 등록 ([RUNBOOK](../../ops/RUNBOOK.md#감시와-알림-한-번만-설정-사용자)), 3단계 뒤 README에 배포 주소
 
 ## 완료 기준
 

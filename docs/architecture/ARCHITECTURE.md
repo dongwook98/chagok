@@ -267,16 +267,36 @@ flowchart LR
 | e2e (M2) | api e2e       | 엔드포인트별 정상·오류            |
 | 게이트   | `pnpm verify` | typecheck + lint + test           |
 
-## 11. 배포 후보 (결정은 배포 단계)
+## 11. 배포 (2026-12-21 결정)
 
-| 대상 | 후보           | 장점                              | 단점           |
-| ---- | -------------- | --------------------------------- | -------------- |
-| web  | AWS Amplify    | 설정 간단, Next.js 지원, 미리보기 | 세부 제어 적음 |
-| web  | ECS Fargate    | api와 같은 운영 방식, 제어 큼     | 설정·비용 부담 |
-| api  | ECS Fargate    | 컨테이너 표준, 확장 쉬움          | 초기 설정 복잡 |
-| DB   | RDS PostgreSQL | 관리형, 백업                      | 최소 비용 존재 |
+EC2 한 대 + docker compose + Cloudflare예요. 이유와 RDS·ECS로 옮기는 기준은 [003 배포 계획](../exec-plans/active/003-deploy.md)에 있어요. 운영 방법은 [RUNBOOK](../ops/RUNBOOK.md)이에요.
 
-**결정 (2026-12-21)**: 위 후보 대신 EC2 한 대 + docker compose(web·api·postgres) + Cloudflare(DNS·HTTPS·Tunnel, 백업은 R2)로 가요. 이유와 RDS·ECS로 옮기는 기준은 [003 배포 계획](../exec-plans/active/003-deploy.md)에 있어요. 배포가 끝나면 이 절을 실제 구성으로 다시 써요.
+```mermaid
+flowchart LR
+  U["브라우저"] -- HTTPS --> CF["Cloudflare<br/>DNS · HTTPS"]
+  CF -- Tunnel --> CFD
+  subgraph EC2["EC2 t4g.small (서울, Ubuntu 24.04 arm64)"]
+    CFD["cloudflared"] --> WEB["web :3000"]
+    WEB -- "/api/v1 rewrites" --> API["api :4001"]
+    API --> DB[("db PG17<br/>볼륨 pgdata")]
+    MIG["migrate<br/>(한 번 돌고 끝)"] --> DB
+    BK["backup"] --> DB
+  end
+  BK -- "pg_dump -Fc" --> R2[("R2")]
+```
+
+| 부분         | 구성                                                                                                                               | 문서                                   |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| 이미지       | web(Next `standalone`)·api·backup, ARM64. main 머지 때 GitHub Actions가 빌드해 GHCR에 커밋 SHA 태그로 올려요                       | [DOCKER](../ops/DOCKER.md)             |
+| 서버         | EC2 `t4g.small` 한 대, compose 서비스 db·migrate·api·web·cloudflared·backup. 보안 그룹 인바운드 0개, 접속은 SSM                    | [SERVER-SETUP](../ops/SERVER-SETUP.md) |
+| 앞단         | Cloudflare DNS·HTTPS·Tunnel. web만 터널에 연결하고 api는 compose 네트워크 안에서만 보여요 (`/api/v1`은 web rewrites로 같은 origin) |                                        |
+| 배포         | Images 성공 → Deploy(GitHub OIDC → SSM `send-command`) → `deploy/deploy.sh <SHA>`. 실패하면 직전 버전으로 자동 복귀                | [DEPLOY](../ops/DEPLOY.md)             |
+| 마이그레이션 | `migrate` 서비스가 `prisma migrate deploy`를 돌고 끝나야 api가 떠요. 되돌리지 않으니 이전 코드와 맞게(추가 먼저, 삭제는 다음)      | [DEPLOY](../ops/DEPLOY.md)             |
+| 백업         | 매일 04:00 KST `pg_dump` → R2(30일 보관), 분기마다 복원 리허설                                                                     | [BACKUP](../ops/BACKUP.md)             |
+| 감시         | UptimeRobot이 `/login`과 `/api/v1/health`(api → DB `SELECT 1`)를 5분마다, Healthchecks.io가 백업 하트비트를 봐요                   | [RUNBOOK](../ops/RUNBOOK.md)           |
+| 데모         | `POST /auth/demo`, 쓰기는 api 가드가 막고 매일 04:30 KST 시드로 초기화 (`DEMO_ENABLED=1`)                                          | [API-SPEC](../api/API-SPEC.md)         |
+
+검토했지만 고르지 않은 후보: Amplify·Vercel(web), ECS Fargate(api), RDS(DB). 사용자 수가 적은 지금은 비용과 설정이 커서예요. 003의 "전환 기준"에 닿으면 DB부터 RDS로 옮겨요 (`DATABASE_URL`만 바뀌어요).
 
 ## 12. 결정 요약 (ADR)
 
