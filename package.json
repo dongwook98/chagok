@@ -25,6 +25,7 @@
     "verify": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test",
     "check": "lint-staged",
     "test:parity": "pnpm --filter @chagok/parity-tests test:parity",
+    "check:prefetch": "node apps/web/scripts/check-prefetch.mjs",
     "verify:full": "pnpm verify && pnpm --filter @chagok/web build && pnpm --filter @chagok/api build && pnpm test:parity",
     "prepare": "simple-git-hooks",
     "db:up": "node scripts/db.mjs up",

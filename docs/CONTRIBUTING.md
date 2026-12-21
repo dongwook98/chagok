@@ -49,6 +49,24 @@ pnpm exec node apps/web/scripts/screenshot.mjs --url http://localhost:3000/dashb
 
 옵션: `--height`(기본 844), `--full`(전체 높이), `--cookie 이름=값`(여러 번 가능, 실제 api 모드(`pnpm dev:full`)에서 로그인된 화면을 찍을 때 `chagok_session` 값을 넣어요), `--click "<버튼 이름>"`(여러 번 가능, 접근성 이름이 같은 버튼을 순서대로 눌러요), `--wait <ms>`(기본 1500, 목업 API 지연 때문에 실제 시간을 기다려요). 로딩·빈·에러 상태는 `POST /__mock/scenario`로 바꾼 뒤 찍어요.
 
+## 서버 prefetch 확인
+
+화면이 서버에서 데이터를 미리 받아 HTML에 싣는지 헤드리스 Chrome으로 확인해요 (#68, [RENDERING 1](conventions/RENDERING.md)). 쿼리·`staleTime`·`page.tsx`의 prefetch를 바꾼 PR에서 돌려요. 서버가 떠 있어야 해서 CI에는 없어요.
+
+```bash
+pnpm dev                                   # 목업 모드
+pnpm check:prefetch
+
+pnpm dev:full                              # 실제 api 모드: 로그인한 세션 쿠키를 넣어요
+pnpm check:prefetch --cookie chagok_session=<값>
+```
+
+- 확인 1: 대시보드·매출·지출·재고·마감·설정을 처음 열었을 때 브라우저가 `/api/v1`을 **0건** 요청해요 (서버가 prefetch한 쿼리를 다시 받지 않아요). 개발 모드는 StrictMode라 실패하면 같은 요청이 2번씩 찍혀요
+- 확인 2: 브라우저에서 매출을 하나 추가하고 `/sales`를 새로고침하면, 서버가 보낸 HTML 그대로에 그 매출이 있어요 (확인용 매출을 하나 추가했다가 바로 지워요. 개발 DB·목업에서만 돌려요). 오늘을 이미 마감한 계정이면 추가가 막혀서 "건너뜀"으로 나와요
+- 옵션: `--origin`(기본 `http://localhost:3000`), `--route /sales`(여러 번 가능, 확인 1의 화면만 바꿔요), `--settle <ms>`(기본 4000, 첫 로드 뒤 늦은 요청을 기다려요)
+- Git Bash에서 `--route /sales`처럼 `/`로 시작하는 값은 `MSYS_NO_PATHCONV=1`을 앞에 붙여요 (경로로 바뀌어요)
+- 빈 화면에서만 읽는 쿼리도 있어요 (매출이 0건이면 지난 달). 새로 가입한 계정으로도 한 번 돌려 봐요
+
 ## 환경 메모
 
 - Node 26 LTS (`.nvmrc`). 시스템에 Node가 없거나 낮아도 루트 `package.json`의 `devEngines.runtime`(`onFail: download`) 덕분에 `pnpm install` 뒤 `pnpm run …` 스크립트는 pnpm이 받은 Node 26으로 돌아요. 직접 `node`를 부를 땐 `pnpm exec node`를 써요
