@@ -8,6 +8,7 @@ import {
 } from "@chagok/contracts";
 import { AUTH_ATTEMPT_POLICIES } from "@chagok/domain";
 
+import { todayKst } from "@/shared/lib";
 import { setupMockApi } from "@/shared/test";
 
 import { getDb, getScenario, resetMockDb } from "../db";
@@ -131,7 +132,7 @@ describe("auth 목업 핸들러", () => {
       method: "POST",
       headers: { "content-type": "application/json", cookie },
       body: JSON.stringify({
-        businessDate: "2026-12-21",
+        businessDate: todayKst(),
         card: 1000,
         cash: 0,
         transfer: 0,
@@ -158,7 +159,7 @@ describe("auth 목업 핸들러", () => {
       method: "POST",
       headers: { "content-type": "application/json", cookie },
       body: JSON.stringify({
-        businessDate: "2026-12-21",
+        businessDate: todayKst(),
         card: 1000,
         cash: 0,
         transfer: 0,
@@ -185,7 +186,7 @@ describe("auth 목업 핸들러", () => {
         method: "POST",
         headers: { "content-type": "application/json", cookie },
         body: JSON.stringify({
-          businessDate: "2026-12-21",
+          businessDate: todayKst(),
           card: 1000,
           cash: 0,
           transfer: 0,
@@ -206,7 +207,7 @@ describe("auth 목업 핸들러", () => {
       method: "POST",
       headers: { "content-type": "application/json", cookie },
       body: JSON.stringify({
-        businessDate: "2026-12-21",
+        businessDate: todayKst(),
         card: 1000,
         cash: 0,
         transfer: 0,
