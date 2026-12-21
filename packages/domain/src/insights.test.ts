@@ -8,6 +8,7 @@ import {
   cashDiffPatternInsight,
   expenseShareInsight,
   INSIGHT_RULES,
+  ratioPercent,
   subjectParticle,
   weekdaySalesInsight,
 } from "./insights";
@@ -254,17 +255,54 @@ describe("expenseShareInsight (INS-02)", () => {
     expect(insight?.message).toContain("새이름");
   });
 
-  it("월초: 6일은 null, 7일은 계산해요", () => {
-    const run = (date: string, from: string) =>
+  it("월초: 계산 끝 날이 7일 이상이어야 해요 (마감 전이면 어제까지)", () => {
+    const run = (date: string, closings: Source["closings"] = []) =>
       expenseShareInsight(
         src({
-          salesEntries: [sale(`${date.slice(0, 7)}-01`, 100000), sale(from, 100000)],
-          expenses: [exp(`${date.slice(0, 7)}-02`, 40000), exp(from, 10000)],
+          salesEntries: [sale(`${date.slice(0, 7)}-01`, 100000), sale("2026-11-01", 100000)],
+          expenses: [exp(`${date.slice(0, 7)}-02`, 40000), exp("2026-11-01", 10000)],
+          closings,
         }),
         date,
       );
-    expect(run("2026-12-06", "2026-11-01")).toBeNull();
-    expect(run("2026-12-07", "2026-11-01")).not.toBeNull();
+    expect(run("2026-12-07")).toBeNull(); // 마감 전 → 6일까지
+    expect(run("2026-12-07", [closed("2026-12-07")])).not.toBeNull();
+    expect(run("2026-12-08")).not.toBeNull(); // 마감 전 → 7일까지
+    expect(run("2026-12-06", [closed("2026-12-06")])).toBeNull();
+  });
+
+  it("마감 전인 오늘의 지출·매출은 세지 않아요", () => {
+    const insight = expenseShareInsight(
+      src({
+        salesEntries: [sale("2026-12-01", 100000), sale("2026-11-01", 100000)],
+        expenses: [exp("2026-12-01", 10000), exp("2026-11-01", 10000), exp(DATE, 90000)],
+      }),
+      DATE,
+    );
+    expect(insight).toBeNull();
+  });
+
+  it("부동소수 오차 없이 반올림해요 (14,500 / 100,000 = 14.5% → 15%)", () => {
+    const insight = expenseShareInsight(
+      src({
+        salesEntries: [sale("2026-12-01", 100000), sale("2026-11-01", 100000)],
+        expenses: [exp("2026-12-01", 14500), exp("2026-11-01", 10000)],
+      }),
+      DATE,
+    );
+    expect(insight?.message).toContain("매출의 15%예요");
+    expect(insight?.message).toContain("5%p 늘었어요");
+  });
+
+  it("비중이 0%로 보이는 카테고리는 문장을 만들지 않아요", () => {
+    const insight = expenseShareInsight(
+      src({
+        salesEntries: [sale("2026-12-01", 100000), sale("2026-11-01", 100000)],
+        expenses: [exp("2026-12-01", 300), exp("2026-11-01", 10000)],
+      }),
+      DATE,
+    );
+    expect(insight).toBeNull();
   });
 
   it("매출이 0원인 기간이 있으면 null이에요", () => {
@@ -429,5 +467,16 @@ describe("buildInsights", () => {
     for (const insight of result) expect(InsightSchema.safeParse(insight).success).toBe(true);
     const one = weekdaySalesInsight(src({ ...weekday, closings: [closed(TODAY)] }), TODAY);
     expect(InsightSchema.safeParse(one).success).toBe(true);
+  });
+});
+
+describe("ratioPercent", () => {
+  it("나머지로 반올림해서 부동소수 오차가 없어요", () => {
+    expect(ratioPercent(14500, 100000)).toBe(15);
+    expect(ratioPercent(-14500, 100000)).toBe(-15);
+    expect(ratioPercent(1, 3)).toBe(33);
+    expect(ratioPercent(2, 3)).toBe(67);
+    expect(ratioPercent(-1, 1000)).toBe(0);
+    expect(Object.is(ratioPercent(-1, 1000), -0)).toBe(false);
   });
 });

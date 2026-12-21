@@ -16,9 +16,24 @@ type InsightSource = { salesEntries: SalesEntry[]; expenses: Expense[]; closings
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"] as const;
 
-/** 부호와 무관하게 같은 규칙으로 반올림해요 (-20.5 → -21, 20.5 → 21) */
-function roundPercent(x: number): number {
-  return Math.sign(x) * Math.round(Math.abs(x)) || 0;
+/**
+ * `num / den × 100`을 정수 연산으로 반올림해요 (`den > 0`, 둘 다 정수 원).
+ * 나누고 곱하면 14,500 / 100,000 × 100 = 14.4999…처럼 부동소수 오차로 한 칸 틀려서 나머지로 판단해요.
+ * 부호와 무관하게 같은 규칙이에요 (-20.5 → -21, 20.5 → 21).
+ */
+export function ratioPercent(num: number, den: number): number {
+  const scaled = Math.abs(num) * 100;
+  let quotient = Math.floor(scaled / den);
+  let remainder = scaled - quotient * den;
+  if (remainder < 0) {
+    quotient -= 1;
+    remainder += den;
+  } else if (remainder >= den) {
+    quotient += 1;
+    remainder -= den;
+  }
+  if (remainder * 2 >= den) quotient += 1;
+  return num < 0 && quotient !== 0 ? -quotient : quotient;
 }
 
 /** 주격 조사. 받침 있으면 "이", 없으면 "가", 한글이 아니면 "이(가)" */
@@ -46,8 +61,10 @@ export function weekdaySalesInsight(source: InsightSource, date: IsoDate): Insig
   }
   if (baseline.length < rule.minRecords) return null;
 
-  const avg = baseline.reduce((sum, n) => sum + n, 0) / baseline.length;
-  const percent = roundPercent(((targetSales - avg) / avg) * 100);
+  const baselineSum = baseline.reduce((sum, n) => sum + n, 0);
+  const avg = baselineSum / baseline.length;
+  // 평균을 소수로 만들지 않게 (target × n − 합) / 합으로 계산해요
+  const percent = ratioPercent(targetSales * baseline.length - baselineSum, baselineSum);
   if (Math.abs(percent) < rule.minPercent) return null;
 
   const weekday = `${WEEKDAYS[dayOfWeek(target)]}요일`;
@@ -81,25 +98,32 @@ function amountByCategory(expenses: Expense[]): Map<string, number> {
   return map;
 }
 
-/** INS-02 지출 비중 변화 */
+/**
+ * INS-02 지출 비중 변화. 오늘이 마감 전이면 어제까지만 봐요 (아침에 지출만 넣은 날이 비중을 부풀리지 않게).
+ * 그래서 "7일 이상 지났다" = 계산 끝 날이 7일 이상이에요.
+ */
 export function expenseShareInsight(source: InsightSource, date: IsoDate): Insight | null {
   const rule = INSIGHT_RULES.expenseShare;
-  if (Number(date.slice(8, 10)) < rule.minDayOfMonth) return null;
+  const end = closingStatusOf(source.closings, date) === "closed" ? date : addDays(date, -1);
+  if (end.slice(0, 7) !== date.slice(0, 7)) return null;
+  if (Number(end.slice(8, 10)) < rule.minDayOfMonth) return null;
 
-  const prev = previousMonthRange(date);
-  const salesNow = sumSales(inRange(source.salesEntries, monthStart(date), date));
+  const from = monthStart(end);
+  const prev = previousMonthRange(end);
+  const salesNow = sumSales(inRange(source.salesEntries, from, end));
   const salesPrev = sumSales(inRange(source.salesEntries, prev.from, prev.to));
   if (salesNow <= 0 || salesPrev <= 0) return null;
 
-  const expensesNow = inRange(source.expenses, monthStart(date), date);
+  const expensesNow = inRange(source.expenses, from, end);
   const nowByCategory = amountByCategory(expensesNow);
   const prevByCategory = amountByCategory(inRange(source.expenses, prev.from, prev.to));
 
   const candidates = [...nowByCategory.entries()].flatMap(([categoryId, amount]) => {
-    const curShare = roundPercent((amount / salesNow) * 100);
-    const prevShare = roundPercent(((prevByCategory.get(categoryId) ?? 0) / salesPrev) * 100);
+    const curShare = ratioPercent(amount, salesNow);
+    const prevShare = ratioPercent(prevByCategory.get(categoryId) ?? 0, salesPrev);
     const diff = curShare - prevShare;
-    if (Math.abs(diff) < rule.minPoints) return [];
+    // "매출의 0%예요"처럼 어색한 문장은 내지 않아요
+    if (curShare === 0 || Math.abs(diff) < rule.minPoints) return [];
     const latest = expensesNow
       .filter((e) => e.categoryId === categoryId)
       .reduce((a, b) =>
