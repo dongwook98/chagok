@@ -7,7 +7,7 @@ import {
   SalesEntrySchema,
 } from "@chagok/contracts";
 
-import { buildDashboard } from "./aggregate";
+import { buildDashboard } from "./dashboard";
 import { createEmptyDb, createSeedDb } from "./seed";
 
 // KST 2026-12-18 14:30

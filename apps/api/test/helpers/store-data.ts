@@ -147,12 +147,13 @@ export async function insertItems(
   });
 }
 
-/** `status`가 `reopened`인 마감 한 건 (스냅샷 값은 대시보드가 안 써요) */
+/** 마감 한 건. 대시보드는 상태와 현금 차액(`cashDiff`, 기본 0)만 써요 */
 export async function insertClosing(
   prisma: PrismaService,
   storeId: string,
   date: string,
   status: Closing["status"] & ("closed" | "reopened"),
+  cashDiff = 0,
 ) {
   await prisma.dailyClosing.create({
     data: {
@@ -167,7 +168,7 @@ export async function insertClosing(
       startingCash: 0n,
       cashExpected: 0n,
       cashCounted: 0n,
-      cashDiff: 0n,
+      cashDiff: BigInt(cashDiff),
       closedAt: new Date(STAMP),
       reopenedAt: status === "reopened" ? new Date(STAMP) : null,
     },

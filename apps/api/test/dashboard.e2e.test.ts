@@ -1,8 +1,13 @@
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiErrorBodySchema, type Dashboard, DashboardSchema } from "@chagok/contracts";
-import { buildDashboard, type DashboardSource, todayKst } from "@chagok/domain";
+import {
+  ApiErrorBodySchema,
+  type Closing,
+  type Dashboard,
+  DashboardSchema,
+} from "@chagok/contracts";
+import { addDays, buildDashboard, type DashboardSource, todayKst } from "@chagok/domain";
 
 import { createTestApp, type TestApp } from "./helpers/app";
 import { truncateAll } from "./helpers/db";
@@ -20,6 +25,22 @@ import {
 } from "./helpers/store-data";
 
 const DATE = "2026-12-18";
+
+function closingOf(date: string, status: "closed" | "reopened", cashDiff = 0): Closing {
+  return {
+    date,
+    status,
+    salesByMethod: { card: 0, cash: 0, transfer: 0, delivery: 0 },
+    expenseTotal: 0,
+    startingCash: 0,
+    cashExpected: 0,
+    cashCounted: 0,
+    cashDiff,
+    memo: null,
+    closedAt: "2026-12-01T00:00:00.000Z",
+    reopenedAt: status === "reopened" ? "2026-12-01T00:00:00.000Z" : null,
+  };
+}
 
 describe("GET /dashboard (e2e)", () => {
   let ctx: TestApp;
@@ -111,21 +132,7 @@ describe("GET /dashboard (e2e)", () => {
       salesEntries,
       expenses,
       inventoryItems: inventoryItems.filter((i) => i.id !== "i6"),
-      closings: [
-        {
-          date: DATE,
-          status: "reopened",
-          salesByMethod: { card: 0, cash: 0, transfer: 0, delivery: 0 },
-          expenseTotal: 0,
-          startingCash: 0,
-          cashExpected: 0,
-          cashCounted: 0,
-          cashDiff: 0,
-          memo: null,
-          closedAt: "2026-12-01T00:00:00.000Z",
-          reopenedAt: "2026-12-01T00:00:00.000Z",
-        },
-      ],
+      closings: [closingOf(DATE, "reopened"), closingOf("2026-12-17", "closed")],
       activities,
     };
   }
@@ -252,7 +259,7 @@ describe("GET /dashboard (e2e)", () => {
     const spies = [
       vi.spyOn(ctx.prisma.salesEntry, "findMany"),
       vi.spyOn(ctx.prisma.expense, "findMany"),
-      vi.spyOn(ctx.prisma.dailyClosing, "findUnique"),
+      vi.spyOn(ctx.prisma.dailyClosing, "findMany"),
       vi.spyOn(ctx.prisma.inventoryItem, "findMany"),
       vi.spyOn(ctx.prisma.activity, "findMany"),
     ];
@@ -265,6 +272,83 @@ describe("GET /dashboard (e2e)", () => {
     } finally {
       spies.forEach((spy) => spy.mockRestore());
     }
+  });
+
+  describe("insights", () => {
+    it("새 매장은 인사이트가 없어요", async () => {
+      const res = await get(`?date=${DATE}`, b.cookie).expect(200);
+      expect(DashboardSchema.parse(res.body).insights).toEqual([]);
+    });
+
+    it("INS-01: 같은 요일 4주 매출과 비교해요 (오늘 마감 필요)", async () => {
+      const entries = [
+        sale("w0", DATE, { card: 700_000 }),
+        ...[7, 14, 21, 28].map((ago) => sale(`w${ago}`, addDays(DATE, -ago), { card: 400_000 })),
+      ];
+      await insertSales(ctx.prisma, b.storeId, entries);
+
+      // 마감 전에는 어제(마감 없음)도 못 봐서 비어 있어요
+      const before = await get(`?date=${DATE}`, b.cookie).expect(200);
+      expect(DashboardSchema.parse(before.body).insights).toEqual([]);
+
+      await insertClosing(ctx.prisma, b.storeId, DATE, "closed");
+      const res = await get(`?date=${DATE}`, b.cookie).expect(200);
+      const { insights, closing } = DashboardSchema.parse(res.body);
+      expect(closing.status).toBe("closed");
+      expect(insights).toEqual([
+        {
+          kind: "weekdaySales",
+          tone: "positive",
+          message: "금요일치고 매출이 75% 높아요",
+          detail: "지난 금요일 4번 평균 400,000원",
+        },
+      ]);
+    });
+
+    it("INS-03: 30일 안 마감 5번 중 3번 이상 모자라면 나와요", async () => {
+      for (const [ago, diff] of [
+        [0, -1_000],
+        [1, -2_000],
+        [2, 500],
+        [3, -3_000],
+        [4, 0],
+      ] as const) {
+        await insertClosing(ctx.prisma, b.storeId, addDays(DATE, -ago), "closed", diff);
+      }
+      const res = await get(`?date=${DATE}`, b.cookie).expect(200);
+      const { insights, closing } = DashboardSchema.parse(res.body);
+      expect(closing.status).toBe("closed");
+      expect(insights).toEqual([
+        {
+          kind: "cashDiffPattern",
+          tone: "caution",
+          message: "최근 마감 5번 중 3번 현금이 모자랐어요",
+          detail: "모자란 금액 합계 6,000원",
+        },
+      ]);
+    });
+
+    it("INS-03: 30일(date−29) 안은 세고, date−30 마감은 무시해요", async () => {
+      for (const ago of [0, 1, 2, 3]) {
+        await insertClosing(ctx.prisma, b.storeId, addDays(DATE, -ago), "closed", -1_000);
+      }
+      // 30일 전(date−30)은 창 밖이라 다섯 번째가 못 돼요
+      await insertClosing(ctx.prisma, b.storeId, addDays(DATE, -30), "closed", -1_000);
+      const outside = await get(`?date=${DATE}`, b.cookie).expect(200);
+      expect(DashboardSchema.parse(outside.body).insights).toEqual([]);
+
+      await insertClosing(ctx.prisma, b.storeId, addDays(DATE, -29), "closed", -1_000);
+      const inside = await get(`?date=${DATE}`, b.cookie).expect(200);
+      expect(DashboardSchema.parse(inside.body).insights.map((i) => i.kind)).toEqual([
+        "cashDiffPattern",
+      ]);
+    });
+
+    it("인사이트에 쓰는 마감이 늘어도 closing.status는 date의 상태예요", async () => {
+      await insertClosing(ctx.prisma, b.storeId, addDays(DATE, -1), "closed");
+      const res = await get(`?date=${DATE}`, b.cookie).expect(200);
+      expect(DashboardSchema.parse(res.body).closing.status).toBe("open");
+    });
   });
 
   it("쿠키가 없으면 401이에요", async () => {

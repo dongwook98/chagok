@@ -1,9 +1,7 @@
 export {
-  buildDashboard,
   buildExpenseByCategory,
   buildSalesTrend,
   closingStatusOf,
-  type DashboardSource,
   dayTotals,
   findLowStock,
   inRange,
@@ -23,6 +21,7 @@ export {
   type AuthAttemptPolicies,
   retryAfterSeconds,
 } from "./auth-attempts";
+export { buildDashboard, type DashboardSource } from "./dashboard";
 export {
   addDays,
   dayOfWeek,

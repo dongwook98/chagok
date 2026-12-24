@@ -165,6 +165,14 @@ api는 프로세스 메모리에서 세요(인스턴스 하나 기준, 재시작
       "refId": "sl_1",
       "createdAt": "2026-12-18T05:12:00Z"
     }
+  ],
+  "insights": [
+    {
+      "kind": "weekdaySales",
+      "tone": "positive",
+      "message": "금요일치고 매출이 75% 높아요",
+      "detail": "지난 금요일 4번 평균 400,000원"
+    }
   ]
 }
 ```
@@ -176,7 +184,10 @@ api는 프로세스 메모리에서 세요(인스턴스 하나 기준, 재시작
 | `salesTrend`                 | `range`일 동안 날짜 오름차순, 매출 없는 날은 `total: 0`                                             |
 | `expenseByCategory`          | 월 누적, 금액 내림차순                                                                              |
 | `recentActivities`           | 최근 5건 (`date`와 무관하게 최신순)                                                                 |
+| `insights`                   | 오늘의 한 줄. 최대 2개, 우선순위순, 없으면 `[]`                                                     |
 | `lowStock`                   | `quantity < minQuantity`인 활성 품목 전부 (서버는 정렬·개수 제한을 하지 않아요, 정렬은 화면이 해요) |
+
+`insights[]` 항목은 `kind`(`weekdaySales` \| `expenseShare` \| `cashDiffPattern`), `tone`(`positive` | `caution` | `neutral`), `message`(문장), `detail`(근거 한 줄)이에요. 문장은 서버가 만들고, 규칙·임계값은 [004 계획 B](../exec-plans/active/004-insights.md)에 있어요.
 
 ## 6. Sales
 
