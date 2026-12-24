@@ -37,6 +37,14 @@ export {
 } from "./date";
 export { buildErrorBody, DEFAULT_ERROR_MESSAGE, ERROR_STATUS, validationErrorBody } from "./errors";
 export { formatManWon, formatQuantity, formatSignedWon, formatWon } from "./format";
+export {
+  buildInsights,
+  cashDiffPatternInsight,
+  expenseShareInsight,
+  INSIGHT_RULES,
+  subjectParticle,
+  weekdaySalesInsight,
+} from "./insights";
 export { ERROR_MESSAGES } from "./messages";
 export { addQuantity, fromCenti, hasAtMostTwoDecimals, isLowQuantity, toCenti } from "./quantity";
 export { type DomainFailure, type DomainResult, fail, fieldError, ok } from "./result";

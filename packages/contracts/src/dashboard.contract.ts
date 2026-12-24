@@ -54,3 +54,20 @@ export const DashboardSchema = z.object({
   recentActivities: z.array(ActivitySchema).max(5),
 });
 export type Dashboard = z.infer<typeof DashboardSchema>;
+
+/** 오늘의 한 줄 인사이트 종류. 우선순위는 domain의 `buildInsights`가 정해요 */
+export const INSIGHT_KINDS = ["weekdaySales", "expenseShare", "cashDiffPattern"] as const;
+export const InsightKindSchema = z.enum(INSIGHT_KINDS);
+
+/** 인사이트 분위기. 좋은 소식(positive)·살펴볼 것(caution)·그 밖의 사실(neutral) */
+export const INSIGHT_TONES = ["positive", "caution", "neutral"] as const;
+export const InsightToneSchema = z.enum(INSIGHT_TONES);
+
+/** 오늘의 한 줄 인사이트. 문장(`message`)과 근거 한 줄(`detail`)은 domain이 만들어요 */
+export const InsightSchema = z.object({
+  kind: InsightKindSchema,
+  tone: InsightToneSchema,
+  message: z.string().min(1),
+  detail: z.string().min(1),
+});
+export type Insight = z.infer<typeof InsightSchema>;

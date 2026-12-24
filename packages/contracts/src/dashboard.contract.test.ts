@@ -5,6 +5,7 @@ import {
   ActivityPageSchema,
   DashboardQuerySchema,
   DashboardSchema,
+  InsightSchema,
 } from "./index";
 
 describe("DashboardQuerySchema", () => {
@@ -125,4 +126,24 @@ describe("ActivityPageSchema", () => {
   it("nextCursor가 없으면 거절해요", () => {
     expect(ActivityPageSchema.safeParse({ items: [item] }).success).toBe(false);
   });
+});
+
+describe("InsightSchema", () => {
+  const valid = {
+    kind: "weekdaySales",
+    tone: "caution",
+    message: "화요일치고 매출이 30% 낮아요",
+    detail: "지난 화요일 4번 평균 412,000원",
+  };
+
+  it("올바른 인사이트를 통과시켜요", () => {
+    expect(InsightSchema.safeParse(valid).success).toBe(true);
+  });
+
+  it.each([{ kind: "unknown" }, { tone: "bad" }, { message: "" }, { detail: "" }])(
+    "%j는 거절해요",
+    (override) => {
+      expect(InsightSchema.safeParse({ ...valid, ...override }).success).toBe(false);
+    },
+  );
 });
