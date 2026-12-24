@@ -6,6 +6,7 @@ import {
   DashboardQuerySchema,
   DashboardSchema,
   InsightSchema,
+  MAX_INSIGHTS,
 } from "./index";
 
 describe("DashboardQuerySchema", () => {
@@ -55,6 +56,7 @@ const valid = {
       createdAt: "2026-12-18T05:12:00Z",
     },
   ],
+  insights: [],
 };
 
 describe("DashboardSchema", () => {
@@ -81,6 +83,35 @@ describe("DashboardSchema", () => {
     const [activity] = valid.recentActivities;
     expect(
       DashboardSchema.safeParse({ ...valid, recentActivities: Array(6).fill(activity) }).success,
+    ).toBe(false);
+  });
+});
+
+describe("DashboardSchema insights", () => {
+  const insight = {
+    kind: "weekdaySales",
+    tone: "positive",
+    message: "화요일치고 매출이 30% 높아요",
+    detail: "지난 화요일 4번 평균 412,000원",
+  };
+
+  it("insights는 필수이고 최대 MAX_INSIGHTS개예요", () => {
+    const withoutInsights: Partial<typeof valid> = { ...valid };
+    delete withoutInsights.insights;
+    expect(DashboardSchema.safeParse(withoutInsights).success).toBe(false);
+    expect(DashboardSchema.safeParse({ ...valid, insights: [insight] }).success).toBe(true);
+    expect(
+      DashboardSchema.safeParse({ ...valid, insights: Array(MAX_INSIGHTS).fill(insight) }).success,
+    ).toBe(true);
+    expect(
+      DashboardSchema.safeParse({ ...valid, insights: Array(MAX_INSIGHTS + 1).fill(insight) })
+        .success,
+    ).toBe(false);
+  });
+
+  it("잘못된 인사이트가 섞이면 거절해요", () => {
+    expect(
+      DashboardSchema.safeParse({ ...valid, insights: [{ ...insight, kind: "unknown" }] }).success,
     ).toBe(false);
   });
 });

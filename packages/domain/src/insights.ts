@@ -1,4 +1,11 @@
-import type { Closing, Expense, Insight, IsoDate, SalesEntry } from "@chagok/contracts";
+import {
+  type Closing,
+  type Expense,
+  type Insight,
+  type IsoDate,
+  MAX_INSIGHTS,
+  type SalesEntry,
+} from "@chagok/contracts";
 
 import { closingStatusOf, inRange, sumSales } from "./aggregate";
 import { addDays, dayOfWeek, monthStart } from "./date";
@@ -6,7 +13,7 @@ import { formatWon } from "./format";
 
 /** 오늘의 한 줄 인사이트 임계값. 규칙은 004 계획 B절 */
 export const INSIGHT_RULES = {
-  maxInsights: 2,
+  maxInsights: MAX_INSIGHTS,
   weekdaySales: { weeks: 4, minRecords: 3, minPercent: 20 },
   expenseShare: { minPoints: 5, minDayOfMonth: 7 },
   cashDiffPattern: { window: 5, minCount: 3, maxAgeDays: 30 },
