@@ -328,7 +328,7 @@ describe("GET /dashboard (e2e)", () => {
       ]);
     });
 
-    it("INS-03: 30일(date−29) 안은 세고, 31일 전 마감은 무시해요", async () => {
+    it("INS-03: 30일(date−29) 안은 세고, date−30 마감은 무시해요", async () => {
       for (const ago of [0, 1, 2, 3]) {
         await insertClosing(ctx.prisma, b.storeId, addDays(DATE, -ago), "closed", -1_000);
       }

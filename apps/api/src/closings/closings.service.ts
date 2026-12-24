@@ -13,53 +13,15 @@ import {
 
 import type { Prisma } from "../generated/prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
+import { closingFromRow, type ClosingRow } from "../shared/closing.mapper";
 import { DomainError, unwrap } from "../shared/domain-error";
-import {
-  bigintToNumber,
-  businessDateToDate,
-  dateToBusinessDate,
-  numberToBigint,
-} from "../shared/serialize";
+import { bigintToNumber, businessDateToDate, numberToBigint } from "../shared/serialize";
 import { lockStore } from "../shared/store-lock";
 
 type Tx = Prisma.TransactionClient;
 
-type ClosingRow = {
-  businessDate: Date;
-  status: "closed" | "reopened";
-  salesCard: bigint;
-  salesCash: bigint;
-  salesTransfer: bigint;
-  salesDelivery: bigint;
-  expenseTotal: bigint;
-  startingCash: bigint;
-  cashCounted: bigint;
-  cashDiff: bigint;
-  cashExpected: bigint;
-  memo: string | null;
-  closedAt: Date;
-  reopenedAt: Date | null;
-};
-
 function toClosing(row: ClosingRow): Closing {
-  return ClosingSchema.parse({
-    date: dateToBusinessDate(row.businessDate),
-    status: row.status,
-    salesByMethod: {
-      card: bigintToNumber(row.salesCard),
-      cash: bigintToNumber(row.salesCash),
-      transfer: bigintToNumber(row.salesTransfer),
-      delivery: bigintToNumber(row.salesDelivery),
-    },
-    expenseTotal: bigintToNumber(row.expenseTotal),
-    startingCash: bigintToNumber(row.startingCash),
-    cashExpected: bigintToNumber(row.cashExpected),
-    cashCounted: bigintToNumber(row.cashCounted),
-    cashDiff: bigintToNumber(row.cashDiff),
-    memo: row.memo,
-    closedAt: row.closedAt.toISOString(),
-    reopenedAt: row.reopenedAt?.toISOString() ?? null,
-  });
+  return ClosingSchema.parse(closingFromRow(row));
 }
 
 /** 스냅샷 컬럼 (Closing → DB). 시각 두 개는 따로 다뤄요 */

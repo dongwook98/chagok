@@ -1,7 +1,6 @@
 import { Injectable } from "@nestjs/common";
 
 import type {
-  Closing,
   Dashboard,
   DashboardQuery,
   Expense,
@@ -18,8 +17,8 @@ import {
 } from "@chagok/domain";
 
 import { ACTIVITY_ORDER, ACTIVITY_SELECT, toActivity } from "../activities/activity.mapper";
-import type { DailyClosing } from "../generated/prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
+import { closingFromRow } from "../shared/closing.mapper";
 import {
   bigintToNumber,
   businessDateToDate,
@@ -30,27 +29,6 @@ import {
 const RECENT_ACTIVITY_COUNT = 5;
 /** 마감 차액 패턴(INS-03, 30일)과 같은 요일 비교의 기준 날(INS-01, 어제−28일)을 모두 덮는 일수 */
 const INSIGHT_LOOKBACK_DAYS = 30;
-
-function toClosing(row: DailyClosing): Closing {
-  return {
-    date: dateToBusinessDate(row.businessDate),
-    status: row.status,
-    salesByMethod: {
-      card: bigintToNumber(row.salesCard),
-      cash: bigintToNumber(row.salesCash),
-      transfer: bigintToNumber(row.salesTransfer),
-      delivery: bigintToNumber(row.salesDelivery),
-    },
-    expenseTotal: bigintToNumber(row.expenseTotal),
-    startingCash: bigintToNumber(row.startingCash),
-    cashExpected: bigintToNumber(row.cashExpected),
-    cashCounted: bigintToNumber(row.cashCounted),
-    cashDiff: bigintToNumber(row.cashDiff),
-    memo: row.memo,
-    closedAt: row.closedAt.toISOString(),
-    reopenedAt: row.reopenedAt?.toISOString() ?? null,
-  };
-}
 
 /**
  * 집계는 `@chagok/domain`의 `buildDashboard`가 해요 (목업과 같은 코드). 여기서는 필요한 데이터를
@@ -135,7 +113,7 @@ export class DashboardService {
         createdAt: row.createdAt.toISOString(),
         updatedAt: row.updatedAt.toISOString(),
       })),
-      closings: closingRows.map(toClosing),
+      closings: closingRows.map(closingFromRow),
       inventoryItems: items.map((row): InventoryItem => {
         const quantity = decimalToNumber(row.quantity);
         const minQuantity = decimalToNumber(row.minQuantity);
