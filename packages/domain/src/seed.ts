@@ -31,7 +31,8 @@ const UNCLOSED_OFFSETS = [14];
 const REOPENED_OFFSET = 6;
 const STARTING_CASH = 50_000;
 /**
- * 데모에서 "오늘의 한 줄"이 날짜와 상관없이 보이게 고정한 값 (규칙은 insights.ts).
+ * 데모에서 "오늘의 한 줄" 카드가 어느 날짜에 시드해도 보이게 고정한 값 (규칙은 insights.ts).
+ * 시드한 날은 두 문장이 나와요. 자정이 지나 다시 시드하기 전까지는 매출 비교가 빠지고 마감 차액만 남아요.
  * 어제 매출은 지난 같은 요일 평균의 1.3배, 최근 마감 5번(쉰 날·다시 연 날 제외) 중 3번은 현금이 모자라요.
  */
 const YESTERDAY_SALES_RATIO = 1.3;
