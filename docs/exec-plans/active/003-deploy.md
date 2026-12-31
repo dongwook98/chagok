@@ -59,7 +59,7 @@ GitHub Actions: main 머지 → web·api 이미지 빌드 → 레지스트리(GH
 
 ## 진행 순서
 
-각 단계는 이슈 → 브랜치 → PR → `/code-review` → 사용자 승인 후 머지예요. 계정 생성·결제 수단·도메인 구매처럼 사용자만 할 수 있는 일은 단계 안에 "사용자"로 표시해요.
+각 단계는 이슈 → 사용자 검토 → 브랜치 → PR → `/code-review` → 머지예요. 계정 생성·결제 수단·도메인 구매처럼 사용자만 할 수 있는 일은 단계 안에 "사용자"로 표시해요.
 
 - [x] 0. 사전 확인: AWS 무료 플랜 크레딧·기간과 `t4g.small` 서울 요금, GHCR 용량, R2 무료 한도, Cloudflare Tunnel 무료 조건을 공식 문서로 확인해서 이 문서의 "비용" 절에 적어요
 - [x] 1. 이미지: `apps/web`(Next `output: "standalone"`)·`apps/api` Dockerfile(멀티 스테이지, ARM64), `.dockerignore`, 로컬에서 `docker-compose.prod.yml`로 web·api·db를 띄워 가입 → 매출 → 마감 확인
