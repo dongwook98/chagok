@@ -38,7 +38,7 @@ export function StoreInfoCard() {
       </h2>
       {store.isPending ? (
         <LoadingState className="py-6" />
-      ) : store.isError ? (
+      ) : store.isLoadingError ? (
         <ErrorState
           className="py-6"
           title={SETTINGS.loadError}

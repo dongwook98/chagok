@@ -459,7 +459,7 @@ describe("SettingsScreen · 월 고정비", () => {
     await loadedCosts();
     expect(
       screen.getByText(
-        "매달 나가는 돈을 적어 주세요. 지출에 따로 적는 돈은 빼고 넣어주세요. 두 번 빠져요",
+        "매달 나가는 돈을 적어 주세요. 지출에 따로 적는 돈은 빼고 넣어 주세요. 두 번 빠져요",
       ),
     ).toBeInTheDocument();
     const rows = within(list()).getAllByRole("listitem");
@@ -618,9 +618,12 @@ describe("SettingsScreen · 월 고정비", () => {
     await waitFor(() => expect(card().getByLabelText("고정비 이름")).toBeDisabled());
     fireEvent.click(card().getByRole("button", { name: "화재보험 수정" }));
     expect(card().getByLabelText("고정비 이름")).toHaveValue("청소 용역");
+    fireEvent.click(card().getByRole("button", { name: "화재보험 삭제" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     release();
     await waitFor(() => expect(card().getByLabelText("고정비 이름")).toBeEnabled());
     expect(card().getByLabelText("고정비 이름")).toHaveValue("청소 용역");
+    await waitFor(() => expect(card().getByRole("button", { name: "저장" })).toHaveFocus());
   });
 
   it("추가: Esc나 취소는 입력을 버리고 추가 버튼으로 포커스를 돌려요", async () => {
@@ -679,6 +682,51 @@ describe("SettingsScreen · 월 고정비", () => {
       expect(card().getByRole("button", { name: "화재보험 수정" })).toHaveFocus(),
     );
     expect(bodies).toEqual([]);
+  });
+
+  it("수정: 다른 기기에서 지운 항목이면 토스트로 알리고 목록에서 빼요", async () => {
+    const error = vi.spyOn(toast, "error");
+    await loadedCosts();
+    fireEvent.click(card().getByRole("button", { name: "화재보험 수정" }));
+    getDb().fixedCosts.splice(1, 1);
+    fireEvent.change(card().getByLabelText("월 금액"), { target: { value: "35000" } });
+    fireEvent.click(card().getByRole("button", { name: "저장" }));
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith("찾을 수 없어요. 이미 삭제됐을 수 있어요"),
+    );
+    await waitFor(() => expect(card().queryByText("화재보험")).toBeNull());
+    expect(card().queryByLabelText("고정비 이름")).toBeNull();
+    await waitFor(() =>
+      expect(card().getByRole("button", { name: "포스기 대여 삭제" })).toHaveFocus(),
+    );
+  });
+
+  it("다시 불러오기가 실패해도 목록과 입력 중인 값은 그대로예요", async () => {
+    const client = renderScreen();
+    await loaded();
+    fireEvent.click(await card().findByRole("button", { name: "고정비 추가" }));
+    fireEvent.change(card().getByLabelText("고정비 이름"), { target: { value: "청소 용역" } });
+    server.use(
+      http.get("*/api/v1/fixed-costs", () =>
+        Response.json({ error: { code: "INTERNAL", message: "x" } }, { status: 500 }),
+      ),
+    );
+    await act(() => client.invalidateQueries({ queryKey: ["fixed-costs"] }));
+    expect(client.getQueryState(["fixed-costs"])?.status).toBe("error");
+    expect(card().getByLabelText("고정비 이름")).toHaveValue("청소 용역");
+    expect(card().getByText("화재보험")).toBeInTheDocument();
+  });
+
+  it("추가 폼을 연 채 마지막 행을 지우면 폼의 이름 입력으로 포커스가 가요", async () => {
+    getDb().fixedCosts.splice(1);
+    await loadedCosts();
+    fireEvent.click(card().getByRole("button", { name: "고정비 추가" }));
+    fireEvent.click(card().getByRole("button", { name: "인터넷·전화 삭제" }));
+    fireEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "삭제" }),
+    );
+    await waitFor(() => expect(card().queryByText("인터넷·전화")).toBeNull());
+    await waitFor(() => expect(card().getByLabelText("고정비 이름")).toHaveFocus());
   });
 
   it("수정: Esc는 취소하고 연필 버튼으로 포커스를 돌려요", async () => {

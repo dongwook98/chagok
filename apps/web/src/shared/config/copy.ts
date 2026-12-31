@@ -355,7 +355,7 @@ export const SETTINGS = {
   startingCashHint: "마감할 때 시작 시재에 미리 채워져요",
   categoriesHint: "세금계산서나 카드 전표를 받는 지출은 부가세 공제 대상을 켜 주세요",
   fixedCostsHint:
-    "매달 나가는 돈을 적어 주세요. 지출에 따로 적는 돈은 빼고 넣어주세요. 두 번 빠져요",
+    "매달 나가는 돈을 적어 주세요. 지출에 따로 적는 돈은 빼고 넣어 주세요. 두 번 빠져요",
   defaultBadge: "기본",
   logout: "로그아웃",
   category: {

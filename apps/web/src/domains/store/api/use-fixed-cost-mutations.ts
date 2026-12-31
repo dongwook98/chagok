@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { CreateFixedCostInput, UpdateFixedCostInput } from "@chagok/contracts";
 import { EmptyResponseSchema, FixedCostSchema } from "@chagok/contracts";
 
-import { apiFetch, getErrorMessage, invalidateKeys } from "@/shared/api";
+import { ApiError, apiFetch, getErrorMessage, invalidateKeys } from "@/shared/api";
 import { TOAST } from "@/shared/config";
 import { toast } from "@/shared/ui";
 
@@ -28,7 +28,10 @@ export function useAddFixedCost() {
   });
 }
 
-/** 고정비 수정 (`PATCH`). `mutate({ id, input })`에는 바꾼 필드만 담아요 */
+/**
+ * 고정비 수정 (`PATCH`). `mutate({ id, input })`에는 바꾼 필드만 담아요.
+ * 다른 기기에서 이미 지운 항목(`NOT_FOUND`)이면 토스트로 알리고 목록을 새로고침해요. 다른 오류는 폼이 보여줘요
+ */
 export function useUpdateFixedCost() {
   const invalidate = useInvalidateFixedCosts();
   return useMutation({
@@ -36,6 +39,11 @@ export function useUpdateFixedCost() {
       apiFetch(`/fixed-costs/${id}`, FixedCostSchema, { method: "PATCH", body: input }),
     onSuccess: () => {
       toast.success(TOAST.fixedCost.updated);
+      return invalidate();
+    },
+    onError: (error) => {
+      if (!(error instanceof ApiError) || error.code !== "NOT_FOUND") return;
+      toast.error(getErrorMessage(error));
       return invalidate();
     },
   });

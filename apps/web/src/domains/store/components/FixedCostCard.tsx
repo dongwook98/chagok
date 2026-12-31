@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { CreateFixedCostInput, FixedCost, UpdateFixedCostInput } from "@chagok/contracts";
 
-import { getErrorMessage } from "@/shared/api";
+import { ApiError, getErrorMessage } from "@/shared/api";
 import { BTN, CONFIRM, SETTINGS } from "@/shared/config";
 import { formatWon } from "@/shared/lib";
 import { Button, Card, ConfirmDialog, EmptyState, ErrorState, LoadingState } from "@/shared/ui";
@@ -42,7 +42,8 @@ export function FixedCostCard() {
       </div>
       {fixedCosts.isPending ? (
         <LoadingState className="py-6" />
-      ) : fixedCosts.isError ? (
+      ) : fixedCosts.isLoadingError ? (
+        // 데이터가 있는데 다시 불러오기만 실패하면 목록과 입력 중인 폼을 그대로 둬요
         <ErrorState
           className="py-6"
           title={SETTINGS.loadError}
@@ -63,6 +64,7 @@ function FixedCostManager({ items }: { items: FixedCost[] }) {
 
   const listRef = useRef<HTMLUListElement>(null);
   const addButtonRef = useRef<HTMLButtonElement>(null);
+  const addFormRef = useRef<HTMLDivElement>(null);
   const handledFocus = useRef<FocusRequest | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
@@ -79,11 +81,15 @@ function FixedCostManager({ items }: { items: FixedCost[] }) {
     }
     if (focusRequest.kind === "delete") {
       // 서버 응답과 목록 갱신이 한 렌더에 오지 않을 수 있어서, 지운 행이 사라질 때까지 기다려요.
-      // 마지막 행이면 목록 자체가 사라져서 추가 버튼으로 가요
+      // 다음 행이 없으면 추가 버튼으로, 추가 폼이 열려 있으면 그 폼의 첫 입력으로 가요
       if (list?.querySelector(`[data-row-id="${focusRequest.id}"]`)) return;
       handledFocus.current = focusRequest;
       const row = list?.querySelector<HTMLElement>(`[data-row-index="${focusRequest.index}"]`);
-      (row?.querySelector<HTMLElement>('[data-action="delete"]') ?? addButtonRef.current)?.focus();
+      const target =
+        row?.querySelector<HTMLElement>('[data-action="delete"]') ??
+        addButtonRef.current ??
+        addFormRef.current?.querySelector<HTMLElement>("input");
+      target?.focus();
       return;
     }
     if (!list) return;
@@ -92,9 +98,15 @@ function FixedCostManager({ items }: { items: FixedCost[] }) {
     row?.querySelector<HTMLElement>('[data-action="edit"]')?.focus();
   }, [focusRequest, items, editing]);
 
-  /** 저장 중에는 다른 폼을 열지 않아요. 열면 앞 요청이 끝날 때 새 폼까지 닫혀서 입력이 사라져요 */
+  // 저장 중에는 다른 폼이나 삭제 확인창을 열지 않아요. 저장이 끝나면 새 폼이 닫히거나 포커스가 확인창 밖으로 나가요
+  const isSaving = addCost.isPending || updateCost.isPending;
+
   function openForm(next: Editing) {
-    if (!addCost.isPending && !updateCost.isPending) setEditing(next);
+    if (!isSaving) setEditing(next);
+  }
+
+  function askDelete(cost: FixedCost, index: number) {
+    if (!isSaving) setDeleting({ cost, index });
   }
 
   function closeForm(request: FocusRequest) {
@@ -109,10 +121,22 @@ function FixedCostManager({ items }: { items: FixedCost[] }) {
     });
   }
 
-  function saveEdit(cost: FixedCost, input: UpdateFixedCostInput, onError: (e: unknown) => void) {
+  function saveEdit(
+    { cost, index }: { cost: FixedCost; index: number },
+    input: UpdateFixedCostInput,
+    onError: (e: unknown) => void,
+  ) {
     updateCost.mutate(
       { id: cost.id, input },
-      { onSuccess: () => closeForm({ kind: "edit", id: cost.id }), onError },
+      {
+        onSuccess: () => closeForm({ kind: "edit", id: cost.id }),
+        onError: (error) => {
+          // 다른 기기에서 이미 지운 항목: 토스트와 목록 새로고침은 훅이 해요. 폼을 닫고 다음 행으로 가요
+          if (error instanceof ApiError && error.code === "NOT_FOUND") {
+            closeForm({ kind: "delete", id: cost.id, index });
+          } else onError(error);
+        },
+      },
     );
   }
 
@@ -142,7 +166,7 @@ function FixedCostManager({ items }: { items: FixedCost[] }) {
                 <FixedCostForm
                   cost={cost}
                   pending={updateCost.isPending}
-                  onSave={(input, onError) => saveEdit(cost, input, onError)}
+                  onSave={(input, onError) => saveEdit({ cost, index }, input, onError)}
                   onCancel={() => closeForm({ kind: "edit", id: cost.id })}
                 />
               </li>
@@ -170,7 +194,7 @@ function FixedCostManager({ items }: { items: FixedCost[] }) {
                   type="button"
                   data-action="delete"
                   aria-label={SETTINGS.fixedCost.delete(cost.name)}
-                  onClick={() => setDeleting({ cost, index })}
+                  onClick={() => askDelete(cost, index)}
                   className={ICON_BUTTON}
                 >
                   <Trash2 className="size-5" aria-hidden="true" />
@@ -182,11 +206,13 @@ function FixedCostManager({ items }: { items: FixedCost[] }) {
       ) : null}
 
       {editing?.kind === "add" ? (
-        <FixedCostForm
-          pending={addCost.isPending}
-          onSave={saveNew}
-          onCancel={() => closeForm({ kind: "add" })}
-        />
+        <div ref={addFormRef}>
+          <FixedCostForm
+            pending={addCost.isPending}
+            onSave={saveNew}
+            onCancel={() => closeForm({ kind: "add" })}
+          />
+        </div>
       ) : (
         <Button
           ref={addButtonRef}

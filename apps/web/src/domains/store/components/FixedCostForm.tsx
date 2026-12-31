@@ -67,10 +67,22 @@ export function FixedCostForm(props: FixedCostFormProps) {
   const nameRef = useRef<HTMLInputElement>(null);
   // 응답을 기다리는 동안 들어오는 두 번째 제출을 막아요 (`pending`은 다음 렌더에야 켜져요)
   const submitting = useRef(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const saveRef = useRef<HTMLButtonElement>(null);
+  const failed = useRef(false);
   useEffect(() => {
     nameRef.current?.focus();
     nameRef.current?.select();
   }, []);
+
+  // 저장 중에는 입력이 잠겨서 포커스가 빠져요. 실패하고 다시 풀리면 오류 필드(없으면 저장 버튼)로 돌려요
+  useEffect(() => {
+    if (pending || !failed.current) return;
+    failed.current = false;
+    (
+      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? saveRef.current
+    )?.focus();
+  }, [pending, errors, formError]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -114,6 +126,7 @@ export function FixedCostForm(props: FixedCostFormProps) {
     submitting.current = true;
     save((error) => {
       submitting.current = false;
+      failed.current = true;
       const fieldErrors = detailErrors(error);
       if (Object.keys(fieldErrors).length > 0) setErrors(fieldErrors);
       else setFormError(getErrorMessage(error));
@@ -129,6 +142,7 @@ export function FixedCostForm(props: FixedCostFormProps) {
 
   return (
     <form
+      ref={formRef}
       noValidate
       onSubmit={handleSubmit}
       onKeyDown={handleKeyDown}
@@ -177,7 +191,7 @@ export function FixedCostForm(props: FixedCostFormProps) {
         >
           {BTN.cancel}
         </Button>
-        <Button type="submit" size="lg" className="flex-1" loading={pending}>
+        <Button ref={saveRef} type="submit" size="lg" className="flex-1" loading={pending}>
           {BTN.save}
         </Button>
       </div>
