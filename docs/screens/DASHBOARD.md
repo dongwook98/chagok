@@ -100,7 +100,7 @@
 
 | 항목                | 내용                                                                                                                                                                                                     |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 엔드포인트          | `GET /dashboard?date=<오늘>&range=7\|30` 하나로 S1~L2 전부 (`DashboardSchema`)                                                                                                                           |
+| 엔드포인트          | `GET /dashboard?date=<오늘>&range=7\|30` 하나로 I1·S1~L2 전부 (`DashboardSchema`)                                                                                                                        |
 | 쿼리 키             | `['dashboard', todayKst, { range }]`. 클라이언트가 `todayKst()`를 `date`로 명시해서 자정 경계에서 키·응답이 어긋나지 않게 해요                                                                           |
 | range 전환          | `range` 상태는 Zustand(UI 상태). 키가 바뀌므로 새로 조회하되 `useDeferredValue`로 이전 값을 유지하고 ([QUERY 2](../conventions/QUERY.md#2-조회)) C1에 `aria-busy` + 투명도 60%                           |
 | staleTime / refetch | `staleTime` 30초, 창 포커스 시 refetch                                                                                                                                                                   |
@@ -123,14 +123,14 @@
 
 ### 3.1 I1 오늘의 한 줄
 
-| 항목      | 규칙                                                                                                                                           |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| 데이터    | `insights[]` 0~2개. 문장(`message`)·근거(`detail`)·순서는 서버 값 그대로 보여줘요. 규칙은 [004 계획 B절](../exec-plans/active/004-insights.md) |
-| 위치      | 화면 맨 위 전체 폭 (신규 매장 안내가 있으면 그 아래)                                                                                           |
-| 아이콘    | `weekdaySales` `TrendingUp`(positive)·`TrendingDown`(caution) / `cashDiffPattern` `Banknote` / `expenseShare` `Receipt`                        |
-| 아이콘 원 | positive `primary-tint` · caution `warning-tint` · neutral `surface-sunken`                                                                    |
-| 없을 때   | 빈 상태 문구 없이 카드를 숨겨요. 로딩·에러는 화면 전체 경계를 같이 써요 (10)                                                                   |
-| 동작      | 행은 누를 수 없어요 (정보 표시)                                                                                                                |
+| 항목      | 규칙                                                                                                                                                                                    |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 데이터    | `insights[]` 0~2개. 문장(`message`)·근거(`detail`)·순서는 서버 값 그대로 보여줘요. 규칙은 [004 계획 B절](../exec-plans/active/004-insights.md)                                          |
+| 위치      | 화면 맨 위 전체 폭 (신규 매장 안내가 있으면 그 아래)                                                                                                                                    |
+| 아이콘    | `weekdaySales` `TrendingUp`(positive)·`TrendingDown`(caution)·`Minus`(neutral) / `cashDiffPattern` `Banknote` / `expenseShare` `Receipt`                                                |
+| 아이콘 원 | positive `primary-tint` · caution `warning-tint` · neutral `surface-sunken`                                                                                                             |
+| 없을 때   | 빈 상태 문구 없이 카드를 숨겨요. 로딩·에러는 화면 전체 경계를 같이 써요 (10). 인사이트가 있을지 미리 알 수 없어서 로딩 자리는 두지 않고, 카드가 있으면 아래 블록이 밀리는 것을 허용해요 |
+| 동작      | 행은 누를 수 없어요 (정보 표시)                                                                                                                                                         |
 
 ## 4. S1 비교 문구 규칙 (`CMP.*`)
 

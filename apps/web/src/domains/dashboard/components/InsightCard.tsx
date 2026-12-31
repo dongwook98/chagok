@@ -1,4 +1,4 @@
-import { Banknote, type LucideIcon, Receipt, TrendingDown, TrendingUp } from "lucide-react";
+import { Banknote, type LucideIcon, Minus, Receipt, TrendingDown, TrendingUp } from "lucide-react";
 
 import type { Dashboard, Insight } from "@chagok/contracts";
 
@@ -13,11 +13,21 @@ const ICON_TONE: Record<Insight["tone"], ListItemIconTone> = {
   neutral: "neutral",
 };
 
+const WEEKDAY_ICON: Record<Insight["tone"], LucideIcon> = {
+  positive: TrendingUp,
+  caution: TrendingDown,
+  neutral: Minus,
+};
+
 /** 아이콘은 장식이에요. 좋고 나쁨은 문장이 전해요 (색·아이콘만으로 의미를 전달하지 않아요) */
 function iconOf({ kind, tone }: Insight): LucideIcon {
-  if (kind === "cashDiffPattern") return Banknote;
-  if (kind === "expenseShare") return Receipt;
-  return tone === "positive" ? TrendingUp : TrendingDown;
+  // 종류가 늘면 타입 에러로 알려주도록 Record로 둬요
+  const icons: Record<Insight["kind"], LucideIcon> = {
+    weekdaySales: WEEKDAY_ICON[tone],
+    cashDiffPattern: Banknote,
+    expenseShare: Receipt,
+  };
+  return icons[kind];
 }
 
 const selectInsights = (d: Dashboard) => d.insights;
