@@ -213,6 +213,27 @@ describe("지출 카테고리", () => {
     expectFail(updateExpenseCategory(db, "c_2", { name: "재료비" }), "CONFLICT");
   });
 
+  it("공제 대상은 vatDeductible만 보내서 바꾸고, 이름을 바꿔도 값이 남아요", () => {
+    const before = listExpenseCategories(db).find((c) => c.id === "c_1");
+    expect(before?.vatDeductible).toBe(true);
+    expect(updateExpenseCategory(db, "c_1", { vatDeductible: false })).toMatchObject({
+      ok: true,
+      value: { id: "c_1", name: before?.name, vatDeductible: false },
+    });
+    expect(updateExpenseCategory(db, "c_1", { name: "원재료" })).toMatchObject({
+      ok: true,
+      value: { name: "원재료", vatDeductible: false },
+    });
+    expect(listExpenseCategories(db).find((c) => c.id === "c_2")?.vatDeductible).toBe(false);
+  });
+
+  it("직접 만든 카테고리는 공제 대상이 꺼진 채로 시작해요", () => {
+    expect(createExpenseCategory(db, { name: "포장재" })).toMatchObject({
+      ok: true,
+      value: { isDefault: false, vatDeductible: false },
+    });
+  });
+
   it("보관한 이름은 다시 쓸 수 있어요", () => {
     archiveExpenseCategory(db, "c_6");
     expect(createExpenseCategory(db, { name: "기타" }).ok).toBe(true);

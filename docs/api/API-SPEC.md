@@ -130,10 +130,12 @@ api는 프로세스 메모리에서 세요(인스턴스 하나 기준, 재시작
 
 ```json
 // PATCH 요청 (모든 필드 선택, 일부만 보내도 돼요)
-{ "name": "민지네 베이커리", "businessType": "bakery", "defaultStartingCash": 50000 }
+{ "name": "민지네 베이커리", "businessType": "bakery", "taxType": "simplified", "defaultStartingCash": 50000 }
 // 응답
-{ "id": "s_1", "name": "민지네 베이커리", "businessType": "bakery", "defaultStartingCash": 50000 }
+{ "id": "s_1", "name": "민지네 베이커리", "businessType": "bakery", "taxType": "simplified", "defaultStartingCash": 50000 }
 ```
+
+`taxType`은 `unknown`(모름, 기본) · `general`(일반) · `simplified`(간이) · `exempt`(면세)예요. 새로 가입한 매장과 이 필드가 생기기 전의 매장은 `unknown`이에요. 다른 값은 `VALIDATION_ERROR` (`path: ["taxType"]`, "과세 유형을 선택해 주세요"). 보낸 필드만 바뀌어요.
 
 ## 5. Dashboard
 
@@ -238,19 +240,23 @@ api는 프로세스 메모리에서 세요(인스턴스 하나 기준, 재시작
 
 ## 8. Expense categories
 
-| 엔드포인트                       | contracts 스키마                                            |
-| -------------------------------- | ----------------------------------------------------------- |
-| `GET /expense-categories`        | `ExpenseCategoryEntitySchema[]` (보관 제외, `sortOrder` 순) |
-| `POST /expense-categories`       | `CreateExpenseCategoryInputSchema` → 201                    |
-| `PATCH /expense-categories/:id`  | `UpdateExpenseCategoryInputSchema` (이름 변경·`sortOrder`)  |
-| `DELETE /expense-categories/:id` | 보관, 204                                                   |
+| 엔드포인트                       | contracts 스키마                                                           |
+| -------------------------------- | -------------------------------------------------------------------------- |
+| `GET /expense-categories`        | `ExpenseCategoryEntitySchema[]` (보관 제외, `sortOrder` 순)                |
+| `POST /expense-categories`       | `CreateExpenseCategoryInputSchema` → 201                                   |
+| `PATCH /expense-categories/:id`  | `UpdateExpenseCategoryInputSchema` (이름 변경·`sortOrder`·`vatDeductible`) |
+| `DELETE /expense-categories/:id` | 보관, 204                                                                  |
 
 ```json
 // POST 요청
 { "name": "포장재" }
 // 응답
-{ "id": "c_7", "name": "포장재", "sortOrder": 6, "isDefault": false }
+{ "id": "c_7", "name": "포장재", "sortOrder": 6, "isDefault": false, "vatDeductible": false }
+// PATCH 요청 (보낸 필드만 바뀌어요)
+{ "vatDeductible": true }
 ```
+
+`vatDeductible`은 "부가세 공제 대상"이에요. 직접 만든 카테고리는 `false`로 시작하고(생성 요청에는 이 필드가 없어요), 가입 시 기본 카테고리는 재료비·임대료·공과금·소모품이 `true`, 인건비·기타가 `false`예요. 이름을 바꿔도 값은 그대로예요. 불리언이 아니면 `VALIDATION_ERROR`.
 
 오류: 이름 중복 → `CONFLICT`, 마지막 남은 카테고리 보관 → `CONFLICT` ("카테고리는 하나 이상 있어야 해요"). 과거 지출 조회는 `categoryName`으로 보관된 이름을 유지해요.
 

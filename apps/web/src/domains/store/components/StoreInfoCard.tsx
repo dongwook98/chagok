@@ -3,8 +3,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useId, useState } from "react";
 
-import type { BusinessType, Store } from "@chagok/contracts";
-import { UpdateStoreInputSchema } from "@chagok/contracts";
+import type { BusinessType, Store, TaxType } from "@chagok/contracts";
+import {
+  BUSINESS_TYPE_LABELS,
+  BUSINESS_TYPES,
+  TAX_TYPE_LABELS,
+  TAX_TYPES,
+  UpdateStoreInputSchema,
+} from "@chagok/contracts";
 
 import { ApiError, getErrorMessage } from "@/shared/api";
 import { BTN, SETTINGS } from "@/shared/config";
@@ -21,13 +27,13 @@ import {
 
 import { storeQueries } from "../api/store.queries";
 import { useUpdateStore } from "../api/use-update-store";
-import { BusinessTypeChips } from "./BusinessTypeChips";
+import { ChoiceChips } from "./ChoiceChips";
 
-type Values = Pick<Store, "name" | "businessType" | "defaultStartingCash">;
+type Values = Pick<Store, "name" | "businessType" | "taxType" | "defaultStartingCash">;
 type Field = keyof Values;
 type FieldErrors = Partial<Record<Field, string>>;
 
-const FIELDS: readonly Field[] = ["name", "businessType", "defaultStartingCash"];
+const FIELDS: readonly Field[] = ["name", "businessType", "taxType", "defaultStartingCash"];
 const isField = (value: unknown): value is Field => FIELDS.some((field) => field === value);
 
 /** 1 매장 정보 카드 (SETTINGS 2·5). 조회가 끝나면 저장된 값으로 폼이 채워지고, 바뀐 게 있을 때만 저장할 수 있어요 */
@@ -59,7 +65,7 @@ export function StoreInfoCard() {
  * 저장이 끝나면 `draft`를 비우고, 저장된 값이 바뀌어도(다른 곳에서 갱신) 건드리지 않은 필드는 따라가요.
  */
 function StoreInfoForm({ store }: { store: Store }) {
-  const ids = { type: useId() };
+  const ids = { type: useId(), tax: useId() };
   const isWide = useMediaQuery(WIDE_QUERY);
   const update = useUpdateStore();
   const [draft, setDraft] = useState<Partial<Values>>({});
@@ -70,6 +76,7 @@ function StoreInfoForm({ store }: { store: Store }) {
   const values: Values = {
     name: draft.name ?? store.name,
     businessType: draft.businessType ?? store.businessType,
+    taxType: draft.taxType ?? store.taxType,
     defaultStartingCash: draft.defaultStartingCash ?? store.defaultStartingCash,
   };
   const isDirty = FIELDS.some((field) => values[field] !== store[field]);
@@ -113,6 +120,8 @@ function StoreInfoForm({ store }: { store: Store }) {
   }
 
   const typeErrorId = `${ids.type}-error`;
+  const taxErrorId = `${ids.tax}-error`;
+  const taxHintId = `${ids.tax}-hint`;
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-5">
       <TextField
@@ -129,7 +138,9 @@ function StoreInfoForm({ store }: { store: Store }) {
         <span id={ids.type} className="text-label text-text-sub">
           {SETTINGS.label.businessType}
         </span>
-        <BusinessTypeChips
+        <ChoiceChips
+          options={BUSINESS_TYPES}
+          labels={BUSINESS_TYPE_LABELS}
           value={values.businessType}
           onChange={(value: BusinessType) => change("businessType", value)}
           labelledBy={ids.type}
@@ -140,6 +151,30 @@ function StoreInfoForm({ store }: { store: Store }) {
         {errors.businessType ? (
           <p id={typeErrorId} className="text-caption text-danger">
             {errors.businessType}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <span id={ids.tax} className="text-label text-text-sub">
+          {SETTINGS.label.taxType}
+        </span>
+        <ChoiceChips
+          options={TAX_TYPES}
+          labels={TAX_TYPE_LABELS}
+          value={values.taxType}
+          onChange={(value: TaxType) => change("taxType", value)}
+          labelledBy={ids.tax}
+          disabled={update.isPending}
+          invalid={Boolean(errors.taxType)}
+          describedBy={errors.taxType ? `${taxHintId} ${taxErrorId}` : taxHintId}
+        />
+        <p id={taxHintId} className="text-caption text-text-sub">
+          {SETTINGS.taxTypeHint}
+        </p>
+        {errors.taxType ? (
+          <p id={taxErrorId} className="text-caption text-danger">
+            {errors.taxType}
           </p>
         ) : null}
       </div>

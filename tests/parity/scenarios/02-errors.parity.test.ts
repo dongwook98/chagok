@@ -253,6 +253,7 @@ describe("쓰기 검증 오류 (본문)", () => {
     ["바꿀 필드 없음", {}],
     ["순서 음수", { sortOrder: -1 }],
     ["순서 상한", { sortOrder: 1_000_001 }],
+    ["공제 대상이 불리언이 아님", { vatDeductible: "yes" }],
   ])("PATCH /expense-categories/:id — %s", async (_label, body) => {
     await parity.call({ method: "PATCH", path: "/expense-categories/no-such-id", body });
   });
@@ -300,6 +301,8 @@ describe("쓰기 검증 오류 (본문)", () => {
     ["이름 비움", { name: "" }],
     ["이름 31자", { name: "가".repeat(31) }],
     ["업종 잘못", { businessType: "bank" }],
+    ["과세 유형 잘못", { taxType: "bank" }],
+    ["과세 유형 null", { taxType: null }],
     ["시작 시재 음수", { defaultStartingCash: -1 }],
   ])("PATCH /store — %s", async (_label, body) => {
     await parity.call({ method: "PATCH", path: "/store", body });

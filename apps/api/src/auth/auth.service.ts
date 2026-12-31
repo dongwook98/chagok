@@ -1,14 +1,13 @@
 import { Injectable } from "@nestjs/common";
 
 import {
-  DEFAULT_EXPENSE_CATEGORIES,
   DEMO_ACCOUNT_EMAIL,
   type LoginInput,
   type Session,
   SessionSchema,
   type SignupInput,
 } from "@chagok/contracts";
-import { ERROR_MESSAGES } from "@chagok/domain";
+import { defaultExpenseCategories, ERROR_MESSAGES } from "@chagok/domain";
 
 import { isDemoAccount } from "../demo/demo";
 import { DemoService } from "../demo/demo.service";
@@ -80,11 +79,7 @@ export class AuthService {
                 name: input.storeName,
                 businessType: input.businessType,
                 expenseCategories: {
-                  create: DEFAULT_EXPENSE_CATEGORIES.map((name, index) => ({
-                    name,
-                    sortOrder: index,
-                    isDefault: true,
-                  })),
+                  create: defaultExpenseCategories(),
                 },
               },
             },

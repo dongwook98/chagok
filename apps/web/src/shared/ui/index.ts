@@ -16,5 +16,6 @@ export { NumberKeypad } from "./NumberKeypad";
 export { SegmentedControl, type SegmentedOption } from "./SegmentedControl";
 export { Sheet, type SheetProps } from "./Sheet";
 export { StackMark } from "./StackMark";
+export { Switch } from "./Switch";
 export { TextField } from "./TextField";
 export { toast, Toaster } from "./Toast";

@@ -29,13 +29,14 @@ export function createExpenseCategory(
     name: checked.value,
     sortOrder: nextCategorySortOrder(db.expenseCategories),
     isDefault: false,
+    vatDeductible: false,
   };
   db.expenseCategories.push(category);
   return ok(category);
 }
 
 /**
- * `PATCH /expense-categories/:id` — 이름 변경·표시 순서.
+ * `PATCH /expense-categories/:id` — 이름 변경·표시 순서·부가세 공제 대상.
  * 이름을 바꾸면 그 카테고리의 지출 `categoryName`도 따라 바뀌어요 (보관된 카테고리는 보관 당시 이름이 그대로 남아요).
  */
 export function updateExpenseCategory(
@@ -55,6 +56,7 @@ export function updateExpenseCategory(
     ...current,
     name,
     sortOrder: input.sortOrder ?? current.sortOrder,
+    vatDeductible: input.vatDeductible ?? current.vatDeductible,
   };
   db.expenseCategories[index] = updated;
   if (name !== current.name) {

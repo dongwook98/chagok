@@ -20,6 +20,8 @@ export const ExpenseCategoryEntitySchema = z.object({
   }),
   sortOrder: z.number().int().nonnegative().max(SORT_ORDER_MAX),
   isDefault: z.boolean(),
+  /** 부가세 공제 대상 (VAT-ESTIMATE 4절). 직접 만든 카테고리는 꺼진 채로 시작해요 */
+  vatDeductible: z.boolean(),
 });
 export type ExpenseCategory = z.infer<typeof ExpenseCategoryEntitySchema>;
 
@@ -87,7 +89,7 @@ const CategoryNameInputSchema = z
 export const CreateExpenseCategoryInputSchema = z.object({ name: CategoryNameInputSchema });
 export type CreateExpenseCategoryInput = z.input<typeof CreateExpenseCategoryInputSchema>;
 
-/** `PATCH /expense-categories/:id`: 이름 변경, 표시 순서 */
+/** `PATCH /expense-categories/:id`: 이름 변경, 표시 순서, 부가세 공제 대상 */
 export const UpdateExpenseCategoryInputSchema = z
   .object({
     name: CategoryNameInputSchema.optional(),
@@ -97,6 +99,7 @@ export const UpdateExpenseCategoryInputSchema = z
       .nonnegative()
       .max(SORT_ORDER_MAX, { error: "표시 순서가 너무 커요" })
       .optional(),
+    vatDeductible: z.boolean().optional(),
   })
   .refine((value) => Object.values(value).some((field) => field !== undefined), {
     error: VAL.update.empty,

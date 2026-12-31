@@ -7,6 +7,7 @@ import { toast } from "@/shared/ui";
 
 import { storeKeys, storeQueries } from "./store.queries";
 import { useReorderExpenseCategories } from "./use-reorder-expense-categories";
+import { useSetCategoryVatDeductible } from "./use-set-category-vat-deductible";
 import { useUpdateStore } from "./use-update-store";
 
 const server = setupMockApi();
@@ -66,12 +67,49 @@ describe("useUpdateStore", () => {
   });
 });
 
+describe("useSetCategoryVatDeductible", () => {
+  async function listItems() {
+    const list = await fetch("http://localhost:4000/api/v1/expense-categories").then((r) =>
+      r.json(),
+    );
+    return list.items as Array<{ id: string; vatDeductible: boolean }>;
+  }
+
+  it("vatDeductible만 PATCH하고 성공 토스트 없이 카테고리 키를 무효화해요", async () => {
+    const success = vi.spyOn(toast, "success");
+    const { client, wrapper } = createQueryWrapper();
+    client.setQueryData(["expense-categories"], { seeded: true });
+    const before = (await listItems()).find((c) => c.id === "c_1");
+    expect(before?.vatDeductible).toBe(true);
+    const { result } = renderHook(() => useSetCategoryVatDeductible(), { wrapper });
+    await act(() => result.current.mutateAsync({ id: "c_1", vatDeductible: false }));
+    expect(success).not.toHaveBeenCalled();
+    expect(stale(client, ["expense-categories"])).toBe(true);
+    expect((await listItems()).find((c) => c.id === "c_1")?.vatDeductible).toBe(false);
+  });
+
+  it("실패하면 에러 토스트를 띄우고 그래도 카테고리 키를 무효화해요", async () => {
+    const error = vi.spyOn(toast, "error");
+    const { client, wrapper } = createQueryWrapper();
+    client.setQueryData(["expense-categories"], { seeded: true });
+    const { result } = renderHook(() => useSetCategoryVatDeductible(), { wrapper });
+    await act(async () => {
+      await expect(
+        result.current.mutateAsync({ id: "c_missing", vatDeductible: true }),
+      ).rejects.toBeDefined();
+    });
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(stale(client, ["expense-categories"])).toBe(true);
+  });
+});
+
 describe("useReorderExpenseCategories", () => {
   const cat = (id: string, sortOrder: number) => ({
     id,
     name: id,
     sortOrder,
     isDefault: true,
+    vatDeductible: false,
   });
 
   it("새 순서에서 sortOrder가 달라진 카테고리만 index로 PATCH하고 토스트 없이 무효화해요", async () => {

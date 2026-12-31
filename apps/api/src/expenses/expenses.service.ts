@@ -66,6 +66,7 @@ async function categoryListsFor(
     name: row.name,
     sortOrder: row.sortOrder,
     isDefault: row.isDefault,
+    vatDeductible: row.vatDeductible,
   };
   (row.archivedAt === null ? lists.active : lists.archived).push(category);
   return lists;

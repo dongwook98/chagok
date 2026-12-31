@@ -104,6 +104,7 @@ describe("createEmptyDb", () => {
   it("기본 카테고리만 있고 비어 있어요", () => {
     const db = createEmptyDb();
     expect(db.expenseCategories).toHaveLength(6);
+    expect(db.store.taxType).toBe("unknown");
     expect(db.salesEntries).toEqual([]);
     expect(db.activities).toEqual([]);
   });

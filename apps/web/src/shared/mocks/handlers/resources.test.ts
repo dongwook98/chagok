@@ -165,6 +165,7 @@ describe("지출·카테고리 API", () => {
       name: "포장재",
       sortOrder: 6,
       isDefault: false,
+      vatDeductible: false,
     });
 
     const dup = await call("POST", "/expense-categories", { name: "포장재" });
@@ -176,6 +177,13 @@ describe("지출·카테고리 API", () => {
 
     const renamed = await call("PATCH", "/expense-categories/c_7", { name: "봉투" });
     expect(renamed.status).toBe(200);
+
+    const deductible = await call("PATCH", "/expense-categories/c_7", { vatDeductible: true });
+    expect(deductible.status).toBe(200);
+    expect(await deductible.json()).toMatchObject({ name: "봉투", vatDeductible: true });
+    expect((await call("PATCH", "/expense-categories/c_7", { vatDeductible: "yes" })).status).toBe(
+      400,
+    );
 
     for (const id of ["c_1", "c_2", "c_3", "c_4", "c_5", "c_6"]) {
       expect((await call("DELETE", `/expense-categories/${id}`)).status).toBe(204);

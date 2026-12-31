@@ -1,7 +1,25 @@
-import type { ExpenseCategory } from "@chagok/contracts";
+import { DEFAULT_EXPENSE_CATEGORIES, type ExpenseCategory } from "@chagok/contracts";
 
 import { ERROR_MESSAGES } from "../messages";
 import { type DomainFailure, type DomainResult, fail, ok } from "../result";
+
+/** 기본값으로 "부가세 공제 대상"을 켜 두는 카테고리 (VAT-ESTIMATE 4절). 인건비·기타는 꺼요 */
+const VAT_DEDUCTIBLE_DEFAULTS: ReadonlySet<string> = new Set([
+  "재료비",
+  "임대료",
+  "공과금",
+  "소모품",
+]);
+
+/** 새 매장의 기본 카테고리 (id 없이). 시드와 가입이 같이 써서 기본값 규칙이 한 곳에만 있어요 */
+export function defaultExpenseCategories(): Omit<ExpenseCategory, "id">[] {
+  return DEFAULT_EXPENSE_CATEGORIES.map((name, index) => ({
+    name,
+    sortOrder: index,
+    isDefault: true,
+    vatDeductible: VAT_DEDUCTIBLE_DEFAULTS.has(name),
+  }));
+}
 
 /** 이름 중복은 보관되지 않은 카테고리끼리만 따져요 (대소문자·앞뒤 공백 무시) */
 export function isDuplicateCategoryName(

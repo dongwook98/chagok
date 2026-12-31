@@ -189,17 +189,18 @@ flowchart LR
 
 ### 5.2 Mutation → 무효화
 
-| Mutation                               | invalidate                                                 |
-| -------------------------------------- | ---------------------------------------------------------- |
-| 매출 추가·수정·삭제                    | `sales`, `dashboard`, `closings`, `activities`             |
-| 지출 추가·수정·삭제                    | `expenses`, `dashboard`, `closings`, `activities`          |
-| 카테고리 추가·수정·보관                | `expense-categories`, `expenses`, `dashboard`              |
-| 재고 품목 추가·수정·보관               | `inventory-items`, `dashboard`, `activities`               |
-| 재고 조정                              | `inventory-items`, `dashboard`, `activities`               |
-| 마감·재오픈                            | `closings`, `sales`, `expenses`, `dashboard`, `activities` |
-| 매장 수정 (`defaultStartingCash` 포함) | `store`, `closings`                                        |
-| 가입·로그인                            | `auth` (전체 캐시 초기화)                                  |
-| 로그아웃                               | 전체 캐시 초기화                                           |
+| Mutation                                         | invalidate                                                                          |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| 매출 추가·수정·삭제                              | `sales`, `dashboard`, `closings`, `activities`                                      |
+| 지출 추가·수정·삭제                              | `expenses`, `dashboard`, `closings`, `activities`                                   |
+| 카테고리 추가·수정·보관                          | `expense-categories`, `expenses`, `dashboard`                                       |
+| 재고 품목 추가·수정·보관                         | `inventory-items`, `dashboard`, `activities`                                        |
+| 재고 조정                                        | `inventory-items`, `dashboard`, `activities`                                        |
+| 마감·재오픈                                      | `closings`, `sales`, `expenses`, `dashboard`, `activities`                          |
+| 카테고리 "부가세 공제 대상" 스위치               | `expense-categories` (아직 대시보드가 쓰지 않아서 `expenses`·`dashboard`는 안 해요) |
+| 매장 수정 (`taxType`·`defaultStartingCash` 포함) | `store`, `closings`                                                                 |
+| 가입·로그인                                      | `auth` (전체 캐시 초기화)                                                           |
+| 로그아웃                                         | 전체 캐시 초기화                                                                    |
 
 낙관적 업데이트 정책은 [docs/conventions/QUERY.md](../conventions/QUERY.md)를 따라요. 서버가 계산하는 집계 쿼리(`dashboard`, `closings`)는 항상 invalidate해요.
 

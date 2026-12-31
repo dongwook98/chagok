@@ -7,12 +7,19 @@ import { PrismaService } from "../prisma/prisma.service";
 import { DomainError } from "../shared/domain-error";
 import { bigintToNumber, numberToBigint } from "../shared/serialize";
 
-const SELECT = { id: true, name: true, businessType: true, defaultStartingCash: true } as const;
+const SELECT = {
+  id: true,
+  name: true,
+  businessType: true,
+  taxType: true,
+  defaultStartingCash: true,
+} as const;
 
 type StoreRow = {
   id: string;
   name: string;
   businessType: Store["businessType"];
+  taxType: Store["taxType"];
   defaultStartingCash: bigint;
 };
 
@@ -41,6 +48,7 @@ export class StoreService {
       data: {
         ...(input.name !== undefined && { name: next.name }),
         ...(input.businessType !== undefined && { businessType: next.businessType }),
+        ...(input.taxType !== undefined && { taxType: next.taxType }),
         ...(input.defaultStartingCash !== undefined && {
           defaultStartingCash: numberToBigint(next.defaultStartingCash),
         }),

@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import {
@@ -97,6 +100,60 @@ describe("Prisma 스키마 (e2e)", () => {
     await expect(
       prisma.expenseCategory.create({ data: { storeId: store.id, name: "재료비", sortOrder: 1 } }),
     ).resolves.toBeDefined();
+  });
+
+  it("마이그레이션의 vatDeductible 백필은 기본 카테고리 네 개만 켜요 (보관된 행 포함)", async () => {
+    const { prisma } = ctx;
+    const sql = readFileSync(
+      join(__dirname, "../prisma/migrations/20261231000000_tax_type_vat_deductible/migration.sql"),
+      "utf8",
+    );
+    const backfill = /UPDATE "ExpenseCategory"[^;]*;/.exec(sql)?.[0] ?? "";
+    expect(backfill).not.toBe("");
+
+    const user = await prisma.user.create({ data: { email: "g@example.com", passwordHash: "x" } });
+    const store = await prisma.store.create({
+      data: { userId: user.id, name: "테스트 카페", businessType: "cafe" },
+    });
+    const seeds = [
+      { name: "재료비", isDefault: true },
+      { name: "임대료", isDefault: true, archivedAt: new Date() },
+      { name: "공과금", isDefault: true },
+      { name: "소모품", isDefault: true },
+      { name: "인건비", isDefault: true },
+      { name: "기타", isDefault: true },
+      // 직접 만든 카테고리는 이름이 같아도 켜지지 않아요
+      { name: "포장재", isDefault: false },
+    ];
+    await prisma.expenseCategory.createMany({
+      data: seeds.map((seed, sortOrder) => ({ storeId: store.id, sortOrder, ...seed })),
+    });
+    await prisma.expenseCategory.create({
+      data: {
+        storeId: store.id,
+        name: "재료비",
+        isDefault: false,
+        sortOrder: 9,
+        archivedAt: new Date(),
+      },
+    });
+
+    await prisma.$executeRawUnsafe(backfill);
+
+    const rows = await prisma.expenseCategory.findMany({
+      where: { storeId: store.id },
+      orderBy: { sortOrder: "asc" },
+    });
+    expect(rows.map((row) => [row.name, row.isDefault, row.vatDeductible])).toEqual([
+      ["재료비", true, true],
+      ["임대료", true, true],
+      ["공과금", true, true],
+      ["소모품", true, true],
+      ["인건비", true, false],
+      ["기타", true, false],
+      ["포장재", false, false],
+      ["재료비", false, false],
+    ]);
   });
 
   it("다른 매장의 카테고리로는 지출을 만들 수 없어요", async () => {

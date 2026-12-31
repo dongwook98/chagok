@@ -4,7 +4,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "../api";
-import { AsyncBoundary, Badge, EmptyState, ListItem, SegmentedControl } from ".";
+import { AsyncBoundary, Badge, EmptyState, ListItem, SegmentedControl, Switch } from ".";
 
 const OPTIONS = [
   { value: 7, label: "7일" },
@@ -25,6 +25,41 @@ function Controlled({ onChange }: { onChange?: (value: 7 | 30) => void }) {
     />
   );
 }
+
+describe("Switch", () => {
+  function Toggle({ initial = false, disabled }: { initial?: boolean; disabled?: boolean }) {
+    const [on, setOn] = useState(initial);
+    return <Switch aria-label="알림" checked={on} onCheckedChange={setOn} disabled={disabled} />;
+  }
+
+  it("switch 역할과 aria-checked로 상태를 알려요", () => {
+    render(<Toggle initial />);
+    expect(screen.getByRole("switch", { name: "알림" })).toBeChecked();
+  });
+
+  it("누를 때마다 바뀌어요 (Space·Enter는 button 기본 동작이 같은 클릭을 보내요)", () => {
+    render(<Toggle />);
+    const toggle = screen.getByRole("switch", { name: "알림" });
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    expect(toggle).not.toBeChecked();
+  });
+
+  it("터치 영역은 높이 44px 이상(h-11)이에요", () => {
+    render(<Toggle />);
+    expect(screen.getByRole("switch")).toHaveClass("h-11");
+  });
+
+  it("disabled면 바뀌지 않아요", () => {
+    render(<Toggle disabled />);
+    const toggle = screen.getByRole("switch", { name: "알림" });
+    expect(toggle).toBeDisabled();
+    fireEvent.click(toggle);
+    expect(toggle).not.toBeChecked();
+  });
+});
 
 describe("SegmentedControl", () => {
   it("radiogroup과 radio 역할로 선택 상태를 알려요", () => {

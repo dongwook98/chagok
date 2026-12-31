@@ -120,6 +120,7 @@ API `message`는 서버가 해요체로 내려줘요. UI는 아래 표의 문구
 | `VAL.storeName.required`        | 매장 이름             | 필수                     | 매장 이름을 입력해 주세요                                             |
 | `VAL.storeName.max`             | 매장 이름             | 1~30자                   | 매장 이름은 30자까지 쓸 수 있어요                                     |
 | `VAL.businessType.required`     | 업종                  | 5개 중 선택              | 업종을 선택해 주세요                                                  |
+| `VAL.taxType.required`          | 과세 유형             | 4개 중 선택              | 과세 유형을 선택해 주세요                                             |
 | `VAL.date.required`             | 날짜                  | 필수                     | 날짜를 선택해 주세요                                                  |
 | `VAL.date.future`               | 날짜                  | 오늘 이후 불가 (UI 규칙) | 오늘 이후 날짜는 선택할 수 없어요                                     |
 | `VAL.range.order`               | 기간                  | from ≤ to                | 시작일이 종료일보다 늦어요                                            |
@@ -236,25 +237,30 @@ API `message`는 서버가 해요체로 내려줘요. UI는 아래 표의 문구
 
 ## 10. 기타 고정 문구
 
-| 키                                                                            | 문구                                                                        |
-| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `TEXT.auth.login.title`                                                       | 로그인                                                                      |
-| `TEXT.auth.login.sub`                                                         | 이메일과 비밀번호를 입력해 주세요                                           |
-| `TEXT.auth.login.toSignup`                                                    | 처음이세요? 가입하기                                                        |
-| `TEXT.auth.login.demo`                                                        | 가입 없이 둘러보기 (`secondary` 버튼, 로그인 아래)                          |
-| `TEXT.auth.login.demoHint`                                                    | 예시 매장을 보기만 할 수 있어요                                             |
-| `TEXT.auth.login.demoUnavailable`                                             | 지금은 둘러볼 수 없어요. 가입하고 시작해 주세요 (둘러보기가 꺼진 서버, 404) |
-| `TEXT.auth.demoBanner.text`                                                   | 둘러보기 중이에요. 저장은 되지 않아요 (앱 위 안내 띠)                       |
-| `TEXT.auth.demoBanner.signup`                                                 | 가입하기 (로그아웃 뒤 가입 화면으로)                                        |
-| `TEXT.auth.signup.title`                                                      | 가입하기                                                                    |
-| `TEXT.auth.signup.sub`                                                        | 매장 정보만 알려주시면 바로 시작할 수 있어요                                |
-| `TEXT.auth.signup.toLogin`                                                    | 이미 계정이 있어요. 로그인                                                  |
-| `TEXT.closing.noteHelp`                                                       | 차액이 있으면 이유를 남겨 두세요                                            |
-| `TEXT.closing.diff.zero`                                                      | 현금이 딱 맞아요                                                            |
-| `TEXT.closing.diff.minus`                                                     | {abs}원 부족해요                                                            |
-| `TEXT.closing.diff.plus`                                                      | {abs}원 남아요                                                              |
-| `TEXT.closing.closedAt`                                                       | {date} {time}에 마감했어요                                                  |
-| `TEXT.closing.cashNotice`                                                     | 현금 지출은 예상 현금에 반영하지 않아요                                     |
-| `TEXT.dayClosed.link`                                                         | 마감 화면으로                                                               |
-| `TEXT.nav.home` / `sales` / `expenses` / `inventory` / `closing` / `settings` | 홈 / 매출 / 지출 / 재고 / 마감 / 설정 (사이드바는 "대시보드")               |
-| `TEXT.nav.records`                                                            | 기록 (모바일 탭, 매출·지출 전환)                                            |
+| 키                                                                            | 문구                                                                                             |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `TEXT.auth.login.title`                                                       | 로그인                                                                                           |
+| `TEXT.auth.login.sub`                                                         | 이메일과 비밀번호를 입력해 주세요                                                                |
+| `TEXT.auth.login.toSignup`                                                    | 처음이세요? 가입하기                                                                             |
+| `TEXT.auth.login.demo`                                                        | 가입 없이 둘러보기 (`secondary` 버튼, 로그인 아래)                                               |
+| `TEXT.auth.login.demoHint`                                                    | 예시 매장을 보기만 할 수 있어요                                                                  |
+| `TEXT.auth.login.demoUnavailable`                                             | 지금은 둘러볼 수 없어요. 가입하고 시작해 주세요 (둘러보기가 꺼진 서버, 404)                      |
+| `TEXT.auth.demoBanner.text`                                                   | 둘러보기 중이에요. 저장은 되지 않아요 (앱 위 안내 띠)                                            |
+| `TEXT.auth.demoBanner.signup`                                                 | 가입하기 (로그아웃 뒤 가입 화면으로)                                                             |
+| `TEXT.auth.signup.title`                                                      | 가입하기                                                                                         |
+| `TEXT.auth.signup.sub`                                                        | 매장 정보만 알려주시면 바로 시작할 수 있어요                                                     |
+| `TEXT.auth.signup.toLogin`                                                    | 이미 계정이 있어요. 로그인                                                                       |
+| `TEXT.closing.noteHelp`                                                       | 차액이 있으면 이유를 남겨 두세요                                                                 |
+| `TEXT.closing.diff.zero`                                                      | 현금이 딱 맞아요                                                                                 |
+| `TEXT.closing.diff.minus`                                                     | {abs}원 부족해요                                                                                 |
+| `TEXT.closing.diff.plus`                                                      | {abs}원 남아요                                                                                   |
+| `TEXT.closing.closedAt`                                                       | {date} {time}에 마감했어요                                                                       |
+| `TEXT.closing.cashNotice`                                                     | 현금 지출은 예상 현금에 반영하지 않아요                                                          |
+| `TEXT.dayClosed.link`                                                         | 마감 화면으로                                                                                    |
+| `TEXT.nav.home` / `sales` / `expenses` / `inventory` / `closing` / `settings` | 홈 / 매출 / 지출 / 재고 / 마감 / 설정 (사이드바는 "대시보드")                                    |
+| `TEXT.settings.label.taxType`                                                 | 과세 유형 (매장 정보 카드, 칩: 모름·일반·간이·면세)                                              |
+| `TEXT.settings.taxTypeHint`                                                   | 사업자등록증에서 확인할 수 있어요 (과세 유형 아래 도움말)                                        |
+| `TEXT.settings.categoriesHint`                                                | 세금계산서나 카드 전표를 받는 지출은 부가세 공제 대상을 켜 주세요 (지출 카테고리 카드 제목 아래) |
+| `TEXT.settings.category.vatDeductible`                                        | 부가세 공제 대상 (카테고리 행 둘째 줄, 스위치 옆)                                                |
+| `TEXT.settings.category.vatDeductibleOf`                                      | {이름} 부가세 공제 대상 (스위치 `aria-label`). 저장 성공 토스트는 없어요                         |
+| `TEXT.nav.records`                                                            | 기록 (모바일 탭, 매출·지출 전환)                                                                 |

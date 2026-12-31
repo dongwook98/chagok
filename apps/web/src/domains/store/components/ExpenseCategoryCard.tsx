@@ -44,9 +44,12 @@ export function ExpenseCategoryCard() {
   const categories = useQuery(expenseCategoryQueries.list());
   return (
     <Card as="section" aria-labelledby="settings-categories-title" className="flex flex-col gap-4">
-      <h2 id="settings-categories-title" className="text-title-3 text-text">
-        {SETTINGS.cards.categories}
-      </h2>
+      <div className="flex flex-col gap-1">
+        <h2 id="settings-categories-title" className="text-title-3 text-text">
+          {SETTINGS.cards.categories}
+        </h2>
+        <p className="text-caption text-text-sub">{SETTINGS.categoriesHint}</p>
+      </div>
       {categories.isPending ? (
         <LoadingState className="py-6" />
       ) : categories.isError ? (

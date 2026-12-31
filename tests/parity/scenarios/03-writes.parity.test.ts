@@ -82,6 +82,14 @@ describe("매장 설정", () => {
     await parity.call({ method: "GET", path: "/store" });
   });
 
+  it("PATCH /store — 과세 유형만", async () => {
+    await parity.call({ method: "PATCH", path: "/store", body: { taxType: "simplified" } });
+    await parity.call({ method: "GET", path: "/store" });
+    await parity.call({ method: "GET", path: "/auth/me" });
+    await parity.call({ method: "PATCH", path: "/store", body: { taxType: "unknown" } });
+    await parity.call({ method: "GET", path: "/store" });
+  });
+
   it("마감 미리보기가 기본 시작 시재를 따라가요", async () => {
     await parity.call({ method: "GET", path: `/closings/${TODAY}` });
   });
@@ -220,6 +228,26 @@ describe("지출·카테고리 쓰기", () => {
       path: "/expense-categories/{catTrim}",
       // 표시 순서가 같은 카테고리끼리의 순서는 명세에 없어서(목업은 입력순, api는 id순) 겹치지 않는 값을 써요
       body: { sortOrder: 99 },
+    });
+    await parity.call({ method: "GET", path: "/expense-categories" });
+    await parity.call({ method: "GET", path: "/activities?limit=5" });
+  });
+
+  it("PATCH /expense-categories — 부가세 공제 대상만 바꾸고, 이름을 바꿔도 값이 남아요", async () => {
+    await parity.call({
+      method: "PATCH",
+      path: "/expense-categories/{cat1}",
+      body: { vatDeductible: false },
+    });
+    await parity.call({
+      method: "PATCH",
+      path: "/expense-categories/{cat2}",
+      body: { vatDeductible: true },
+    });
+    await parity.call({
+      method: "PATCH",
+      path: "/expense-categories/{cat1}",
+      body: { name: "원재료비" },
     });
     await parity.call({ method: "GET", path: "/expense-categories" });
     await parity.call({ method: "GET", path: "/activities?limit=5" });

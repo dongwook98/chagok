@@ -71,6 +71,16 @@ describe("auth 목업 핸들러", () => {
     expect(response.status).toBe(201);
     const session = SessionSchema.parse(await response.json());
     expect(session.store).toMatchObject({ name: "민지네 카페", businessType: "dessert" });
+    // 새 가입 매장은 과세 유형을 모름으로 시작하고, 공제 대상은 기본 카테고리 규칙을 따라요
+    expect(getDb().store.taxType).toBe("unknown");
+    expect(getDb().expenseCategories.map((c) => c.vatDeductible)).toEqual([
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+    ]);
     expect(getScenario()).toBe("empty");
     expect(getDb().salesEntries).toHaveLength(0);
     expect(getDb().expenseCategories).toHaveLength(DEFAULT_EXPENSE_CATEGORIES.length);

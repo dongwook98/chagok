@@ -12,7 +12,13 @@ import { PrismaService } from "../prisma/prisma.service";
 import { DomainError, unwrap } from "../shared/domain-error";
 import { lockStore } from "../shared/store-lock";
 
-type CategoryRow = { id: string; name: string; sortOrder: number; isDefault: boolean };
+type CategoryRow = {
+  id: string;
+  name: string;
+  sortOrder: number;
+  isDefault: boolean;
+  vatDeductible: boolean;
+};
 
 function toCategory(row: CategoryRow): ExpenseCategory {
   return ExpenseCategoryEntitySchema.parse({
@@ -20,6 +26,7 @@ function toCategory(row: CategoryRow): ExpenseCategory {
     name: row.name,
     sortOrder: row.sortOrder,
     isDefault: row.isDefault,
+    vatDeductible: row.vatDeductible,
   });
 }
 
@@ -53,7 +60,7 @@ export class ExpenseCategoriesService {
     });
   }
 
-  /** 이름 변경·표시 순서. 지출의 `categoryName`은 조회할 때 카테고리에서 읽어서 따라 바뀌어요 */
+  /** 이름 변경·표시 순서·부가세 공제 대상. 지출의 `categoryName`은 조회할 때 카테고리에서 읽어서 따라 바뀌어요 */
   async update(
     storeId: string,
     id: string,
@@ -73,6 +80,7 @@ export class ExpenseCategoriesService {
         data: {
           ...(input.name !== undefined && { name }),
           ...(input.sortOrder !== undefined && { sortOrder: input.sortOrder }),
+          ...(input.vatDeductible !== undefined && { vatDeductible: input.vatDeductible }),
         },
       });
       return toCategory(row);
