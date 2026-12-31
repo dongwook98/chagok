@@ -3,6 +3,7 @@
 | 영역      | 문서                                                         | 설명                                                                                                                                   |
 | --------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
 | 제품      | [product/PRD.md](product/PRD.md)                             | 문제, 사용자, 목표·비목표, 기능 요구사항(ID·인수 기준), 결정된 질문                                                                    |
+| 제품      | [product/VAT-ESTIMATE.md](product/VAT-ESTIMATE.md)           | 부가세 추정식, 근거 법령, 단순화한 부분, 확인할 결정                                                                                   |
 | 아키텍처  | [architecture/ARCHITECTURE.md](architecture/ARCHITECTURE.md) | 시스템 개요, 도메인 맵, 데이터 흐름, 상태 관리, MSW, 인증, 배포 후보                                                                   |
 | 아키텍처  | [architecture/DATA-MODEL.md](architecture/DATA-MODEL.md)     | ERD, 엔티티별 필드·제약, 파생 값 규칙                                                                                                  |
 | API       | [api/API-SPEC.md](api/API-SPEC.md)                           | `/api/v1` 엔드포인트, 오류 envelope, 예시, M1 MSW 구현 메모                                                                            |
