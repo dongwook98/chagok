@@ -10,7 +10,7 @@ import type {
   StockAdjustment,
 } from "@chagok/contracts";
 import {
-  DEFAULT_EXPENSE_CATEGORIES,
+  type DEFAULT_EXPENSE_CATEGORIES,
   INVENTORY_UNIT_LABELS,
   PAYMENT_METHOD_LABELS,
   PAYMENT_METHODS,
@@ -18,6 +18,7 @@ import {
 
 import { addDays, dayOfWeek, todayKst } from "./date";
 import { formatWon } from "./format";
+import { defaultExpenseCategories } from "./rules/expense-categories";
 import type { SeedData } from "./seed-data";
 
 /** 같은 날짜면 같은 데이터가 나오게 하는 고정 시드 */
@@ -80,18 +81,22 @@ function agoTimestamp(now: Date, minutes: number): string {
 }
 
 function createCategories(): ExpenseCategory[] {
-  return DEFAULT_EXPENSE_CATEGORIES.map((name, index) => ({
+  return defaultExpenseCategories().map((category, index) => ({
     id: `c_${index + 1}`,
-    name,
-    sortOrder: index,
-    isDefault: true,
+    ...category,
   }));
 }
 
 /** 방금 가입한 새 매장: 기본 카테고리만 있고 나머지는 비어 있어요 */
 export function createEmptyDb(): SeedData {
   return {
-    store: { id: "s_1", name: "내 매장", businessType: "cafe", defaultStartingCash: 0 },
+    store: {
+      id: "s_1",
+      name: "내 매장",
+      businessType: "cafe",
+      taxType: "unknown",
+      defaultStartingCash: 0,
+    },
     expenseCategories: createCategories(),
     salesEntries: [],
     expenses: [],
@@ -166,6 +171,7 @@ export function createSeedDb(now: Date): SeedData {
     id: "s_1",
     name: "민지네 카페",
     businessType: "cafe",
+    taxType: "general",
     defaultStartingCash: STARTING_CASH,
   };
 

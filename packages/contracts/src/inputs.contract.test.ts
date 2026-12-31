@@ -209,6 +209,10 @@ describe("expense category 입력", () => {
   it("수정은 이름 또는 sortOrder 중 하나는 있어야 해요", () => {
     expect(UpdateExpenseCategoryInputSchema.safeParse({ name: "포장" }).success).toBe(true);
     expect(UpdateExpenseCategoryInputSchema.safeParse({ sortOrder: 2 }).success).toBe(true);
+    expect(UpdateExpenseCategoryInputSchema.safeParse({ vatDeductible: false }).success).toBe(true);
+    expect(UpdateExpenseCategoryInputSchema.safeParse({ vatDeductible: "yes" }).success).toBe(
+      false,
+    );
     expect(UpdateExpenseCategoryInputSchema.safeParse({}).success).toBe(false);
   });
 });

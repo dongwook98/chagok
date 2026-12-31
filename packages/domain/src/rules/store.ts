@@ -6,6 +6,7 @@ export function applyStoreUpdate(store: Store, input: UpdateStoreInput): Store {
     ...store,
     ...(input.name === undefined ? {} : { name: input.name.trim() }),
     ...(input.businessType === undefined ? {} : { businessType: input.businessType }),
+    ...(input.taxType === undefined ? {} : { taxType: input.taxType }),
     ...(input.defaultStartingCash === undefined
       ? {}
       : { defaultStartingCash: input.defaultStartingCash }),

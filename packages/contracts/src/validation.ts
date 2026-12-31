@@ -13,6 +13,7 @@ export const VAL = {
     max: "매장 이름은 30자까지 쓸 수 있어요",
   },
   businessType: { required: "업종을 선택해 주세요" },
+  taxType: { required: "과세 유형을 선택해 주세요" },
   date: {
     required: "날짜를 선택해 주세요",
     future: "오늘 이후 날짜는 선택할 수 없어요",

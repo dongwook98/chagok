@@ -35,6 +35,7 @@ export async function insertSeedData(db: Db, storeId: string, data: SeedData): P
       name: category.name,
       sortOrder: category.sortOrder,
       isDefault: category.isDefault,
+      vatDeductible: category.vatDeductible,
     })),
   });
   await db.salesEntry.createMany({
@@ -175,6 +176,7 @@ export async function seedDemoAccount(
             create: {
               name: data.store.name,
               businessType: data.store.businessType,
+              taxType: data.store.taxType,
               defaultStartingCash: numberToBigint(data.store.defaultStartingCash),
             },
           },

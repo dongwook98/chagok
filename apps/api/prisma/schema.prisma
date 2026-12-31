@@ -20,6 +20,14 @@ enum BusinessType {
   etc
 }
 
+// 모름(unknown)은 아직 고르지 않았거나 모른다는 뜻이에요
+enum TaxType {
+  unknown
+  general
+  simplified
+  exempt
+}
+
 enum InventoryUnit {
   ea
   kg
@@ -70,6 +78,7 @@ model Store {
   userId              String            @unique
   name                String
   businessType        BusinessType
+  taxType             TaxType           @default(unknown)
   defaultStartingCash BigInt            @default(0)
   createdAt           DateTime          @default(now())
   user                User              @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -98,14 +107,16 @@ model SalesEntry {
 }
 
 model ExpenseCategory {
-  id         String    @id @default(cuid())
-  storeId    String
-  name       String
-  sortOrder  Int
-  isDefault  Boolean   @default(false)
-  archivedAt DateTime?
-  store      Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  expenses   Expense[]
+  id            String    @id @default(cuid())
+  storeId       String
+  name          String
+  sortOrder     Int
+  isDefault     Boolean   @default(false)
+  // 부가세 공제 대상 (VAT-ESTIMATE 4절). 직접 만든 카테고리는 false로 시작해요
+  vatDeductible Boolean   @default(false)
+  archivedAt    DateTime?
+  store         Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  expenses      Expense[]
 
   // Expense가 (id, storeId)로 참조해서 다른 매장의 카테고리를 못 쓰게 해요 (테넌트 무결성)
   @@unique([id, storeId])

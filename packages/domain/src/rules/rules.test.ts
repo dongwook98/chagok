@@ -7,11 +7,13 @@ import { byNewest, normalizeMemo } from "./common";
 import {
   checkCanArchiveCategory,
   checkCategoryName,
+  defaultExpenseCategories,
   nextCategorySortOrder,
 } from "./expense-categories";
 import { applyExpenseUpdate, newExpense } from "./expenses";
 import { applyStockAdjustment } from "./inventory";
 import { applySalesUpdate, newSalesEntry, saleTotal } from "./sales";
+import { applyStoreUpdate } from "./store";
 
 const NOW = new Date("2026-12-18T03:00:00.000Z");
 const TOTALS = {
@@ -148,8 +150,8 @@ describe("inventory", () => {
 
 describe("expense categories", () => {
   const active = [
-    { id: "c_1", name: "재료비", sortOrder: 0, isDefault: true },
-    { id: "c_2", name: "Rent", sortOrder: 3, isDefault: false },
+    { id: "c_1", name: "재료비", sortOrder: 0, isDefault: true, vatDeductible: true },
+    { id: "c_2", name: "Rent", sortOrder: 3, isDefault: false, vatDeductible: false },
   ];
 
   it("이름 중복은 대소문자·공백을 무시하고, 자기 자신은 제외해요", () => {
@@ -165,10 +167,49 @@ describe("expense categories", () => {
   });
 });
 
+describe("default expense categories", () => {
+  it("재료비·임대료·공과금·소모품만 부가세 공제 대상으로 켜 둬요", () => {
+    const categories = defaultExpenseCategories();
+    expect(categories.map((c) => [c.name, c.vatDeductible])).toEqual([
+      ["재료비", true],
+      ["인건비", false],
+      ["임대료", true],
+      ["공과금", true],
+      ["소모품", true],
+      ["기타", false],
+    ]);
+    expect(categories.every((c) => c.isDefault)).toBe(true);
+    expect(categories.map((c) => c.sortOrder)).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+});
+
+describe("applyStoreUpdate", () => {
+  const store = {
+    id: "s_1",
+    name: "내 매장",
+    businessType: "cafe",
+    taxType: "unknown",
+    defaultStartingCash: 0,
+  } as const;
+
+  it("과세 유형만 보내면 그것만 바뀌어요", () => {
+    expect(applyStoreUpdate(store, { taxType: "simplified" })).toEqual({
+      ...store,
+      taxType: "simplified",
+    });
+  });
+
+  it("보내지 않은 과세 유형은 그대로예요", () => {
+    expect(applyStoreUpdate(store, { name: " 새 이름 " })).toEqual({ ...store, name: "새 이름" });
+  });
+});
+
 describe("expenses", () => {
   const categories = {
-    active: [{ id: "c_1", name: "재료비", sortOrder: 0, isDefault: true }],
-    archived: [{ id: "c_9", name: "옛 카테고리", sortOrder: 1, isDefault: false }],
+    active: [{ id: "c_1", name: "재료비", sortOrder: 0, isDefault: true, vatDeductible: true }],
+    archived: [
+      { id: "c_9", name: "옛 카테고리", sortOrder: 1, isDefault: false, vatDeductible: false },
+    ],
   };
   const input = { businessDate: "2026-12-18", categoryId: "c_1", amount: 1000 };
 

@@ -39,6 +39,18 @@ describe("UpdateStoreInputSchema", () => {
     });
   });
 
+  it("과세 유형은 정해진 4개 중 하나예요", () => {
+    expect(UpdateStoreInputSchema.safeParse({ taxType: "simplified" }).success).toBe(true);
+    expect(firstIssue({ taxType: "etc" })).toEqual({
+      path: ["taxType"],
+      message: VAL.taxType.required,
+    });
+    expect(firstIssue({ taxType: null })).toEqual({
+      path: ["taxType"],
+      message: VAL.taxType.required,
+    });
+  });
+
   it("기본 시작 시재는 0 이상 정수, 9,999,999,999 이하예요", () => {
     expect(firstIssue({ defaultStartingCash: -1 })).toEqual({
       path: ["defaultStartingCash"],

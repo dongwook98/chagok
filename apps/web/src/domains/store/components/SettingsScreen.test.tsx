@@ -99,6 +99,63 @@ describe("SettingsScreen · 매장 정보", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "저장" })).toBeDisabled());
   });
 
+  it("바꾼 필드만 보내서, 다른 기기에서 바꾼 과세 유형을 되돌리지 않아요", async () => {
+    const success = vi.spyOn(toast, "success");
+    renderScreen();
+    await loaded();
+    // 화면이 열린 뒤 다른 기기에서 바뀐 상황
+    getDb().store.taxType = "simplified";
+    fireEvent.change(screen.getByLabelText("매장 이름"), { target: { value: "새 이름" } });
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(success).toHaveBeenCalledWith("매장 정보를 저장했어요"));
+    expect(getDb().store).toMatchObject({ name: "새 이름", taxType: "simplified" });
+    await act(async () => undefined);
+  });
+
+  it("과세 유형 칩을 고르고 저장하면 바뀌어요 (저장 전에는 서버 값 그대로)", async () => {
+    const success = vi.spyOn(toast, "success");
+    renderScreen();
+    await loaded();
+    const group = screen.getByRole("radiogroup", { name: "과세 유형" });
+    expect(
+      within(group)
+        .getAllByRole("radio")
+        .map((radio) => radio.textContent),
+    ).toEqual(["모름", "일반", "간이", "면세"]);
+    expect(within(group).getByRole("radio", { name: "일반" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(group).toHaveAccessibleDescription("사업자등록증에서 확인할 수 있어요");
+
+    fireEvent.click(within(group).getByRole("radio", { name: "간이" }));
+    expect(within(group).getByRole("radio", { name: "간이" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(getDb().store.taxType).toBe("general");
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(success).toHaveBeenCalledWith("매장 정보를 저장했어요"));
+    expect(getDb().store.taxType).toBe("simplified");
+    await waitFor(() => expect(screen.getByRole("button", { name: "저장" })).toBeDisabled());
+    expect(within(group).getByRole("radio", { name: "간이" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  });
+
+  it("과세 유형 칩도 화살표로 옮기면 바로 선택돼요", async () => {
+    renderScreen();
+    await loaded();
+    const group = screen.getByRole("radiogroup", { name: "과세 유형" });
+    const general = within(group).getByRole("radio", { name: "일반" });
+    general.focus();
+    fireEvent.keyDown(general, { key: "ArrowRight" });
+    const simplified = within(group).getByRole("radio", { name: "간이" });
+    expect(simplified).toHaveAttribute("aria-checked", "true");
+    expect(simplified).toHaveFocus();
+  });
+
   it("이름이 비었거나 너무 길면 필드 오류를 보여주고 저장하지 않아요", async () => {
     const success = vi.spyOn(toast, "success");
     renderScreen();
@@ -271,6 +328,95 @@ describe("SettingsScreen · 지출 카테고리", () => {
     expect(getDb().expenseCategories).toHaveLength(5);
     const next = getDb().expenseCategories[0]?.name ?? "";
     await waitFor(() => expect(screen.getByRole("button", { name: `${next} 삭제` })).toHaveFocus());
+  });
+
+  it("카테고리마다 '부가세 공제 대상' 스위치가 있고 기본값을 보여줘요", async () => {
+    renderScreen();
+    await loaded();
+    expect(
+      screen.getByText("세금계산서나 카드 전표를 받는 지출은 부가세 공제 대상을 켜 주세요"),
+    ).toBeInTheDocument();
+    const checked = (name: string) =>
+      screen.getByRole("switch", { name: `${name} 부가세 공제 대상` }).getAttribute("aria-checked");
+    for (const name of ["재료비", "임대료", "공과금", "소모품"]) expect(checked(name)).toBe("true");
+    for (const name of ["인건비", "기타"]) expect(checked(name)).toBe("false");
+    expect(
+      within(screen.getByRole("list", { name: "지출 카테고리 목록" })).getAllByText(
+        "부가세 공제 대상",
+      ),
+    ).toHaveLength(6);
+  });
+
+  it("스위치를 누르면 바로 저장하고 성공 토스트는 없어요", async () => {
+    const success = vi.spyOn(toast, "success");
+    renderScreen();
+    await loaded();
+    const toggle = screen.getByRole("switch", { name: "인건비 부가세 공제 대상" });
+    fireEvent.click(toggle);
+    await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "true"));
+    await waitFor(() =>
+      expect(getDb().expenseCategories.find((c) => c.name === "인건비")?.vatDeductible).toBe(true),
+    );
+    await waitFor(() => expect(toggle).not.toHaveAttribute("aria-busy"));
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    expect(success).not.toHaveBeenCalled();
+    // 다른 행은 그대로예요
+    expect(screen.getByRole("switch", { name: "기타 부가세 공제 대상" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+    await act(async () => undefined);
+  });
+
+  it("스위치 저장이 실패하면 원래 값으로 되돌리고 오류 토스트를 띄워요", async () => {
+    const error = vi.spyOn(toast, "error");
+    renderScreen();
+    await loaded();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.patch("*/api/v1/expense-categories/:id", async () => {
+        await gate;
+        return Response.json({ error: { code: "INTERNAL", message: "x" } }, { status: 500 });
+      }),
+    );
+    const toggle = screen.getByRole("switch", { name: "재료비 부가세 공제 대상" });
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(toggle);
+    // 요청 중에는 새 값을 먼저 보여줘요
+    await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "false"));
+    release();
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith("문제가 생겼어요. 잠시 후 다시 시도해 주세요"),
+    );
+    await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "true"));
+    expect(getDb().expenseCategories.find((c) => c.name === "재료비")?.vatDeductible).toBe(true);
+  });
+
+  it("저장 중에 이름 수정을 열었다 닫아도 스위치는 새 값을 유지해요", async () => {
+    renderScreen();
+    await loaded();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.patch("*/api/v1/expense-categories/:id", async () => {
+        await gate;
+        return Response.json({ error: { code: "INTERNAL", message: "x" } }, { status: 500 });
+      }),
+    );
+    const toggle = () => screen.getByRole("switch", { name: "인건비 부가세 공제 대상" });
+    fireEvent.click(toggle());
+    await waitFor(() => expect(toggle()).toHaveAttribute("aria-checked", "true"));
+    fireEvent.click(screen.getByRole("button", { name: "인건비 이름 수정" }));
+    fireEvent.click(screen.getByRole("button", { name: "인건비 이름 수정 취소" }));
+    expect(toggle()).toHaveAttribute("aria-checked", "true");
+    expect(toggle()).toHaveAttribute("aria-busy", "true");
+    release();
+    await waitFor(() => expect(toggle()).toHaveAttribute("aria-checked", "false"));
   });
 
   it("마지막 하나는 삭제 버튼이 aria-disabled이고 이유가 연결돼요", async () => {

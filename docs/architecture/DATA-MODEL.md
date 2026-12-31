@@ -34,6 +34,7 @@ erDiagram
     string userId UK
     string name
     enum businessType
+    enum taxType
     int defaultStartingCash
     datetime createdAt
   }
@@ -53,6 +54,7 @@ erDiagram
     string name
     int sortOrder
     boolean isDefault
+    boolean vatDeductible
     datetime archivedAt
   }
   Expense {
@@ -124,14 +126,15 @@ erDiagram
 
 ### 3.2 Store
 
-| 필드                | 타입     | 제약                                         | 비고                               |
-| ------------------- | -------- | -------------------------------------------- | ---------------------------------- |
-| id                  | string   | PK                                           |                                    |
-| userId              | string   | FK, unique                                   | User 1 : Store 1                   |
-| name                | string   | 1~30자                                       | 매장 이름                          |
-| businessType        | enum     | `cafe` `dessert` `bakery` `restaurant` `etc` | 카페·디저트·베이커리·음식점·기타   |
-| defaultStartingCash | int      | ≥ 0, 기본 0                                  | 마감 화면 시작 시재의 기본값 (Won) |
-| createdAt           | datetime | not null                                     |                                    |
+| 필드                | 타입     | 제약                                                      | 비고                                                                                    |
+| ------------------- | -------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| id                  | string   | PK                                                        |                                                                                         |
+| userId              | string   | FK, unique                                                | User 1 : Store 1                                                                        |
+| name                | string   | 1~30자                                                    | 매장 이름                                                                               |
+| businessType        | enum     | `cafe` `dessert` `bakery` `restaurant` `etc`              | 카페·디저트·베이커리·음식점·기타                                                        |
+| taxType             | enum     | `unknown` `general` `simplified` `exempt`, 기본 `unknown` | 과세 유형: 모름·일반·간이·면세 (부가세 추정 [VAT-ESTIMATE](../product/VAT-ESTIMATE.md)) |
+| defaultStartingCash | int      | ≥ 0, 기본 0                                               | 마감 화면 시작 시재의 기본값 (Won)                                                      |
+| createdAt           | datetime | not null                                                  |                                                                                         |
 
 ### 3.3 SalesEntry
 
@@ -153,17 +156,20 @@ erDiagram
 
 ### 3.4 ExpenseCategory
 
-| 필드       | 타입      | 제약     | 비고                                           |
-| ---------- | --------- | -------- | ---------------------------------------------- |
-| id         | string    | PK       |                                                |
-| storeId    | string    | FK       |                                                |
-| name       | string    | 1~20자   | 보관되지 않은 카테고리 사이에서 매장 내 unique |
-| sortOrder  | int       | ≥ 0      | 표시 순서                                      |
-| isDefault  | boolean   | not null | 가입 시 시드된 6개는 true                      |
-| archivedAt | datetime? |          | 삭제 = 보관                                    |
+| 필드          | 타입      | 제약                 | 비고                                                |
+| ------------- | --------- | -------------------- | --------------------------------------------------- |
+| id            | string    | PK                   |                                                     |
+| storeId       | string    | FK                   |                                                     |
+| name          | string    | 1~20자               | 보관되지 않은 카테고리 사이에서 매장 내 unique      |
+| sortOrder     | int       | ≥ 0                  | 표시 순서                                           |
+| isDefault     | boolean   | not null             | 가입 시 시드된 6개는 true                           |
+| vatDeductible | boolean   | not null, 기본 false | 부가세 공제 대상. 직접 만든 카테고리는 false로 시작 |
+| archivedAt    | datetime? |                      | 삭제 = 보관                                         |
 
 - 가입 시 기본 6개 시드: 재료비, 인건비, 임대료, 공과금, 소모품, 기타.
-- 이름 변경은 가능해요 (`isDefault`여도).
+- 기본 카테고리의 `vatDeductible`: 재료비·임대료·공과금·소모품은 true, 인건비·기타는 false예요. 기본값 규칙은 `packages/domain`의 `defaultExpenseCategories()` 한 곳에만 있어요 (가입·시드가 함께 써요).
+- 이름 변경은 가능해요 (`isDefault`여도). 이름을 바꿔도 `vatDeductible`은 그대로예요 (이름으로 판단하지 않아요).
+- 마이그레이션 `20261231000000_tax_type_vat_deductible`이 기존 행에 같은 기본값을 채워요: `isDefault`이고 이름이 재료비·임대료·공과금·소모품인 행(보관된 행 포함, 지난 지출 집계에 필요해요)만 true, 이미 이름을 바꾼 기본 카테고리와 직접 만든 카테고리는 false. 기존 매장의 `taxType`은 `unknown`이에요.
 - 삭제는 보관이에요. 과거 지출은 보관된 카테고리를 계속 참조해요.
 - 보관되지 않은 카테고리가 하나만 남으면 보관할 수 없어요.
 

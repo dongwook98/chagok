@@ -329,11 +329,14 @@ export const SETTINGS = {
   label: {
     name: "매장 이름",
     businessType: "업종",
+    taxType: "과세 유형",
     defaultStartingCash: "기본 시작 시재",
     newCategory: "새 카테고리 이름",
     renameCategory: "카테고리 이름",
   },
+  taxTypeHint: "사업자등록증에서 확인할 수 있어요",
   startingCashHint: "마감할 때 시작 시재에 미리 채워져요",
+  categoriesHint: "세금계산서나 카드 전표를 받는 지출은 부가세 공제 대상을 켜 주세요",
   defaultBadge: "기본",
   logout: "로그아웃",
   category: {
@@ -343,6 +346,8 @@ export const SETTINGS = {
     saveRename: (name: string) => `${name} 이름 저장`,
     cancelRename: (name: string) => `${name} 이름 수정 취소`,
     delete: (name: string) => `${name} 삭제`,
+    vatDeductible: "부가세 공제 대상",
+    vatDeductibleOf: (name: string) => `${name} 부가세 공제 대상`,
     list: "지출 카테고리 목록",
     /** order는 1부터 */
     moved: (name: string, order: number) =>

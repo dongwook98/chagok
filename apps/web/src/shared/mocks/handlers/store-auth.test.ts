@@ -38,8 +38,17 @@ describe("매장 API", () => {
     expect(again.name).toBe("새 이름");
   });
 
+  it("PATCH /store는 과세 유형 하나만 보내도 바꿔요", async () => {
+    const res = await call("PATCH", "/store", { taxType: "simplified" });
+    expect(res.status).toBe(200);
+    expect(StoreSchema.parse(await res.json())).toMatchObject({
+      taxType: "simplified",
+      defaultStartingCash: 50000,
+    });
+  });
+
   it("빈 본문·잘못된 값은 400이에요", async () => {
-    for (const body of [{}, { name: "" }, { defaultStartingCash: -1 }]) {
+    for (const body of [{}, { name: "" }, { defaultStartingCash: -1 }, { taxType: "x" }]) {
       const res = await call("PATCH", "/store", body);
       expect(res.status).toBe(400);
       expect(ApiErrorBodySchema.parse(await res.json()).error.code).toBe("VALIDATION_ERROR");

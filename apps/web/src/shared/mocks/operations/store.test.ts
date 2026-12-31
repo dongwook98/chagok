@@ -30,6 +30,13 @@ describe("매장", () => {
     expect(getStore(db).name).toBe("새 매장");
   });
 
+  it("과세 유형만 보내면 그것만 바뀌어요 (시드 매장은 일반, 새 매장은 모름)", () => {
+    const before = getStore(db);
+    expect(before.taxType).toBe("general");
+    updateStore(db, { taxType: "exempt" });
+    expect(getStore(db)).toEqual({ ...before, taxType: "exempt" });
+  });
+
   it("업종만 바꿔도 나머지는 그대로예요", () => {
     const before = getStore(db);
     updateStore(db, { businessType: "bakery" });

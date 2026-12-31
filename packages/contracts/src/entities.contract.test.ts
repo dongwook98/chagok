@@ -2,22 +2,51 @@ import { describe, expect, it } from "vitest";
 
 import {
   ClosingSchema,
+  ExpenseCategoryEntitySchema,
   ExpenseSchema,
   InventoryItemSchema,
   QuantitySchema,
   SalesEntrySchema,
   StoreSchema,
+  TAX_TYPES,
 } from "./index";
 
 const timestamps = { createdAt: "2026-12-18T03:00:00Z", updatedAt: "2026-12-18T03:00:00Z" };
 
 describe("StoreSchema", () => {
   it("이름은 1~30자예요", () => {
-    const store = { id: "s_1", businessType: "cafe", defaultStartingCash: 50000 };
+    const store = {
+      id: "s_1",
+      businessType: "cafe",
+      taxType: "unknown",
+      defaultStartingCash: 50000,
+    };
     expect(StoreSchema.safeParse({ ...store, name: "민지네 카페" }).success).toBe(true);
     expect(StoreSchema.safeParse({ ...store, name: "" }).success).toBe(false);
     expect(StoreSchema.safeParse({ ...store, name: "가".repeat(31) }).success).toBe(false);
     expect(StoreSchema.safeParse({ ...store, name: "a", businessType: "bar" }).success).toBe(false);
+  });
+
+  it("과세 유형은 필수이고 4개 중 하나예요", () => {
+    const store = { id: "s_1", name: "a", businessType: "cafe", defaultStartingCash: 0 };
+    expect(StoreSchema.safeParse(store).success).toBe(false);
+    expect(StoreSchema.safeParse({ ...store, taxType: "etc" }).success).toBe(false);
+    for (const taxType of TAX_TYPES) {
+      expect(StoreSchema.safeParse({ ...store, taxType }).success).toBe(true);
+    }
+  });
+});
+
+describe("ExpenseCategoryEntitySchema", () => {
+  it("vatDeductible은 필수 불리언이에요", () => {
+    const category = { id: "c_1", name: "재료비", sortOrder: 0, isDefault: true };
+    expect(ExpenseCategoryEntitySchema.safeParse(category).success).toBe(false);
+    expect(
+      ExpenseCategoryEntitySchema.safeParse({ ...category, vatDeductible: true }).success,
+    ).toBe(true);
+    expect(ExpenseCategoryEntitySchema.safeParse({ ...category, vatDeductible: 1 }).success).toBe(
+      false,
+    );
   });
 });
 

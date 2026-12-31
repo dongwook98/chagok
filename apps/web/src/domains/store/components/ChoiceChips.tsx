@@ -2,13 +2,14 @@
 
 import type { KeyboardEvent } from "react";
 
-import { BUSINESS_TYPE_LABELS, BUSINESS_TYPES, type BusinessType } from "@chagok/contracts";
-
 import { cn } from "@/shared/lib";
 
-type BusinessTypeChipsProps = {
-  value: BusinessType;
-  onChange: (value: BusinessType) => void;
+type ChoiceChipsProps<T extends string> = {
+  /** 보여줄 순서대로 */
+  options: readonly T[];
+  labels: Record<T, string>;
+  value: T;
+  onChange: (value: T) => void;
   /** 그룹 이름을 가리키는 라벨 요소 id */
   labelledBy: string;
   disabled?: boolean;
@@ -16,17 +17,19 @@ type BusinessTypeChipsProps = {
   describedBy?: string;
 };
 
-/** 업종 칩 5개 (`role="radiogroup"`). 선택된 칩만 Tab을 받고, 화살표로 옮기면 바로 선택돼요(radiogroup 관례) */
-export function BusinessTypeChips({
+/** 칩으로 하나 고르는 그룹 (업종·과세 유형, `role="radiogroup"`). 선택된 칩만 Tab을 받고, 화살표로 옮기면 바로 선택돼요(radiogroup 관례) */
+export function ChoiceChips<T extends string>({
+  options,
+  labels,
   value,
   onChange,
   labelledBy,
   disabled,
   invalid,
   describedBy,
-}: BusinessTypeChipsProps) {
+}: ChoiceChipsProps<T>) {
   function move(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    const count = BUSINESS_TYPES.length;
+    const count = options.length;
     const next =
       event.key === "ArrowRight" || event.key === "ArrowDown"
         ? (index + 1) % count
@@ -37,10 +40,10 @@ export function BusinessTypeChips({
             : event.key === "End"
               ? count - 1
               : null;
-    const type = next === null ? undefined : BUSINESS_TYPES[next];
-    if (next === null || !type) return;
+    const option = next === null ? undefined : options[next];
+    if (next === null || option === undefined) return;
     event.preventDefault();
-    onChange(type);
+    onChange(option);
     event.currentTarget.parentElement?.querySelectorAll<HTMLElement>("[role=radio]")[next]?.focus();
   }
 
@@ -52,17 +55,17 @@ export function BusinessTypeChips({
       aria-describedby={describedBy}
       className="flex flex-wrap gap-2"
     >
-      {BUSINESS_TYPES.map((type, index) => {
-        const selected = type === value;
+      {options.map((option, index) => {
+        const selected = option === value;
         return (
           <button
-            key={type}
+            key={option}
             type="button"
             role="radio"
             aria-checked={selected}
             disabled={disabled}
             tabIndex={selected ? 0 : -1}
-            onClick={() => onChange(type)}
+            onClick={() => onChange(option)}
             onKeyDown={(event) => move(event, index)}
             className={cn(
               "duration-fast flex min-h-11 items-center justify-center rounded-full px-4 whitespace-nowrap transition-colors ease-standard",
@@ -73,7 +76,7 @@ export function BusinessTypeChips({
               disabled && "cursor-not-allowed text-text-disabled",
             )}
           >
-            {BUSINESS_TYPE_LABELS[type]}
+            {labels[option]}
           </button>
         );
       })}

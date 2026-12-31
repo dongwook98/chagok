@@ -77,6 +77,24 @@ describe("인증·매장 (e2e)", () => {
       expect(categories.every((c) => c.isDefault && c.archivedAt === null)).toBe(true);
     });
 
+    it("가입 직후 과세 유형은 unknown, 공제 대상은 재료비·임대료·공과금·소모품만 켜져 있어요", async () => {
+      const { session } = await signup();
+      const store = await ctx.prisma.store.findUniqueOrThrow({ where: { id: session.store.id } });
+      expect(store.taxType).toBe("unknown");
+      const categories = await ctx.prisma.expenseCategory.findMany({
+        where: { storeId: session.store.id },
+        orderBy: { sortOrder: "asc" },
+      });
+      expect(categories.map((c) => [c.name, c.vatDeductible])).toEqual([
+        ["재료비", true],
+        ["인건비", false],
+        ["임대료", true],
+        ["공과금", true],
+        ["소모품", true],
+        ["기타", false],
+      ]);
+    });
+
     it("DB에는 해시만 저장해요 (비밀번호·토큰 원문 없음)", async () => {
       const { cookie } = await signup();
       const user = await ctx.prisma.user.findUniqueOrThrow({ where: { email: SIGNUP.email } });
@@ -247,8 +265,31 @@ describe("인증·매장 (e2e)", () => {
         id: session.store.id,
         name: "민지네 카페",
         businessType: "cafe",
+        taxType: "unknown",
         defaultStartingCash: 0,
       });
+    });
+
+    it("PATCH는 과세 유형 하나만 보내도 바꾸고 다른 필드는 그대로예요", async () => {
+      const { cookie } = await signup();
+      await http()
+        .patch("/api/v1/store")
+        .set("Cookie", cookie)
+        .send({ defaultStartingCash: 5000 })
+        .expect(200);
+      const res = await http()
+        .patch("/api/v1/store")
+        .set("Cookie", cookie)
+        .send({ taxType: "simplified" })
+        .expect(200);
+      expect(StoreSchema.parse(res.body)).toMatchObject({
+        name: "민지네 카페",
+        businessType: "cafe",
+        taxType: "simplified",
+        defaultStartingCash: 5000,
+      });
+      const again = await http().get("/api/v1/store").set("Cookie", cookie).expect(200);
+      expect(again.body).toEqual(res.body);
     });
 
     it("PATCH는 보낸 필드만 바꿔요 (이름 공백 제거, 금액은 number)", async () => {
@@ -270,7 +311,13 @@ describe("인증·매장 (e2e)", () => {
 
     it("PATCH 검증 오류는 400이에요 (빈 본문·잘못된 값)", async () => {
       const { cookie } = await signup();
-      for (const body of [{}, { name: "" }, { defaultStartingCash: -1 }, { businessType: "x" }]) {
+      for (const body of [
+        {},
+        { name: "" },
+        { defaultStartingCash: -1 },
+        { businessType: "x" },
+        { taxType: "x" },
+      ]) {
         const res = await http()
           .patch("/api/v1/store")
           .set("Cookie", cookie)

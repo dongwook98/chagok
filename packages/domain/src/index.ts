@@ -58,6 +58,7 @@ export { byNewest, normalizeMemo } from "./rules/common";
 export {
   checkCanArchiveCategory,
   checkCategoryName,
+  defaultExpenseCategories,
   isDuplicateCategoryName,
   nextCategorySortOrder,
 } from "./rules/expense-categories";

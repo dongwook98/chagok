@@ -19,7 +19,17 @@ import { todayKst } from "@chagok/domain";
 import { createTestApp, type TestApp } from "./helpers/app";
 import { truncateAll } from "./helpers/db";
 
-type Owner = { cookie: string; storeId: string; categories: { id: string; name: string }[] };
+type Owner = {
+  cookie: string;
+  storeId: string;
+  categories: {
+    id: string;
+    name: string;
+    sortOrder: number;
+    isDefault: boolean;
+    vatDeductible: boolean;
+  }[];
+};
 
 describe("매출·지출·지출 카테고리 (e2e)", () => {
   let ctx: TestApp;
@@ -48,7 +58,7 @@ describe("매출·지출·지출 카테고리 (e2e)", () => {
     const categories = await ctx.prisma.expenseCategory.findMany({
       where: { storeId },
       orderBy: { sortOrder: "asc" },
-      select: { id: true, name: true },
+      select: { id: true, name: true, sortOrder: true, isDefault: true, vatDeductible: true },
     });
     return { cookie: cookie ?? "", storeId, categories };
   }
@@ -573,6 +583,7 @@ describe("매출·지출·지출 카테고리 (e2e)", () => {
         name: "포장재",
         sortOrder: 6,
         isDefault: false,
+        vatDeductible: false,
       });
     });
 
@@ -627,6 +638,41 @@ describe("매출·지출·지출 카테고리 (e2e)", () => {
 
       // 자기 이름 그대로 보내는 건 중복이 아니에요
       await patch(a, `/expense-categories/${expense.categoryId}`, { name: "원재료" }).expect(200);
+    });
+
+    it("PATCH: vatDeductible만 보내면 그것만 바뀌고, 이름을 바꿔도 값이 남아요", async () => {
+      const target = a.categories[0];
+      expect(target?.vatDeductible).toBe(true);
+      const res = await patch(a, `/expense-categories/${target?.id}`, {
+        vatDeductible: false,
+      }).expect(200);
+      expect(ExpenseCategoryEntitySchema.parse(res.body)).toEqual({
+        ...target,
+        vatDeductible: false,
+      });
+      const renamed = await patch(a, `/expense-categories/${target?.id}`, {
+        name: "원재료",
+      }).expect(200);
+      expect(ExpenseCategoryEntitySchema.parse(renamed.body)).toMatchObject({
+        name: "원재료",
+        vatDeductible: false,
+      });
+      // 이름만 보낸 쪽은 반대로 켜져 있던 값을 건드리지 않아요
+      const other = a.categories[2];
+      await patch(a, `/expense-categories/${other?.id}`, { name: "월세" }).expect(200);
+      const list = ExpenseCategoryListSchema.parse((await get(a, "/expense-categories")).body);
+      expect(list.items.find((c) => c.id === other?.id)?.vatDeductible).toBe(true);
+      expectError(
+        await patch(a, `/expense-categories/${target?.id}`, { vatDeductible: "yes" }),
+        400,
+        "VALIDATION_ERROR",
+      );
+      // 다른 매장 카테고리는 공제 대상도 바꿀 수 없어요
+      expectError(
+        await patch(b, `/expense-categories/${target?.id}`, { vatDeductible: true }),
+        404,
+        "NOT_FOUND",
+      );
     });
 
     it("PATCH: 검증 오류 400, 다른 카테고리 이름과 겹치면 409, 없거나 다른 매장·보관된 것은 404", async () => {
