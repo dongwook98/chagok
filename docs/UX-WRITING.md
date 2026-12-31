@@ -157,6 +157,7 @@ API `message`는 서버가 해요체로 내려줘요. UI는 아래 표의 문구
 | `LABEL.lowStock`           | 재고 부족                 | 배지                                   |
 | `LABEL.lowStock.remaining` | {quantity}{unit} 남았어요 | 예) "2L 남았어요", "2개 남았어요"      |
 | `LABEL.lowStock.min`       | 최소 {minQuantity}{unit}  | 보조 텍스트                            |
+| `LABEL.insights`           | 오늘의 한 줄              | 대시보드 인사이트 카드 제목            |
 | `LABEL.today`              | 오늘                      |                                        |
 | `LABEL.loading`            | 불러오고 있어요           | `LoadingState` 기본                    |
 | `LABEL.saving`             | 저장하고 있어요           | 버튼 `loading` 중 보조 라벨(`sr-only`) |

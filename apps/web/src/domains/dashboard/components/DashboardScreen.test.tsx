@@ -186,6 +186,37 @@ describe("DashboardScreen (기본 데이터)", () => {
   });
 });
 
+describe("DashboardScreen (오늘의 한 줄)", () => {
+  const weekday = {
+    kind: "weekdaySales",
+    tone: "positive",
+    message: "어제는 화요일치고 매출이 30% 높았어요",
+    detail: "지난 화요일 4번 평균 412,000원",
+  } as const;
+  const cashDiff = {
+    kind: "cashDiffPattern",
+    tone: "caution",
+    message: "최근 마감 5번 중 3번 현금이 모자랐어요",
+    detail: "모자란 금액 합계 12,000원",
+  } as const;
+
+  it("받은 순서대로 문장과 근거를, 오늘 매출보다 위에 보여줘요", () => {
+    renderScreen(seeded((base) => ({ ...base, insights: [weekday, cashDiff] })));
+    const heading = screen.getByRole("heading", { level: 2, name: "오늘의 한 줄" });
+    const rows = within(heading.closest("section") as HTMLElement).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent(weekday.message);
+    expect(rows[0]).toHaveTextContent(weekday.detail);
+    expect(rows[1]).toHaveTextContent(cashDiff.message);
+    expect(screen.getAllByRole("heading", { level: 2 })[0]).toBe(heading);
+  });
+
+  it("인사이트가 없으면 카드를 숨겨요", () => {
+    renderScreen(seeded((base) => ({ ...base, insights: [] })));
+    expect(screen.queryByRole("heading", { name: "오늘의 한 줄" })).not.toBeInTheDocument();
+  });
+});
+
 describe("DashboardScreen (구간 전환 시 공지)", () => {
   it("캐시된 다른 구간으로 바꿔도 옛 값 차이를 공지하지 않아요", async () => {
     const data7 = seeded();

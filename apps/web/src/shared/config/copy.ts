@@ -55,6 +55,7 @@ export const LABEL = {
   lowStock: "재고 부족",
   lowStockRemaining: (quantity: string) => `${quantity} 남았어요`,
   lowStockMin: (quantity: string) => `최소 ${quantity}`,
+  insights: "오늘의 한 줄",
   today: "오늘",
   loading: "불러오고 있어요",
   saving: "저장하고 있어요",
