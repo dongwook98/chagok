@@ -6,6 +6,7 @@ import { closingHandlers } from "./closings";
 import { dashboardHandler } from "./dashboard";
 import { expenseCategoryHandlers } from "./expense-categories";
 import { expensesHandlers } from "./expenses";
+import { fixedCostHandlers } from "./fixed-costs";
 import { healthHandler } from "./health";
 import { inventoryHandlers } from "./inventory";
 import { middlewareHandler } from "./middleware";
@@ -23,6 +24,7 @@ export const handlers: RequestHandler[] = [
   ...salesHandlers,
   ...expensesHandlers,
   ...expenseCategoryHandlers,
+  ...fixedCostHandlers,
   ...inventoryHandlers,
   ...closingHandlers,
   ...activitiesHandlers,

@@ -38,6 +38,17 @@ export async function insertSeedData(db: Db, storeId: string, data: SeedData): P
       vatDeductible: category.vatDeductible,
     })),
   });
+  // 만든 시각을 목록 순서(추가한 순서)로 고정해서 목업과 같은 순서로 읽혀요
+  const fixedCostBase = Date.now();
+  await db.fixedCost.createMany({
+    data: data.fixedCosts.map((cost, index) => ({
+      id: demoId(cost.id),
+      storeId,
+      name: cost.name,
+      amount: numberToBigint(cost.amount),
+      createdAt: new Date(fixedCostBase + index),
+    })),
+  });
   await db.salesEntry.createMany({
     data: data.salesEntries.map((entry) => ({
       id: demoId(entry.id),
@@ -148,7 +159,13 @@ export type SeedDemoResult = {
   email: string;
   storeName: string;
   counts: Record<
-    "sales" | "expenses" | "inventoryItems" | "stockAdjustments" | "closings" | "activities",
+    | "sales"
+    | "expenses"
+    | "fixedCosts"
+    | "inventoryItems"
+    | "stockAdjustments"
+    | "closings"
+    | "activities",
     number
   >;
 };
@@ -195,6 +212,7 @@ export async function seedDemoAccount(
     counts: {
       sales: data.salesEntries.length,
       expenses: data.expenses.length,
+      fixedCosts: data.fixedCosts.length,
       inventoryItems: data.inventoryItems.length,
       stockAdjustments: data.stockAdjustments.length,
       closings: data.closings.length,

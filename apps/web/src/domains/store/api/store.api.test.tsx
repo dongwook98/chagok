@@ -5,7 +5,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createQueryWrapper, setupMockApi } from "@/shared/test";
 import { toast } from "@/shared/ui";
 
+import { fixedCostKeys, fixedCostQueries } from "./fixed-costs.queries";
 import { storeKeys, storeQueries } from "./store.queries";
+import {
+  useAddFixedCost,
+  useDeleteFixedCost,
+  useUpdateFixedCost,
+} from "./use-fixed-cost-mutations";
 import { useReorderExpenseCategories } from "./use-reorder-expense-categories";
 import { useSetCategoryVatDeductible } from "./use-set-category-vat-deductible";
 import { useUpdateStore } from "./use-update-store";
@@ -171,5 +177,52 @@ describe("useReorderExpenseCategories", () => {
     });
     expect(error).toHaveBeenCalledTimes(1);
     expect(stale(client, ["expense-categories"])).toBe(true);
+  });
+});
+
+describe("월 고정비 쿼리·mutation", () => {
+  it("키는 [fixed-costs]이고 5분 staleTime이에요", () => {
+    expect(fixedCostKeys.all).toEqual(["fixed-costs"]);
+    expect(fixedCostQueries.list().queryKey).toEqual(["fixed-costs"]);
+    expect(fixedCostQueries.list().staleTime).toBe(300_000);
+  });
+
+  it("추가·수정·삭제는 토스트를 띄우고 fixed-costs만 무효화해요", async () => {
+    const success = vi.spyOn(toast, "success");
+    const { client, wrapper } = createQueryWrapper();
+    for (const key of [fixedCostKeys.all, ["expenses", "x"], ["dashboard", "x"], storeKeys.all]) {
+      client.setQueryData(key, { seeded: true });
+    }
+    const add = renderHook(() => useAddFixedCost(), { wrapper });
+    const created = await act(() => add.result.current.mutateAsync({ name: "청소", amount: 5000 }));
+    expect(created).toMatchObject({ name: "청소", amount: 5000 });
+    expect(success).toHaveBeenLastCalledWith("고정비를 추가했어요");
+
+    const update = renderHook(() => useUpdateFixedCost(), { wrapper });
+    await act(() => update.result.current.mutateAsync({ id: created.id, input: { amount: 6000 } }));
+    expect(success).toHaveBeenLastCalledWith("고정비를 수정했어요");
+
+    client.setQueryData(fixedCostKeys.all, { seeded: true });
+    const remove = renderHook(() => useDeleteFixedCost(), { wrapper });
+    await act(() => remove.result.current.mutateAsync(created.id));
+    expect(success).toHaveBeenLastCalledWith("고정비를 삭제했어요");
+    expect(stale(client, fixedCostKeys.all)).toBe(true);
+    expect(stale(client, ["expenses", "x"])).toBe(false);
+    expect(stale(client, ["dashboard", "x"])).toBe(false);
+    expect(stale(client, storeKeys.all)).toBe(false);
+  });
+
+  it("없는 id 삭제는 오류 토스트를 띄우고 목록은 그래도 무효화해요", async () => {
+    const error = vi.spyOn(toast, "error");
+    const { client, wrapper } = createQueryWrapper();
+    client.setQueryData(fixedCostKeys.all, { seeded: true });
+    const remove = renderHook(() => useDeleteFixedCost(), { wrapper });
+    await act(async () => {
+      await expect(remove.result.current.mutateAsync("nope")).rejects.toMatchObject({
+        code: "NOT_FOUND",
+      });
+    });
+    expect(error).toHaveBeenCalled();
+    expect(stale(client, fixedCostKeys.all)).toBe(true);
   });
 });

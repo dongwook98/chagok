@@ -15,7 +15,7 @@
 ## 모노레포 지도
 
 - `apps/web` — Next.js(App Router) + TypeScript + Tailwind. 도메인 폴더 구조 (`src/app, domains, shared`)
-- `apps/api` — NestJS 11 + Prisma 7 + PostgreSQL. API-SPEC의 업무 엔드포인트를 전부 구현했어요 (인증·매장·매출·지출·카테고리·재고·마감·대시보드·운영 기록, [002 계획](docs/exec-plans/completed/002-backend.md) 완료). 실행·테스트·시드는 [apps/api/README.md](apps/api/README.md). 테스트에 DB가 필요해서 `pnpm db:up` 먼저
+- `apps/api` — NestJS 11 + Prisma 7 + PostgreSQL. API-SPEC의 업무 엔드포인트를 전부 구현했어요 (인증·매장·매출·지출·카테고리·월 고정비·재고·마감·대시보드·운영 기록, [002 계획](docs/exec-plans/completed/002-backend.md) 완료). 실행·테스트·시드는 [apps/api/README.md](apps/api/README.md). 테스트에 DB가 필요해서 `pnpm db:up` 먼저
 - `packages/contracts` — 공유 Zod 스키마와 타입 (`@chagok/contracts`, 소스 직접 import)
 - `packages/domain` — 저장소와 무관한 비즈니스 규칙·집계·시드·날짜/금액 함수 (`@chagok/domain`, contracts만 의존). 목업 서버와 api가 같이 써요
 - `tests/parity` — 목업 서버와 실제 api를 같은 요청 시나리오로 비교하는 동등성 테스트 (`@chagok/parity-tests`, 두 서버를 HTTP로만 비교해서 web·api 코드를 import하지 않아요)

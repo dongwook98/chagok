@@ -19,10 +19,11 @@ describe("둘러보기", () => {
     await parity.call({ method: "GET", path: "/dashboard" });
     await parity.call({ method: "GET", path: `/sales?from=${day(-6)}&to=${TODAY}` });
     await parity.call({ method: "GET", path: "/inventory-items" });
+    await parity.call({ method: "GET", path: "/fixed-costs" });
     await parity.call({ method: "GET", path: "/store" });
   });
 
-  it("쓰기는 403 DEMO_READ_ONLY예요 (매출·지출·재고·매장, 검증 오류보다 먼저)", async () => {
+  it("쓰기는 403 DEMO_READ_ONLY예요 (매출·지출·재고·고정비·매장, 검증 오류보다 먼저)", async () => {
     await parity.call({
       method: "POST",
       path: "/sales",
@@ -32,6 +33,13 @@ describe("둘러보기", () => {
     await parity.call({ method: "DELETE", path: "/sales/unknown" });
     await parity.call({ method: "POST", path: "/expenses", body: {} });
     await parity.call({ method: "POST", path: "/inventory-items", body: {} });
+    await parity.call({
+      method: "POST",
+      path: "/fixed-costs",
+      body: { name: "인터넷", amount: 1_000 },
+    });
+    await parity.call({ method: "PATCH", path: "/fixed-costs/unknown", body: { amount: 1 } });
+    await parity.call({ method: "DELETE", path: "/fixed-costs/unknown" });
     await parity.call({ method: "PATCH", path: "/store", body: { name: "바꾼 이름" } });
   });
 

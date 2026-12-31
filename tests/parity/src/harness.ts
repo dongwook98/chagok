@@ -33,6 +33,7 @@ export function collectSeedIds(now: Date = new Date()): Set<string> {
   const data = createSeedDb(now);
   const groups: { id: string }[][] = [
     data.expenseCategories,
+    data.fixedCosts,
     data.salesEntries,
     data.expenses,
     data.inventoryItems,
@@ -40,6 +41,7 @@ export function collectSeedIds(now: Date = new Date()): Set<string> {
     data.activities,
     data.archived.expenseCategories,
     data.archived.inventoryItems,
+    data.archived.fixedCosts,
   ];
   return new Set(groups.flat().map((entity) => entity.id));
 }

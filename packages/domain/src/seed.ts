@@ -3,6 +3,7 @@ import type {
   Closing,
   Expense,
   ExpenseCategory,
+  FixedCost,
   InventoryItem,
   InventoryUnit,
   IsoDate,
@@ -98,13 +99,14 @@ export function createEmptyDb(): SeedData {
       defaultStartingCash: 0,
     },
     expenseCategories: createCategories(),
+    fixedCosts: [],
     salesEntries: [],
     expenses: [],
     inventoryItems: [],
     stockAdjustments: [],
     closings: [],
     activities: [],
-    archived: { expenseCategories: [], inventoryItems: [] },
+    archived: { expenseCategories: [], inventoryItems: [], fixedCosts: [] },
   };
 }
 
@@ -157,6 +159,15 @@ const ITEM_SEEDS: ItemSeed[] = [
   { name: "버터", unit: "kg", quantity: 4.25, minQuantity: 2 },
 ];
 
+/**
+ * 데모의 월 고정비. 월세·전기·수도는 이미 시드 지출에 있어서 일부러 빼요 (고정비와 지출에 둘 다 넣으면 두 번 빠져요).
+ */
+const FIXED_COST_SEEDS: Omit<FixedCost, "id">[] = [
+  { name: "인터넷·전화", amount: 44_000 },
+  { name: "화재보험", amount: 30_000 },
+  { name: "포스기 대여", amount: 33_000 },
+];
+
 const INGREDIENT_MEMOS = ["원두", "우유", "과일", "시럽", "빵 재료", "얼음"] as const;
 
 /**
@@ -174,6 +185,7 @@ export function createSeedDb(now: Date): SeedData {
     taxType: "general",
     defaultStartingCash: STARTING_CASH,
   };
+  db.fixedCosts = FIXED_COST_SEEDS.map((cost, index) => ({ id: `fc_${index + 1}`, ...cost }));
 
   const categoryByName = new Map(db.expenseCategories.map((c) => [c.name, c] as const));
   const activities: Omit<Activity, "id">[] = [];

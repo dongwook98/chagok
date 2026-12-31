@@ -83,6 +83,7 @@ describe("auth 목업 핸들러", () => {
     ]);
     expect(getScenario()).toBe("empty");
     expect(getDb().salesEntries).toHaveLength(0);
+    expect(getDb().fixedCosts).toEqual([]);
     expect(getDb().expenseCategories).toHaveLength(DEFAULT_EXPENSE_CATEGORIES.length);
   });
 

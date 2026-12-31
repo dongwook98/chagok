@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   ClosingSchema,
   ExpenseSchema,
+  FixedCostSchema,
   InventoryItemSchema,
   SalesEntrySchema,
 } from "@chagok/contracts";
@@ -28,6 +29,7 @@ describe("createSeedDb", () => {
     for (const item of db.inventoryItems)
       expect(InventoryItemSchema.safeParse(item).success).toBe(true);
     for (const closing of db.closings) expect(ClosingSchema.safeParse(closing).success).toBe(true);
+    for (const cost of db.fixedCosts) expect(FixedCostSchema.safeParse(cost).success).toBe(true);
   });
 
   it("30일 중 매출이 없는 날이 하루 있고 오늘·어제는 매출이 있어요", () => {
@@ -100,10 +102,28 @@ describe("createSeedDb", () => {
   });
 });
 
+describe("월 고정비 시드", () => {
+  it("데모에는 세 가지가 있고, 시드 지출의 월세·전기·수도와 겹치지 않아요", () => {
+    const db = createSeedDb(NOW);
+    expect(db.fixedCosts.map(({ name, amount }) => [name, amount])).toEqual([
+      ["인터넷·전화", 44_000],
+      ["화재보험", 30_000],
+      ["포스기 대여", 33_000],
+    ]);
+    expect(new Set(db.fixedCosts.map((cost) => cost.id)).size).toBe(3);
+    const memos = new Set(db.expenses.map((expense) => expense.memo));
+    for (const cost of db.fixedCosts) expect(memos.has(cost.name)).toBe(false);
+    expect(memos.has("월세")).toBe(true);
+    expect(db.archived.fixedCosts).toEqual([]);
+  });
+});
+
 describe("createEmptyDb", () => {
   it("기본 카테고리만 있고 비어 있어요", () => {
     const db = createEmptyDb();
     expect(db.expenseCategories).toHaveLength(6);
+    expect(db.fixedCosts).toEqual([]);
+    expect(db.archived.fixedCosts).toEqual([]);
     expect(db.store.taxType).toBe("unknown");
     expect(db.salesEntries).toEqual([]);
     expect(db.activities).toEqual([]);

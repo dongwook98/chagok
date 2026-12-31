@@ -52,7 +52,7 @@ export function ExpenseCategoryCard() {
       </div>
       {categories.isPending ? (
         <LoadingState className="py-6" />
-      ) : categories.isError ? (
+      ) : categories.isLoadingError ? (
         <ErrorState
           className="py-6"
           title={SETTINGS.loadError}

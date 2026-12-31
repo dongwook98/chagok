@@ -6,6 +6,7 @@ import {
   ClosingSchema,
   DashboardSchema,
   DEMO_ACCOUNT_EMAIL,
+  FixedCostListSchema,
   SESSION_COOKIE,
   SessionSchema,
 } from "@chagok/contracts";
@@ -76,6 +77,17 @@ describe("개발 시드 (e2e)", () => {
     expect(actual.lowStock).toHaveLength(4);
   });
 
+  it("월 고정비가 목업 시드와 같은 순서로 들어가요", async () => {
+    await seedDemoAccount(ctx.prisma, now);
+    const cookie = await loginDemo();
+    const res = await http().get("/api/v1/fixed-costs").set("Cookie", cookie).expect(200);
+    const items = FixedCostListSchema.parse(res.body).items;
+    expect(items.map(({ name, amount }) => ({ name, amount }))).toEqual(
+      expected.fixedCosts.map(({ name, amount }) => ({ name, amount })),
+    );
+    expect(items).toHaveLength(3);
+  });
+
   it("재고 목록이 목업과 같은 순서(추가한 순서)예요", async () => {
     await seedDemoAccount(ctx.prisma, now);
     const cookie = await loginDemo();
@@ -130,6 +142,7 @@ describe("개발 시드 (e2e)", () => {
     expect(await ctx.prisma.stockAdjustment.count()).toBe(expected.stockAdjustments.length);
     expect(await ctx.prisma.dailyClosing.count()).toBe(expected.closings.length);
     expect(await ctx.prisma.expenseCategory.count()).toBe(expected.expenseCategories.length);
+    expect(await ctx.prisma.fixedCost.count()).toBe(expected.fixedCosts.length);
   });
 
   it("다시 실행하면 데모 계정의 이전 세션·변경은 지워지고, 다른 계정은 그대로예요", async () => {

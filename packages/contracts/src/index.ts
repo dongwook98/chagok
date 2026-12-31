@@ -4,6 +4,7 @@ export * from "./closing.contract";
 export * from "./common.contract";
 export * from "./dashboard.contract";
 export * from "./expenses.contract";
+export * from "./fixed-costs.contract";
 export * from "./input-fields";
 export * from "./inventory.contract";
 export * from "./primitives";

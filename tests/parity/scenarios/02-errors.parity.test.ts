@@ -48,6 +48,7 @@ describe("쿠키 없음 (401)", () => {
     ["/store"],
     ["/dashboard"],
     ["/expense-categories"],
+    ["/fixed-costs"],
     ["/inventory-items"],
     ["/activities"],
     [`/closings/${TODAY}`],
@@ -64,6 +65,7 @@ describe("쿠키 없음 (401)", () => {
     ["POST", "/sales"],
     ["POST", "/expenses"],
     ["POST", "/expense-categories"],
+    ["POST", "/fixed-costs"],
     ["POST", "/inventory-items"],
     ["PATCH", "/store"],
   ])("%s %s (잘못된 본문)", async (method, path) => {
@@ -136,6 +138,14 @@ describe("없는 id (NOT_FOUND)", () => {
 
   it("DELETE /expense-categories/:id", async () => {
     await parity.call({ method: "DELETE", path: `/expense-categories/${missing}` });
+  });
+
+  it("PATCH /fixed-costs/:id", async () => {
+    await parity.call({ method: "PATCH", path: `/fixed-costs/${missing}`, body: { amount: 1000 } });
+  });
+
+  it("DELETE /fixed-costs/:id", async () => {
+    await parity.call({ method: "DELETE", path: `/fixed-costs/${missing}` });
   });
 
   it("PATCH /inventory-items/:id", async () => {
@@ -256,6 +266,30 @@ describe("쓰기 검증 오류 (본문)", () => {
     ["공제 대상이 불리언이 아님", { vatDeductible: "yes" }],
   ])("PATCH /expense-categories/:id — %s", async (_label, body) => {
     await parity.call({ method: "PATCH", path: "/expense-categories/no-such-id", body });
+  });
+
+  it.each([
+    ["빈 본문", {}],
+    ["빈 이름", { name: "", amount: 1000 }],
+    ["공백 이름", { name: "   ", amount: 1000 }],
+    ["21자", { name: "가".repeat(21), amount: 1000 }],
+    ["금액 없음", { name: "인터넷" }],
+    ["금액 0", { name: "인터넷", amount: 0 }],
+    ["금액 음수", { name: "인터넷", amount: -1 }],
+    ["금액 소수", { name: "인터넷", amount: 1.5 }],
+    ["금액 문자열", { name: "인터넷", amount: "1000" }],
+    ["금액 상한 초과", { name: "인터넷", amount: 10_000_000_000 }],
+  ])("POST /fixed-costs — %s", async (_label, body) => {
+    await parity.call({ method: "POST", path: "/fixed-costs", body });
+  });
+
+  it.each([
+    ["바꿀 필드 없음", {}],
+    ["빈 이름", { name: " " }],
+    ["금액 0", { amount: 0 }],
+    ["금액 상한 초과", { amount: 10_000_000_000 }],
+  ])("PATCH /fixed-costs/:id — %s", async (_label, body) => {
+    await parity.call({ method: "PATCH", path: "/fixed-costs/no-such-id", body });
   });
 
   it.each([

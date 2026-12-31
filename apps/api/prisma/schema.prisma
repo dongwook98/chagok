@@ -85,6 +85,7 @@ model Store {
   salesEntries        SalesEntry[]
   expenseCategories   ExpenseCategory[]
   expenses            Expense[]
+  fixedCosts          FixedCost[]
   inventoryItems      InventoryItem[]
   dailyClosings       DailyClosing[]
   activities          Activity[]
@@ -139,6 +140,20 @@ model Expense {
 
   @@index([storeId, businessDate])
   @@index([storeId, categoryId])
+}
+
+// 월 고정비. 금액을 바꾸면 이번 달 1일부터 적용되고 이력은 남기지 않아요 (DATA-MODEL 3.12)
+model FixedCost {
+  id         String    @id @default(cuid())
+  storeId    String
+  name       String
+  amount     BigInt
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  store      Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
 }
 
 model InventoryItem {

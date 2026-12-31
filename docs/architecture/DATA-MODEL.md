@@ -11,6 +11,7 @@ erDiagram
   Store ||--o{ SalesEntry : has
   Store ||--o{ ExpenseCategory : has
   Store ||--o{ Expense : has
+  Store ||--o{ FixedCost : has
   Store ||--o{ InventoryItem : has
   Store ||--o{ DailyClosing : has
   Store ||--o{ Activity : has
@@ -64,6 +65,13 @@ erDiagram
     string categoryId FK
     int amount
     string memo
+  }
+  FixedCost {
+    string id PK
+    string storeId FK
+    string name
+    int amount
+    datetime archivedAt
   }
   InventoryItem {
     string id PK
@@ -283,6 +291,22 @@ erDiagram
 - **카테고리 이름 유일성**: 보관되지 않은 카테고리(`archivedAt IS NULL`) 사이에서 `(storeId, name)`이 유일해요. Prisma 스키마로 표현할 수 없는 부분 유니크 인덱스라 마이그레이션에 직접 적었어요 (`ExpenseCategory_storeId_name_active_key`). 서비스는 이 제약 위반(`P2002`)도 `CONFLICT`로 바꿔요.
 - 스키마 원본은 `apps/api/prisma/schema.prisma`예요. 바꿀 때 이 문서도 같이 고쳐요.
 
+### 3.12 FixedCost (월 고정비)
+
+| 필드                  | 타입      | 제약     | 비고                                            |
+| --------------------- | --------- | -------- | ----------------------------------------------- |
+| id                    | string    | PK       |                                                 |
+| storeId               | string    | FK       | Store 삭제 시 같이 삭제. 인덱스 `(storeId)`     |
+| name                  | string    | 1~20자   | 같은 이름도 허용해요 (유일하지 않음)            |
+| amount                | int       | > 0      | 매달 나가는 금액, ≤ 9,999,999,999 (DB는 BigInt) |
+| archivedAt            | datetime? |          | 삭제 = 보관                                     |
+| createdAt / updatedAt | datetime  | not null | 목록은 `createdAt`, `id` 오름차순 (등록한 순서) |
+
+- 월세·전기·수도처럼 지출에 따로 적는 돈은 넣지 않는 항목이에요 (넣으면 "남은 돈"에서 두 번 빠져요, 004 C3). 자동으로 지출을 만들지 않고, 결제일·지출과의 겹침 검사도 없어요.
+- **금액을 바꾸면 이번 달 1일부터 적용돼요.** 금액 이력은 남기지 않아서(`updatedAt`만 갱신) 지난 달도 지금 금액으로 계산해요. 삭제(보관)도 같아요. 이 의미를 C3의 계산이 따라요.
+- 운영 기록(`Activity`)은 남기지 않아요 (카테고리와 같아요).
+- 마이그레이션 `20261231100000_fixed_costs`. 기존 매장은 고정비가 없는 상태로 시작해요.
+
 ## 4. 파생 값
 
 | 값                 | 계산                                                                    |
@@ -302,16 +326,17 @@ erDiagram
 
 `packages/contracts/src/`에 도메인당 `*.contract.ts` 하나예요. ✅는 만들어 둔 것이고, 나머지는 해당 슬라이스에서 추가해요.
 
-| 엔티티                         | 파일                                                                                       | 상태 |
-| ------------------------------ | ------------------------------------------------------------------------------------------ | ---- |
-| Store                          | `store.contract.ts` (`StoreSchema`)                                                        | ✅   |
-| User                           | `auth.contract.ts`                                                                         |      |
-| SalesEntry                     | `sales.contract.ts` (`SalesEntrySchema`, `SalesByMethodSchema`)                            | ✅   |
-| Expense, ExpenseCategory       | `expenses.contract.ts` (`ExpenseSchema`, `ExpenseCategoryEntitySchema`)                    | ✅   |
-| InventoryItem, StockAdjustment | `inventory.contract.ts` (`InventoryItemSchema`, `StockAdjustmentSchema`, `QuantitySchema`) | ✅   |
-| DailyClosing                   | `closing.contract.ts` (`ClosingSchema`, API 모양: `date`·`open` 포함)                      | ✅   |
-| Activity                       | `activity.contract.ts` (`ActivitySchema`)                                                  | ✅   |
-| 대시보드 응답·쿼리             | `dashboard.contract.ts` (`DashboardSchema`, `DashboardQuerySchema`)                        | ✅   |
+| 엔티티                         | 파일                                                                                                      | 상태 |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------- | ---- |
+| Store                          | `store.contract.ts` (`StoreSchema`)                                                                       | ✅   |
+| User                           | `auth.contract.ts`                                                                                        |      |
+| SalesEntry                     | `sales.contract.ts` (`SalesEntrySchema`, `SalesByMethodSchema`)                                           | ✅   |
+| Expense, ExpenseCategory       | `expenses.contract.ts` (`ExpenseSchema`, `ExpenseCategoryEntitySchema`)                                   | ✅   |
+| FixedCost                      | `fixed-costs.contract.ts` (`FixedCostSchema`, `CreateFixedCostInputSchema`, `UpdateFixedCostInputSchema`) | ✅   |
+| InventoryItem, StockAdjustment | `inventory.contract.ts` (`InventoryItemSchema`, `StockAdjustmentSchema`, `QuantitySchema`)                | ✅   |
+| DailyClosing                   | `closing.contract.ts` (`ClosingSchema`, API 모양: `date`·`open` 포함)                                     | ✅   |
+| Activity                       | `activity.contract.ts` (`ActivitySchema`)                                                                 | ✅   |
+| 대시보드 응답·쿼리             | `dashboard.contract.ts` (`DashboardSchema`, `DashboardQuerySchema`)                                       | ✅   |
 
 - 지금은 엔티티(응답) 스키마만 있어요. `Create*Input`·`Update*Input`은 각 슬라이스에서 추가해요.
 - 응답에는 `storeId`·`archivedAt`·`passwordHash`를 싣지 않아요 (단일 매장, 보관된 항목은 목록에서 빠져요). `archivedAt`은 보관 기능을 만들 때 DB 쪽 타입에만 더해요.

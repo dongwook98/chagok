@@ -45,17 +45,18 @@
 
 ## 2. 엔드포인트 요약
 
-| 영역       | 메서드·경로                                                                                      |
-| ---------- | ------------------------------------------------------------------------------------------------ |
-| Auth       | `POST /auth/signup` `POST /auth/login` `POST /auth/demo` `POST /auth/logout` `GET /auth/me`      |
-| Store      | `GET /store` `PATCH /store`                                                                      |
-| Dashboard  | `GET /dashboard`                                                                                 |
-| Sales      | `GET /sales` `POST /sales` `PATCH /sales/:id` `DELETE /sales/:id` `GET /sales/summary`           |
-| Expenses   | `GET /expenses` `POST /expenses` `PATCH /expenses/:id` `DELETE /expenses/:id`                    |
-| Categories | `GET /expense-categories` `POST` `PATCH /:id` `DELETE /:id`                                      |
-| Inventory  | `GET /inventory-items` `POST` `PATCH /:id` `DELETE /:id` `POST /inventory-items/:id/adjustments` |
-| Closings   | `GET /closings/:date` `POST /closings/:date` `POST /closings/:date/reopen`                       |
-| Activities | `GET /activities`                                                                                |
+| 영역        | 메서드·경로                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------------ |
+| Auth        | `POST /auth/signup` `POST /auth/login` `POST /auth/demo` `POST /auth/logout` `GET /auth/me`      |
+| Store       | `GET /store` `PATCH /store`                                                                      |
+| Dashboard   | `GET /dashboard`                                                                                 |
+| Sales       | `GET /sales` `POST /sales` `PATCH /sales/:id` `DELETE /sales/:id` `GET /sales/summary`           |
+| Expenses    | `GET /expenses` `POST /expenses` `PATCH /expenses/:id` `DELETE /expenses/:id`                    |
+| Categories  | `GET /expense-categories` `POST` `PATCH /:id` `DELETE /:id`                                      |
+| Fixed costs | `GET /fixed-costs` `POST` `PATCH /:id` `DELETE /:id`                                             |
+| Inventory   | `GET /inventory-items` `POST` `PATCH /:id` `DELETE /:id` `POST /inventory-items/:id/adjustments` |
+| Closings    | `GET /closings/:date` `POST /closings/:date` `POST /closings/:date/reopen`                       |
+| Activities  | `GET /activities`                                                                                |
 
 ## 3. Auth
 
@@ -260,6 +261,28 @@ api는 프로세스 메모리에서 세요(인스턴스 하나 기준, 재시작
 
 오류: 이름 중복 → `CONFLICT`, 마지막 남은 카테고리 보관 → `CONFLICT` ("카테고리는 하나 이상 있어야 해요"). 과거 지출 조회는 `categoryName`으로 보관된 이름을 유지해요.
 
+## 8.1 Fixed costs (월 고정비)
+
+| 엔드포인트                | contracts 스키마                                    |
+| ------------------------- | --------------------------------------------------- |
+| `GET /fixed-costs`        | `FixedCostSchema[]` (보관 제외, 등록한 순서)        |
+| `POST /fixed-costs`       | `CreateFixedCostInputSchema` → 201                  |
+| `PATCH /fixed-costs/:id`  | `UpdateFixedCostInputSchema` (보낸 필드만 바뀌어요) |
+| `DELETE /fixed-costs/:id` | 보관, 204                                           |
+
+```json
+// POST 요청
+{ "name": "화재보험", "amount": 30000 }
+// 응답
+{ "id": "fc_2", "name": "화재보험", "amount": 30000 }
+// PATCH 요청 (보낸 필드만 바뀌어요)
+{ "amount": 35000 }
+```
+
+목록 응답은 `{ "items": [...] }`이고 `createdAt` 오름차순(같은 시각이면 `id` 순)이라 등록한 순서예요. `name`은 앞뒤 공백을 지운 1~20자이고 같은 이름도 허용해요. `amount`는 0보다 큰 정수, ≤ 9,999,999,999예요 (지출 금액과 같은 규칙). 오류: 검증 실패·바꿀 필드 없음 → `VALIDATION_ERROR`(`details` 경로 `name`·`amount`), 없거나 이미 보관됐거나 다른 매장의 id → `NOT_FOUND` (PATCH·DELETE 모두). 쓰기는 둘러보기(데모) 세션에서 `DEMO_READ_ONLY`예요. 운영 기록은 남기지 않아요.
+
+**금액을 바꾸면 이번 달 1일부터 적용돼요.** 금액 이력은 남기지 않아요. 지출에 따로 적는 돈(월세 등)은 넣지 않아요 (두 번 계산돼요). 자동 지출 입력·결제일·겹침 검사는 없어요. 합계·"남은 돈" 계산은 대시보드 C3(004)에서 해요.
+
 ## 9. Inventory
 
 | 엔드포인트                              | contracts 스키마                                               |
@@ -358,7 +381,7 @@ api는 프로세스 메모리에서 세요(인스턴스 하나 기준, 재시작
 | 세션                      | 로그인·가입은 입력과 관계없이 성공, 쿠키 플래그로 로그인 상태 표시. 시도 횟수 제한(3절)은 api와 같은 규칙으로 세요                                                                                                                                                                                                                                     |
 | 규칙                      | `DAY_CLOSED`, `INSUFFICIENT_STOCK`, 카테고리 중복·마지막 보관 등 도메인 규칙도 mock에서 똑같이 적용해요                                                                                                                                                                                                                                                |
 | 구현 범위 (입력 기초)     | 이 명세의 모든 엔드포인트(인증·매장·대시보드·매출·지출·카테고리·재고·마감·`GET /activities`)가 구현돼 있어요. 비즈니스 규칙은 `@chagok/domain`(`packages/domain`), `shared/mocks/operations/`는 메모리 DB를 읽고 쓰며 그 규칙을 부르는 저장소 어댑터, 라우팅은 `handlers/`(리소스마다 파일)예요                                                        |
-| 목록 응답                 | 모든 목록은 `{ items }` 객체예요 (`/sales`, `/expenses`, `/expense-categories`, `/inventory-items`). `lowStock`은 쿼리 문자열 `true`/`false`                                                                                                                                                                                                           |
+| 목록 응답                 | 모든 목록은 `{ items }` 객체예요 (`/sales`, `/expenses`, `/expense-categories`, `/fixed-costs`, `/inventory-items`). `lowStock`은 쿼리 문자열 `true`/`false`                                                                                                                                                                                           |
 | 오류 세부                 | 검증 실패는 `VALIDATION_ERROR` + `details[{ path, message }]`. 카테고리 이름 중복은 `CONFLICT` "이미 있는 카테고리예요"(`details` 경로 `name`), 마지막 카테고리 보관은 `CONFLICT` "카테고리는 하나 이상 있어야 해요". 지출 카테고리는 삭제 대신 보관(`archived`)하고, 이름을 바꾸면 지난 지출의 `categoryName`도 바뀌어요. 재고 조정은 마감과 무관해요 |
 | 전환                      | M2: Next rewrites 대상(`API_ORIGIN`)을 NestJS로. UI 코드 변경 없음 (로컬은 `pnpm dev:full`, 완료: 8개 화면을 실제 api로 확인). 목적지는 `next build` 때 굳어져서 `API_ORIGIN`은 빌드와 실행 양쪽에 설정해요                                                                                                                                            |
 | `GET /health`             | `{ ok: true, serverTime }` (`HealthSchema`). 목업은 서버 prefetch·hydrate 경로 확인용, api는 DB에 `SELECT 1`까지 해서 실패하면 `INTERNAL` 500이에요. 가동률 감시·컨테이너 HEALTHCHECK가 불러요 ([RUNBOOK](../ops/RUNBOOK.md))                                                                                                                          |
