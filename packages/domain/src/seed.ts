@@ -30,6 +30,18 @@ const UNCLOSED_OFFSETS = [14];
 /** 마감했다가 다시 연 날 */
 const REOPENED_OFFSET = 6;
 const STARTING_CASH = 50_000;
+/**
+ * 데모에서 "오늘의 한 줄"이 날짜와 상관없이 보이게 고정한 값 (규칙은 insights.ts).
+ * 어제 매출은 지난 같은 요일 평균의 1.3배, 최근 마감 5번(쉰 날·다시 연 날 제외) 중 3번은 현금이 모자라요.
+ */
+const YESTERDAY_SALES_RATIO = 1.3;
+const RECENT_CASH_DIFFS = new Map([
+  [1, -1000],
+  [2, -2000],
+  [4, 0],
+  [5, -1000],
+  [7, 0],
+]);
 
 /** mulberry32. 같은 seed면 같은 수열이에요 */
 function createRng(seed: number) {
@@ -97,6 +109,19 @@ function salesSummary(entry: SalesEntry): string {
     return `${PAYMENT_METHOD_LABELS[only]} 매출 ${formatWon(entry[only])}을 입력했어요`;
   }
   return `매출 ${formatWon(entry.total)}을 입력했어요`;
+}
+
+/** 하루 매출 합계가 `target`에 가깝도록 결제수단별 금액을 같은 비율로 조정해요 */
+function scaleEntries(entries: SalesEntry[], target: number): SalesEntry[] {
+  const ratio = target / entries.reduce((sum, entry) => sum + entry.total, 0);
+  const scale = (amount: number, unit: number) => Math.round((amount * ratio) / unit) * unit;
+  return entries.map((entry) => {
+    const card = scale(entry.card, 100);
+    const cash = scale(entry.cash, 1000);
+    const transfer = scale(entry.transfer, 1000);
+    const delivery = scale(entry.delivery, 1000);
+    return { ...entry, card, cash, transfer, delivery, total: card + cash + transfer + delivery };
+  });
 }
 
 type ItemSeed = {
@@ -194,7 +219,7 @@ export function createSeedDb(now: Date): SeedData {
           ...(isWeekend || rng.chance(0.4) ? [{ at: kstTimestamp(date, 19, rng.int(0, 59)) }] : []),
         ];
     const scale = isWeekend ? 1.4 : 1;
-    const dayEntries: SalesEntry[] = slots.map(({ at }) => {
+    let dayEntries: SalesEntry[] = slots.map(({ at }) => {
       const card = Math.round((rng.int(25, 90) * 1000 * scale) / 100) * 100;
       const cash = rng.chance(0.85) ? rng.int(8, 40) * 1000 : 0;
       const transfer = rng.chance(0.3) ? rng.int(10, 30) * 1000 : 0;
@@ -213,6 +238,16 @@ export function createSeedDb(now: Date): SeedData {
         updatedAt: at,
       };
     });
+    if (daysAgo === 1) {
+      const sameWeekdays = [1, 2, 3, 4].map((week) => addDays(date, -7 * week));
+      const baseline = db.salesEntries
+        .filter((entry) => sameWeekdays.includes(entry.businessDate))
+        .reduce((sum, entry) => sum + entry.total, 0);
+      dayEntries = scaleEntries(
+        dayEntries,
+        (baseline / sameWeekdays.length) * YESTERDAY_SALES_RATIO,
+      );
+    }
     for (const entry of dayEntries) {
       db.salesEntries.push(entry);
       activities.push({
@@ -241,7 +276,9 @@ export function createSeedDb(now: Date): SeedData {
     if (isToday || UNCLOSED_OFFSETS.includes(daysAgo)) continue;
     const cash = dayEntries.reduce((sum, entry) => sum + entry.cash, 0);
     const cashExpected = STARTING_CASH + cash;
-    const cashCounted = cashExpected + rng.pick([0, 0, 0, -1000, -2000, 500]);
+    // 고정한 날도 난수는 뽑아서 다른 날의 값이 밀리지 않게 해요
+    const randomDiff = rng.pick([0, 0, 0, -1000, -2000, 500]);
+    const cashCounted = cashExpected + (RECENT_CASH_DIFFS.get(daysAgo) ?? randomDiff);
     const closedAt = kstTimestamp(date, 22, 0);
     const reopened = daysAgo === REOPENED_OFFSET;
     const closing: Closing = {

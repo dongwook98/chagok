@@ -8,6 +8,7 @@ import {
 } from "@chagok/contracts";
 
 import { buildDashboard } from "./dashboard";
+import { addDays } from "./date";
 import { createEmptyDb, createSeedDb } from "./seed";
 
 // KST 2026-12-18 14:30
@@ -81,6 +82,21 @@ describe("createSeedDb", () => {
     expect(dashboard.closing.status).toBe("open");
     expect(dashboard.salesTrend.some((point) => point.total === 0)).toBe(true);
     expect(dashboard.recentActivities).toHaveLength(5);
+  });
+
+  it("어느 날짜에 시드해도 오늘의 한 줄이 두 개 나와요 (1년)", () => {
+    for (let offset = 0; offset < 366; offset += 1) {
+      const date = addDays("2026-12-18", offset);
+      const seeded = createSeedDb(new Date(`${date}T14:30:00+09:00`));
+      const { insights } = buildDashboard(seeded, { date, range: 7 });
+      expect(
+        insights.map(({ kind, tone }) => [kind, tone]),
+        date,
+      ).toEqual([
+        ["weekdaySales", "positive"],
+        ["cashDiffPattern", "caution"],
+      ]);
+    }
   });
 });
 
