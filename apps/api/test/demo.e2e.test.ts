@@ -83,7 +83,7 @@ describe("둘러보기 (e2e, DEMO_ENABLED=1)", () => {
     expect(await ctx.prisma.user.count({ where: { email: DEMO_ACCOUNT_EMAIL } })).toBe(1);
   });
 
-  it("쓰기 요청은 모두 403 DEMO_READ_ONLY예요 (매출·지출·재고·마감·매장·카테고리)", async () => {
+  it("쓰기 요청은 모두 403 DEMO_READ_ONLY예요 (매출·지출·재고·마감·매장·카테고리·고정비)", async () => {
     const cookie = await enterDemo();
     const day = todayKst();
     const writes = [
@@ -95,6 +95,9 @@ describe("둘러보기 (e2e, DEMO_ENABLED=1)", () => {
       http().post(`/api/v1/closings/${day}`).send({}),
       http().patch("/api/v1/store").send({ name: "바꾼 이름" }),
       http().post("/api/v1/expense-categories").send({ name: "새 카테고리" }),
+      http().post("/api/v1/fixed-costs").send({ name: "새 고정비", amount: 1000 }),
+      http().patch("/api/v1/fixed-costs/anything").send({ amount: 1 }),
+      http().delete("/api/v1/fixed-costs/anything"),
     ];
     for (const pending of writes) {
       const res = await pending.set("Cookie", cookie).expect(403);
@@ -113,6 +116,7 @@ describe("둘러보기 (e2e, DEMO_ENABLED=1)", () => {
     }
     await http().get(`/api/v1/closings/${day}`).set("Cookie", cookie).expect(200);
     await http().get("/api/v1/inventory-items").set("Cookie", cookie).expect(200);
+    await http().get("/api/v1/fixed-costs").set("Cookie", cookie).expect(200);
     await http().get("/api/v1/activities").set("Cookie", cookie).expect(200);
   });
 

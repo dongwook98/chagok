@@ -43,6 +43,7 @@ describe("빈 매장 조회", () => {
       path: "/expense-categories",
       capture: { cat1: "items.0.id" },
     });
+    await parity.call({ method: "GET", path: "/fixed-costs" });
     await parity.call({ method: "GET", path: "/inventory-items" });
     await parity.call({ method: "GET", path: "/inventory-items?lowStock=true" });
     await parity.call({ method: "GET", path: `/closings/${TODAY}` });

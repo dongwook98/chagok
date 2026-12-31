@@ -3,6 +3,7 @@ import type {
   Closing,
   Expense,
   ExpenseCategory,
+  FixedCost,
   InventoryItem,
   SalesEntry,
   StockAdjustment,
@@ -16,6 +17,8 @@ import type {
 export type SeedData = {
   store: Store;
   expenseCategories: ExpenseCategory[];
+  /** 월 고정비 (보관 제외, 등록한 순서) */
+  fixedCosts: FixedCost[];
   salesEntries: SalesEntry[];
   expenses: Expense[];
   inventoryItems: InventoryItem[];
@@ -23,6 +26,10 @@ export type SeedData = {
   /** 저장된 마감만 (`closed`·`reopened`). 기록이 없는 날은 `open`이에요 */
   closings: Closing[];
   activities: Activity[];
-  /** 보관(삭제)된 카테고리·품목. 응답에는 싣지 않고, 이름 중복·"삭제한 카테고리" 판정에만 써요 */
-  archived: { expenseCategories: ExpenseCategory[]; inventoryItems: InventoryItem[] };
+  /** 보관(삭제)된 카테고리·품목·고정비. 응답에는 싣지 않고, 이름 중복·"삭제한 카테고리" 판정과 id 번호 매기기에만 써요 */
+  archived: {
+    expenseCategories: ExpenseCategory[];
+    inventoryItems: InventoryItem[];
+    fixedCosts: FixedCost[];
+  };
 };

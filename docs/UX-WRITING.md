@@ -70,6 +70,7 @@
 | `BTN.addExpense`                        | 지출 입력                                      |
 | `BTN.adjustStock`                       | 재고 조정                                      |
 | `BTN.addItem`                           | 품목 추가                                      |
+| `BTN.addFixedCost`                      | 고정비 추가                                    |
 | `BTN.closeDay`                          | 마감하기                                       |
 | `BTN.closeDayAgain`                     | 다시 마감하기                                  |
 | `BTN.reopen`                            | 마감 다시 열기                                 |
@@ -133,6 +134,8 @@ API `message`는 서버가 해요체로 내려줘요. UI는 아래 표의 문구
 | `VAL.memo.max`                  | 메모                  | ≤ 200자                  | 메모는 200자까지 쓸 수 있어요                                         |
 | `VAL.categoryName.required`     | 카테고리 이름         | 필수                     | 이름을 입력해 주세요                                                  |
 | `VAL.categoryName.max`          | 카테고리 이름         | 1~20자                   | 이름은 20자까지 쓸 수 있어요                                          |
+| `VAL.fixedCostName.required`    | 고정비 이름           | 필수                     | 이름을 입력해 주세요                                                  |
+| `VAL.fixedCostName.max`         | 고정비 이름           | 1~20자                   | 이름은 20자까지 쓸 수 있어요                                          |
 | `VAL.itemName.required`         | 품목 이름             | 필수                     | 품목 이름을 입력해 주세요                                             |
 | `VAL.itemName.max`              | 품목 이름             | 1~30자                   | 품목 이름은 30자까지 쓸 수 있어요                                     |
 | `VAL.unit.required`             | 단위                  | 개·kg·L 중 선택          | 단위를 선택해 주세요                                                  |
@@ -180,45 +183,49 @@ API `message`는 서버가 해요체로 내려줘요. UI는 아래 표의 문구
 
 `EmptyState`의 `title` / `description` / `action`. 필터 결과가 없는 경우(`.filtered`)는 액션 없이 필터를 바꾸라고 안내해요.
 
-| 키                           | title                                                                      | description                              | action                          |
-| ---------------------------- | -------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------- |
-| `EMPTY.dashboard`            | 아직 기록이 없어요                                                         | 오늘 첫 매출을 입력해 보세요             | 매출 입력                       |
-| `EMPTY.dashboard.trend`      | 아직 매출 기록이 없어요                                                    | 매출을 입력하면 추이가 그려져요          | 매출 입력                       |
-| `EMPTY.dashboard.categories` | 이번 달 지출이 없어요                                                      | 지출을 입력하면 카테고리별로 보여드려요  | 지출 입력                       |
-| `EMPTY.dashboard.lowStock`   | 재고가 모두 충분해요                                                       | 최소 수량보다 적어지면 여기에 알려드려요 | -                               |
-| `EMPTY.dashboard.activity`   | 아직 운영 기록이 없어요                                                    | 입력하거나 마감하면 여기에 쌓여요        | -                               |
-| `EMPTY.sales`                | 아직 매출 기록이 없어요                                                    | 오늘 첫 매출을 입력해 보세요             | 매출 입력                       |
-| `EMPTY.sales.filtered`       | 이 기간에는 매출이 없어요                                                  | 기간을 바꿔 보세요                       | -                               |
-| `EMPTY.expenses`             | 아직 지출 기록이 없어요                                                    | 오늘 쓴 비용을 기록해 보세요             | 지출 입력                       |
-| `EMPTY.expenses.filtered`    | 조건에 맞는 지출이 없어요                                                  | 기간이나 카테고리를 바꿔 보세요          | -                               |
-| `EMPTY.inventory`            | 아직 등록한 품목이 없어요                                                  | 자주 확인하는 재료부터 등록해 보세요     | 품목 추가                       |
-| `EMPTY.inventory.lowStock`   | 재고 부족 품목이 없어요                                                    | 모든 품목이 최소 수량 이상이에요         | -                               |
-| `EMPTY.stockPicker`          | 등록한 품목이 없어요                                                       | 먼저 재고 화면에서 품목을 추가해 주세요  | 품목 추가 (재고 화면으로)       |
-| `EMPTY.closing.noRecords`    | 오늘 입력한 기록이 없어요 (지난 날짜는 "{M월 D일}에 입력한 기록이 없어요") | 기록이 없어도 마감할 수 있어요           | - (인라인 안내, 마감 버튼 유지) |
+| 키                           | title                                                                      | description                              | action                                    |
+| ---------------------------- | -------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------- |
+| `EMPTY.dashboard`            | 아직 기록이 없어요                                                         | 오늘 첫 매출을 입력해 보세요             | 매출 입력                                 |
+| `EMPTY.dashboard.trend`      | 아직 매출 기록이 없어요                                                    | 매출을 입력하면 추이가 그려져요          | 매출 입력                                 |
+| `EMPTY.dashboard.categories` | 이번 달 지출이 없어요                                                      | 지출을 입력하면 카테고리별로 보여드려요  | 지출 입력                                 |
+| `EMPTY.dashboard.lowStock`   | 재고가 모두 충분해요                                                       | 최소 수량보다 적어지면 여기에 알려드려요 | -                                         |
+| `EMPTY.dashboard.activity`   | 아직 운영 기록이 없어요                                                    | 입력하거나 마감하면 여기에 쌓여요        | -                                         |
+| `EMPTY.sales`                | 아직 매출 기록이 없어요                                                    | 오늘 첫 매출을 입력해 보세요             | 매출 입력                                 |
+| `EMPTY.sales.filtered`       | 이 기간에는 매출이 없어요                                                  | 기간을 바꿔 보세요                       | -                                         |
+| `EMPTY.expenses`             | 아직 지출 기록이 없어요                                                    | 오늘 쓴 비용을 기록해 보세요             | 지출 입력                                 |
+| `EMPTY.expenses.filtered`    | 조건에 맞는 지출이 없어요                                                  | 기간이나 카테고리를 바꿔 보세요          | -                                         |
+| `EMPTY.inventory`            | 아직 등록한 품목이 없어요                                                  | 자주 확인하는 재료부터 등록해 보세요     | 품목 추가                                 |
+| `EMPTY.inventory.lowStock`   | 재고 부족 품목이 없어요                                                    | 모든 품목이 최소 수량 이상이에요         | -                                         |
+| `EMPTY.stockPicker`          | 등록한 품목이 없어요                                                       | 먼저 재고 화면에서 품목을 추가해 주세요  | 품목 추가 (재고 화면으로)                 |
+| `EMPTY.fixedCosts`           | 등록한 고정비가 없어요                                                     | -                                        | - (카드 아래 "고정비 추가" 버튼이 있어요) |
+| `EMPTY.closing.noRecords`    | 오늘 입력한 기록이 없어요 (지난 날짜는 "{M월 D일}에 입력한 기록이 없어요") | 기록이 없어도 마감할 수 있어요           | - (인라인 안내, 마감 버튼 유지)           |
 
 ## 8. 토스트 문구
 
 `Toast`: 4초, 성공 `role="status"`, 오류 `role="alert"`. 오류 토스트는 `ERR.*`를 그대로 써요.
 
-| 키                       | 문구                                               |
-| ------------------------ | -------------------------------------------------- |
-| `TOAST.sale.created`     | 매출을 저장했어요                                  |
-| `TOAST.sale.updated`     | 매출을 수정했어요                                  |
-| `TOAST.sale.deleted`     | 매출을 삭제했어요                                  |
-| `TOAST.expense.created`  | 지출을 저장했어요                                  |
-| `TOAST.expense.updated`  | 지출을 수정했어요                                  |
-| `TOAST.expense.deleted`  | 지출을 삭제했어요                                  |
-| `TOAST.stock.increased`  | {name} 수량을 {delta}{unit} 늘렸어요               |
-| `TOAST.stock.decreased`  | {name} 수량을 {delta}{unit} 줄였어요               |
-| `TOAST.item.created`     | 품목을 추가했어요                                  |
-| `TOAST.item.updated`     | 품목을 수정했어요                                  |
-| `TOAST.item.deleted`     | 품목을 삭제했어요                                  |
-| `TOAST.closing.closed`   | {date}을 마감했어요 (예: "12월 18일을 마감했어요") |
-| `TOAST.closing.reopened` | 마감을 다시 열었어요                               |
-| `TOAST.category.created` | 카테고리를 추가했어요                              |
-| `TOAST.category.updated` | 카테고리 이름을 바꿨어요                           |
-| `TOAST.category.deleted` | 카테고리를 삭제했어요                              |
-| `TOAST.store.updated`    | 매장 정보를 저장했어요                             |
+| 키                        | 문구                                               |
+| ------------------------- | -------------------------------------------------- |
+| `TOAST.sale.created`      | 매출을 저장했어요                                  |
+| `TOAST.sale.updated`      | 매출을 수정했어요                                  |
+| `TOAST.sale.deleted`      | 매출을 삭제했어요                                  |
+| `TOAST.expense.created`   | 지출을 저장했어요                                  |
+| `TOAST.expense.updated`   | 지출을 수정했어요                                  |
+| `TOAST.expense.deleted`   | 지출을 삭제했어요                                  |
+| `TOAST.stock.increased`   | {name} 수량을 {delta}{unit} 늘렸어요               |
+| `TOAST.stock.decreased`   | {name} 수량을 {delta}{unit} 줄였어요               |
+| `TOAST.item.created`      | 품목을 추가했어요                                  |
+| `TOAST.item.updated`      | 품목을 수정했어요                                  |
+| `TOAST.item.deleted`      | 품목을 삭제했어요                                  |
+| `TOAST.closing.closed`    | {date}을 마감했어요 (예: "12월 18일을 마감했어요") |
+| `TOAST.closing.reopened`  | 마감을 다시 열었어요                               |
+| `TOAST.category.created`  | 카테고리를 추가했어요                              |
+| `TOAST.category.updated`  | 카테고리 이름을 바꿨어요                           |
+| `TOAST.category.deleted`  | 카테고리를 삭제했어요                              |
+| `TOAST.fixedCost.created` | 고정비를 추가했어요                                |
+| `TOAST.fixedCost.updated` | 고정비를 수정했어요                                |
+| `TOAST.fixedCost.deleted` | 고정비를 삭제했어요                                |
+| `TOAST.store.updated`     | 매장 정보를 저장했어요                             |
 
 재고 조정 토스트는 조사 문제를 피하려고 "{name} 수량을"로 써요. 예) "우유 수량을 3L 줄였어요".
 
@@ -226,14 +233,15 @@ API `message`는 서버가 해요체로 내려줘요. UI는 아래 표의 문구
 
 `role="alertdialog"`. 제목은 질문, 본문은 결과 설명, 버튼은 `BTN.cancel` + 구체적 동사(`danger`는 삭제에만). 기본 포커스는 "취소"예요.
 
-| 키                       | 제목                          | 본문                                                                       | 확인 버튼                      |
-| ------------------------ | ----------------------------- | -------------------------------------------------------------------------- | ------------------------------ |
-| `CONFIRM.deleteSale`     | 이 매출을 삭제할까요?         | 삭제하면 되돌릴 수 없어요                                                  | 삭제 (`danger`)                |
-| `CONFIRM.deleteExpense`  | 이 지출을 삭제할까요?         | 삭제하면 되돌릴 수 없어요                                                  | 삭제 (`danger`)                |
-| `CONFIRM.deleteItem`     | {name} 품목을 삭제할까요?     | 목록에서 사라져요. 지난 기록은 그대로 남아요                               | 삭제 (`danger`)                |
-| `CONFIRM.deleteCategory` | {name} 카테고리를 삭제할까요? | 새 지출에는 쓸 수 없어요. 지난 지출에는 이름이 그대로 남아요               | 삭제 (`danger`)                |
-| `CONFIRM.reopen`         | 마감을 다시 열까요?           | 다시 열면 {date} 기록을 수정할 수 있어요. 수정한 뒤에는 다시 마감해 주세요 | 다시 열기 (`primary`)          |
-| `CONFIRM.discardSheet`   | 입력한 내용을 닫을까요?       | 지금 닫으면 입력한 내용이 사라져요                                         | 닫기 / "계속 입력" (취소 자리) |
+| 키                        | 제목                          | 본문                                                                       | 확인 버튼                      |
+| ------------------------- | ----------------------------- | -------------------------------------------------------------------------- | ------------------------------ |
+| `CONFIRM.deleteSale`      | 이 매출을 삭제할까요?         | 삭제하면 되돌릴 수 없어요                                                  | 삭제 (`danger`)                |
+| `CONFIRM.deleteExpense`   | 이 지출을 삭제할까요?         | 삭제하면 되돌릴 수 없어요                                                  | 삭제 (`danger`)                |
+| `CONFIRM.deleteItem`      | {name} 품목을 삭제할까요?     | 목록에서 사라져요. 지난 기록은 그대로 남아요                               | 삭제 (`danger`)                |
+| `CONFIRM.deleteCategory`  | {name} 카테고리를 삭제할까요? | 새 지출에는 쓸 수 없어요. 지난 지출에는 이름이 그대로 남아요               | 삭제 (`danger`)                |
+| `CONFIRM.deleteFixedCost` | {name} 고정비를 삭제할까요?   | 목록에서 사라져요. 지출 기록에는 영향이 없어요                             | 삭제 (`danger`)                |
+| `CONFIRM.reopen`          | 마감을 다시 열까요?           | 다시 열면 {date} 기록을 수정할 수 있어요. 수정한 뒤에는 다시 마감해 주세요 | 다시 열기 (`primary`)          |
+| `CONFIRM.discardSheet`    | 입력한 내용을 닫을까요?       | 지금 닫으면 입력한 내용이 사라져요                                         | 닫기 / "계속 입력" (취소 자리) |
 
 ## 10. 기타 고정 문구
 

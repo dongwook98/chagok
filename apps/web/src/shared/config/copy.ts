@@ -17,6 +17,7 @@ export const BTN = {
   addExpense: "지출 입력",
   adjustStock: "재고 조정",
   addItem: "품목 추가",
+  addFixedCost: "고정비 추가",
   closeDay: "마감하기",
   closeDayAgain: "다시 마감하기",
   reopen: "마감 다시 열기",
@@ -149,6 +150,11 @@ export const TOAST = {
     updated: "카테고리 이름을 바꿨어요",
     deleted: "카테고리를 삭제했어요",
   },
+  fixedCost: {
+    created: "고정비를 추가했어요",
+    updated: "고정비를 수정했어요",
+    deleted: "고정비를 삭제했어요",
+  },
   store: { updated: "매장 정보를 저장했어요" },
 } as const;
 
@@ -163,6 +169,10 @@ export const CONFIRM = {
   deleteCategory: (name: string) => ({
     title: `${name} 카테고리를 삭제할까요?`,
     description: "새 지출에는 쓸 수 없어요. 지난 지출에는 이름이 그대로 남아요",
+  }),
+  deleteFixedCost: (name: string) => ({
+    title: `${name} 고정비를 삭제할까요?`,
+    description: "목록에서 사라져요. 지출 기록에는 영향이 없어요",
   }),
   /** date는 "12월 18일" 형식 */
   reopen: (date: string) => ({
@@ -325,7 +335,12 @@ function objectParticle(word: string): string {
 /** 설정 화면 (SETTINGS 6). 카테고리 이름·순서는 포맷한 값을 받아요 */
 export const SETTINGS = {
   loadError: "설정을 불러오지 못했어요",
-  cards: { store: "매장 정보", categories: "지출 카테고리", account: "계정" },
+  cards: {
+    store: "매장 정보",
+    categories: "지출 카테고리",
+    fixedCosts: "월 고정비",
+    account: "계정",
+  },
   label: {
     name: "매장 이름",
     businessType: "업종",
@@ -333,10 +348,14 @@ export const SETTINGS = {
     defaultStartingCash: "기본 시작 시재",
     newCategory: "새 카테고리 이름",
     renameCategory: "카테고리 이름",
+    fixedCostName: "고정비 이름",
+    fixedCostAmount: "월 금액",
   },
   taxTypeHint: "사업자등록증에서 확인할 수 있어요",
   startingCashHint: "마감할 때 시작 시재에 미리 채워져요",
   categoriesHint: "세금계산서나 카드 전표를 받는 지출은 부가세 공제 대상을 켜 주세요",
+  fixedCostsHint:
+    "매달 나가는 돈을 적어 주세요. 지출에 따로 적는 돈은 빼고 넣어주세요. 두 번 빠져요",
   defaultBadge: "기본",
   logout: "로그아웃",
   category: {
@@ -352,6 +371,13 @@ export const SETTINGS = {
     /** order는 1부터 */
     moved: (name: string, order: number) =>
       `${name}${objectParticle(name)} ${order}번째로 옮겼어요`,
+  },
+  fixedCost: {
+    list: "월 고정비 목록",
+    empty: "등록한 고정비가 없어요",
+    namePlaceholder: "예) 인터넷·전화",
+    edit: (name: string) => `${name} 수정`,
+    delete: (name: string) => `${name} 삭제`,
   },
 } as const;
 

@@ -60,6 +60,12 @@ describe("매출", () => {
   });
 });
 
+describe("월 고정비", () => {
+  it("GET /fixed-costs", async () => {
+    await parity.call({ method: "GET", path: "/fixed-costs" });
+  });
+});
+
 describe("지출·카테고리", () => {
   it("GET /expense-categories", async () => {
     await parity.call({

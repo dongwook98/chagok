@@ -8,6 +8,8 @@ import {
   ExpenseCategoryListSchema,
   ExpenseListSchema,
   ExpenseSchema,
+  FixedCostListSchema,
+  FixedCostSchema,
   InventoryItemListSchema,
   InventoryItemSchema,
   SalesEntrySchema,
@@ -200,6 +202,46 @@ describe("지출·카테고리 API", () => {
 
   it("이름이 비면 400이에요", async () => {
     expect((await call("POST", "/expense-categories", { name: " " })).status).toBe(400);
+  });
+});
+
+describe("월 고정비 API", () => {
+  it("GET은 시드 세 가지를 줘요", async () => {
+    const list = FixedCostListSchema.parse(await (await call("GET", "/fixed-costs")).json());
+    expect(list.items.map((cost) => [cost.name, cost.amount])).toEqual([
+      ["인터넷·전화", 44_000],
+      ["화재보험", 30_000],
+      ["포스기 대여", 33_000],
+    ]);
+  });
+
+  it("추가 201, 수정 200(보낸 필드만), 삭제 204 후 목록에서 빠져요", async () => {
+    const created = await call("POST", "/fixed-costs", { name: " 청소 용역 ", amount: 50_000 });
+    expect(created.status).toBe(201);
+    expect(FixedCostSchema.parse(await created.json())).toEqual({
+      id: "fc_4",
+      name: "청소 용역",
+      amount: 50_000,
+    });
+
+    const patched = await call("PATCH", "/fixed-costs/fc_4", { amount: 60_000 });
+    expect(await patched.json()).toEqual({ id: "fc_4", name: "청소 용역", amount: 60_000 });
+
+    expect((await call("DELETE", "/fixed-costs/fc_4")).status).toBe(204);
+    const list = FixedCostListSchema.parse(await (await call("GET", "/fixed-costs")).json());
+    expect(list.items).toHaveLength(3);
+  });
+
+  it("검증 오류는 400(필드 경로), 없거나 보관된 id는 404예요", async () => {
+    const bad = await call("POST", "/fixed-costs", { name: " ", amount: 0 });
+    expect(bad.status).toBe(400);
+    expect((await errorOf(bad)).details?.map((d) => d.path[0])).toEqual(["name", "amount"]);
+    expect((await call("PATCH", "/fixed-costs/fc_1", {})).status).toBe(400);
+
+    expect((await call("PATCH", "/fixed-costs/nope", { amount: 1 })).status).toBe(404);
+    expect((await call("DELETE", "/fixed-costs/fc_1")).status).toBe(204);
+    expect((await call("DELETE", "/fixed-costs/fc_1")).status).toBe(404);
+    expect((await call("PATCH", "/fixed-costs/fc_1", { amount: 1 })).status).toBe(404);
   });
 });
 

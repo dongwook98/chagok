@@ -14,20 +14,12 @@ import {
 
 import { ApiError, getErrorMessage } from "@/shared/api";
 import { BTN, SETTINGS } from "@/shared/config";
-import { applyKeypadWon, useMediaQuery, WIDE_QUERY } from "@/shared/lib";
-import {
-  Button,
-  Card,
-  ErrorState,
-  LoadingState,
-  MoneyField,
-  NumberKeypad,
-  TextField,
-} from "@/shared/ui";
+import { Button, Card, ErrorState, LoadingState, TextField } from "@/shared/ui";
 
 import { storeQueries } from "../api/store.queries";
 import { useUpdateStore } from "../api/use-update-store";
 import { ChoiceChips } from "./ChoiceChips";
+import { KeypadMoneyField } from "./KeypadMoneyField";
 
 type Values = Pick<Store, "name" | "businessType" | "taxType" | "defaultStartingCash">;
 type Field = keyof Values;
@@ -66,12 +58,10 @@ export function StoreInfoCard() {
  */
 function StoreInfoForm({ store }: { store: Store }) {
   const ids = { type: useId(), tax: useId() };
-  const isWide = useMediaQuery(WIDE_QUERY);
   const update = useUpdateStore();
   const [draft, setDraft] = useState<Partial<Values>>({});
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const [keypadOpen, setKeypadOpen] = useState(false);
 
   const values: Values = {
     name: draft.name ?? store.name,
@@ -186,37 +176,15 @@ function StoreInfoForm({ store }: { store: Store }) {
         ) : null}
       </div>
 
-      <div
-        className="flex flex-col gap-3"
-        onFocus={() => setKeypadOpen(true)}
-        onBlur={(event) => {
-          // 포커스가 이 영역 밖으로 갔을 때(빈 곳을 눌러 `relatedTarget`이 null인 경우 포함) 닫아요.
-          // 키패드 키는 아래 `onMouseDown`이 포커스를 뺏지 못하게 막아서 여기로 오지 않아요
-          const next = event.relatedTarget;
-          if (!(next instanceof Node) || !event.currentTarget.contains(next)) setKeypadOpen(false);
-        }}
-      >
-        <MoneyField
-          label={SETTINGS.label.defaultStartingCash}
-          name="defaultStartingCash"
-          value={values.defaultStartingCash}
-          onChange={(value) => change("defaultStartingCash", value)}
-          error={errors.defaultStartingCash}
-          hint={SETTINGS.startingCashHint}
-          disabled={update.isPending}
-        />
-        {!isWide && keypadOpen ? (
-          // 키를 눌러도 입력창 포커스를 유지해요 (포커스가 빠지면 키패드가 닫혀요)
-          <div onMouseDown={(event) => event.preventDefault()}>
-            <NumberKeypad
-              disabled={update.isPending}
-              onInput={(action) =>
-                change("defaultStartingCash", applyKeypadWon(values.defaultStartingCash, action))
-              }
-            />
-          </div>
-        ) : null}
-      </div>
+      <KeypadMoneyField
+        label={SETTINGS.label.defaultStartingCash}
+        name="defaultStartingCash"
+        value={values.defaultStartingCash}
+        onChange={(value) => change("defaultStartingCash", value)}
+        error={errors.defaultStartingCash}
+        hint={SETTINGS.startingCashHint}
+        disabled={update.isPending}
+      />
 
       {formError ? (
         <p role="alert" className="rounded-control bg-danger-tint p-3 text-label text-text">

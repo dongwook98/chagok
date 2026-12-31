@@ -38,6 +38,10 @@ export const VAL = {
     required: "이름을 입력해 주세요",
     max: "이름은 20자까지 쓸 수 있어요",
   },
+  fixedCostName: {
+    required: "이름을 입력해 주세요",
+    max: "이름은 20자까지 쓸 수 있어요",
+  },
   itemName: {
     required: "품목 이름을 입력해 주세요",
     max: "품목 이름은 30자까지 쓸 수 있어요",

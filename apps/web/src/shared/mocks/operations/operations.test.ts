@@ -11,6 +11,7 @@ import {
   updateExpenseCategory,
 } from "./expense-categories";
 import { createExpense, deleteExpense, listExpenses, updateExpense } from "./expenses";
+import { archiveFixedCost, createFixedCost, listFixedCosts, updateFixedCost } from "./fixed-costs";
 import {
   adjustStock,
   archiveInventoryItem,
@@ -258,6 +259,46 @@ describe("지출 카테고리", () => {
       message: "카테고리는 하나 이상 있어야 해요",
     });
     expectFail(archiveExpenseCategory(db, "nope"), "NOT_FOUND");
+  });
+});
+
+describe("월 고정비", () => {
+  it("시드에는 세 가지가 등록한 순서로 있어요", () => {
+    expect(listFixedCosts(db).map((cost) => cost.name)).toEqual([
+      "인터넷·전화",
+      "화재보험",
+      "포스기 대여",
+    ]);
+  });
+
+  it("추가하면 다음 번호와 정리된 이름이 붙고, 같은 이름도 허용해요", () => {
+    expect(createFixedCost(db, { name: " 화재보험 ", amount: 31_000 })).toMatchObject({
+      ok: true,
+      value: { id: "fc_4", name: "화재보험", amount: 31_000 },
+    });
+    expect(listFixedCosts(db)).toHaveLength(4);
+  });
+
+  it("수정은 보낸 필드만 바꾸고, 없는 id는 NOT_FOUND예요", () => {
+    expect(updateFixedCost(db, "fc_2", { amount: 35_000 })).toMatchObject({
+      ok: true,
+      value: { id: "fc_2", name: "화재보험", amount: 35_000 },
+    });
+    expect(updateFixedCost(db, "fc_2", { name: " 상해보험 " })).toMatchObject({
+      value: { name: "상해보험", amount: 35_000 },
+    });
+    expectFail(updateFixedCost(db, "nope", { amount: 1 }), "NOT_FOUND");
+  });
+
+  it("삭제는 보관이고, 보관한 id는 수정·삭제할 수 없고 번호도 다시 쓰지 않아요", () => {
+    expect(archiveFixedCost(db, "fc_3")).toEqual({ ok: true, value: null });
+    expect(listFixedCosts(db).map((cost) => cost.id)).toEqual(["fc_1", "fc_2"]);
+    expect(db.archived.fixedCosts.map((cost) => cost.id)).toEqual(["fc_3"]);
+    expectFail(archiveFixedCost(db, "fc_3"), "NOT_FOUND");
+    expectFail(updateFixedCost(db, "fc_3", { amount: 1 }), "NOT_FOUND");
+    expect(createFixedCost(db, { name: "새 고정비", amount: 1000 })).toMatchObject({
+      value: { id: "fc_4" },
+    });
   });
 });
 

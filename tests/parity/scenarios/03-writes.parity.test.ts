@@ -564,6 +564,50 @@ describe("마감", () => {
   });
 });
 
+// 시드의 고정비는 건드리지 않고 새로 만든 것만 바꿔요 (뒤 시나리오가 같은 상태를 써요). 지울 때는 더 최근에 만든 것이 남아 있는 걸 먼저 지워요
+describe("월 고정비", () => {
+  it("추가(공백 정리·같은 이름 허용·금액 상한) → 수정(보낸 필드만) → 목록", async () => {
+    await parity.call({ method: "GET", path: "/fixed-costs" });
+    await parity.call({
+      method: "POST",
+      path: "/fixed-costs",
+      body: { name: "  청소 용역 ", amount: 55_000 },
+      capture: { fcNew: "id" },
+    });
+    await parity.call({
+      method: "POST",
+      path: "/fixed-costs",
+      body: { name: "청소 용역", amount: 9_999_999_999 },
+      capture: { fcDup: "id" },
+    });
+    await parity.call({ method: "GET", path: "/fixed-costs" });
+    await parity.call({ method: "PATCH", path: "/fixed-costs/{fcNew}", body: { amount: 60_000 } });
+    await parity.call({
+      method: "PATCH",
+      path: "/fixed-costs/{fcNew}",
+      body: { name: " 시설 청소 " },
+    });
+    await parity.call({
+      method: "PATCH",
+      path: "/fixed-costs/{fcNew}",
+      body: { name: "청소 용역", amount: 58_000 },
+    });
+    await parity.call({ method: "PATCH", path: "/fixed-costs/{fcNew}", body: {} });
+    await parity.call({ method: "PATCH", path: "/fixed-costs/{fcNew}", body: { amount: 0 } });
+    await parity.call({ method: "GET", path: "/fixed-costs" });
+    await parity.call({ method: "GET", path: "/activities?limit=5" });
+  });
+
+  it("삭제 = 보관: 목록에서 빠지고, 보관된 것은 수정·삭제할 수 없어요", async () => {
+    await parity.call({ method: "DELETE", path: "/fixed-costs/{fcNew}" });
+    await parity.call({ method: "DELETE", path: "/fixed-costs/{fcNew}" }); // 이미 보관 → NOT_FOUND
+    await parity.call({ method: "PATCH", path: "/fixed-costs/{fcNew}", body: { name: "다시" } });
+    await parity.call({ method: "GET", path: "/fixed-costs" });
+    await parity.call({ method: "DELETE", path: "/fixed-costs/{fcDup}" });
+    await parity.call({ method: "GET", path: "/fixed-costs" });
+  });
+});
+
 describe("모든 쓰기 뒤의 전체 모습", () => {
   it("대시보드", async () => {
     await parity.call({ method: "GET", path: "/dashboard" });

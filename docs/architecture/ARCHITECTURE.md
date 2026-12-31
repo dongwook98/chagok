@@ -182,6 +182,7 @@ flowchart LR
 | `['sales', 'summary', date]`             | 하루 결제수단별 합계     |
 | `['expenses', { from, to, categoryId }]` | 지출 목록                |
 | `['expense-categories']`                 | 카테고리                 |
+| `['fixed-costs']`                        | 월 고정비 (설정)         |
 | `['inventory-items', { lowStock }]`      | 재고                     |
 | `['closings', date]`                     | 마감 상태·미리보기       |
 | `['activities', { limit }]`              | 운영 기록                |
@@ -197,6 +198,7 @@ flowchart LR
 | 재고 품목 추가·수정·보관                         | `inventory-items`, `dashboard`, `activities`                                        |
 | 재고 조정                                        | `inventory-items`, `dashboard`, `activities`                                        |
 | 마감·재오픈                                      | `closings`, `sales`, `expenses`, `dashboard`, `activities`                          |
+| 월 고정비 추가·수정·삭제                         | `fixed-costs` (지출·대시보드와 무관해서 그것만 해요)                                |
 | 카테고리 "부가세 공제 대상" 스위치               | `expense-categories` (아직 대시보드가 쓰지 않아서 `expenses`·`dashboard`는 안 해요) |
 | 매장 수정 (`taxType`·`defaultStartingCash` 포함) | `store`, `closings`                                                                 |
 | 가입·로그인                                      | `auth` (전체 캐시 초기화)                                                           |
@@ -227,6 +229,7 @@ flowchart LR
 | `sales`              | 매출                    |
 | `expenses`           | 지출                    |
 | `expense-categories` | 카테고리                |
+| `fixed-costs`        | 월 고정비               |
 | `inventory`          | 품목·재고 조정          |
 | `closings`           | 일일 마감               |
 | `dashboard`          | 대시보드 집계           |

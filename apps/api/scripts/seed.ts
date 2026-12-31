@@ -23,7 +23,7 @@ async function main(): Promise<void> {
     const { counts } = result;
     console.log(`데모 매장을 만들었어요: ${result.storeName} (다시 실행하면 새로 만들어요)`);
     console.log(
-      `  매출 ${counts.sales}건 · 지출 ${counts.expenses}건 · 재고 ${counts.inventoryItems}품목(조정 ${counts.stockAdjustments}건) · 마감 ${counts.closings}건 · 운영 기록 ${counts.activities}건`,
+      `  매출 ${counts.sales}건 · 지출 ${counts.expenses}건 · 월 고정비 ${counts.fixedCosts}건 · 재고 ${counts.inventoryItems}품목(조정 ${counts.stockAdjustments}건) · 마감 ${counts.closings}건 · 운영 기록 ${counts.activities}건`,
     );
     console.log(`  로그인: ${DEMO_ACCOUNT_EMAIL} / ${DEMO_PASSWORD}`);
   } finally {
