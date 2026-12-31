@@ -81,8 +81,10 @@ describe("useSetCategoryVatDeductible", () => {
     client.setQueryData(["expense-categories"], { seeded: true });
     const before = (await listItems()).find((c) => c.id === "c_1");
     expect(before?.vatDeductible).toBe(true);
-    const { result } = renderHook(() => useSetCategoryVatDeductible(), { wrapper });
-    await act(() => result.current.mutateAsync({ id: "c_1", vatDeductible: false }));
+    const { result } = renderHook(() => useSetCategoryVatDeductible("c_1"), { wrapper });
+    act(() => result.current.mutate(false));
+    await waitFor(() => expect(stale(client, ["expense-categories"])).toBe(true));
+    await waitFor(() => expect(result.current.pendingValue).toBeUndefined());
     expect(success).not.toHaveBeenCalled();
     expect(stale(client, ["expense-categories"])).toBe(true);
     expect((await listItems()).find((c) => c.id === "c_1")?.vatDeductible).toBe(false);
@@ -92,13 +94,10 @@ describe("useSetCategoryVatDeductible", () => {
     const error = vi.spyOn(toast, "error");
     const { client, wrapper } = createQueryWrapper();
     client.setQueryData(["expense-categories"], { seeded: true });
-    const { result } = renderHook(() => useSetCategoryVatDeductible(), { wrapper });
-    await act(async () => {
-      await expect(
-        result.current.mutateAsync({ id: "c_missing", vatDeductible: true }),
-      ).rejects.toBeDefined();
-    });
-    expect(error).toHaveBeenCalledTimes(1);
+    const { result } = renderHook(() => useSetCategoryVatDeductible("c_missing"), { wrapper });
+    act(() => result.current.mutate(true));
+    await waitFor(() => expect(error).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(result.current.pendingValue).toBeUndefined());
     expect(stale(client, ["expense-categories"])).toBe(true);
   });
 });

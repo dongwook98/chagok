@@ -90,7 +90,14 @@ function StoreInfoForm({ store }: { store: Store }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!isDirty || update.isPending) return;
-    const parsed = UpdateStoreInputSchema.safeParse(values);
+    // 바꾼 필드만 보내요. 전부 보내면 다른 기기에서 바꾼 값을 옛 값으로 되돌려요
+    const changed: Partial<Values> = Object.fromEntries(
+      FIELDS.filter((field) => values[field] !== store[field]).map((field) => [
+        field,
+        values[field],
+      ]),
+    );
+    const parsed = UpdateStoreInputSchema.safeParse(changed);
     if (!parsed.success) {
       const next: FieldErrors = {};
       for (const issue of parsed.error.issues) {

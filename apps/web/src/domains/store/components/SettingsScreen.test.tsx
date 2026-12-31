@@ -99,6 +99,19 @@ describe("SettingsScreen · 매장 정보", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "저장" })).toBeDisabled());
   });
 
+  it("바꾼 필드만 보내서, 다른 기기에서 바꾼 과세 유형을 되돌리지 않아요", async () => {
+    const success = vi.spyOn(toast, "success");
+    renderScreen();
+    await loaded();
+    // 화면이 열린 뒤 다른 기기에서 바뀐 상황
+    getDb().store.taxType = "simplified";
+    fireEvent.change(screen.getByLabelText("매장 이름"), { target: { value: "새 이름" } });
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(success).toHaveBeenCalledWith("매장 정보를 저장했어요"));
+    expect(getDb().store).toMatchObject({ name: "새 이름", taxType: "simplified" });
+    await act(async () => undefined);
+  });
+
   it("과세 유형 칩을 고르고 저장하면 바뀌어요 (저장 전에는 서버 값 그대로)", async () => {
     const success = vi.spyOn(toast, "success");
     renderScreen();
@@ -380,6 +393,30 @@ describe("SettingsScreen · 지출 카테고리", () => {
     );
     await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "true"));
     expect(getDb().expenseCategories.find((c) => c.name === "재료비")?.vatDeductible).toBe(true);
+  });
+
+  it("저장 중에 이름 수정을 열었다 닫아도 스위치는 새 값을 유지해요", async () => {
+    renderScreen();
+    await loaded();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      http.patch("*/api/v1/expense-categories/:id", async () => {
+        await gate;
+        return Response.json({ error: { code: "INTERNAL", message: "x" } }, { status: 500 });
+      }),
+    );
+    const toggle = () => screen.getByRole("switch", { name: "인건비 부가세 공제 대상" });
+    fireEvent.click(toggle());
+    await waitFor(() => expect(toggle()).toHaveAttribute("aria-checked", "true"));
+    fireEvent.click(screen.getByRole("button", { name: "인건비 이름 수정" }));
+    fireEvent.click(screen.getByRole("button", { name: "인건비 이름 수정 취소" }));
+    expect(toggle()).toHaveAttribute("aria-checked", "true");
+    expect(toggle()).toHaveAttribute("aria-busy", "true");
+    release();
+    await waitFor(() => expect(toggle()).toHaveAttribute("aria-checked", "false"));
   });
 
   it("마지막 하나는 삭제 버튼이 aria-disabled이고 이유가 연결돼요", async () => {

@@ -39,10 +39,8 @@ export function CategoryRow({
   onDelete,
 }: CategoryRowProps) {
   const { name } = category;
-  const setVatDeductible = useSetCategoryVatDeductible();
-  const vatDeductible = setVatDeductible.isPending
-    ? setVatDeductible.variables.vatDeductible
-    : category.vatDeductible;
+  const { pendingValue, mutate: setVatDeductible } = useSetCategoryVatDeductible(category.id);
+  const isSaving = pendingValue !== undefined;
   return (
     <li
       data-row-index={index}
@@ -101,11 +99,10 @@ export function CategoryRow({
         <span className="text-caption text-text-sub">{SETTINGS.category.vatDeductible}</span>
         <Switch
           aria-label={SETTINGS.category.vatDeductibleOf(name)}
-          checked={vatDeductible}
-          aria-busy={setVatDeductible.isPending || undefined}
+          checked={pendingValue ?? category.vatDeductible}
+          aria-busy={isSaving || undefined}
           onCheckedChange={(next) => {
-            if (setVatDeductible.isPending) return;
-            setVatDeductible.mutate({ id: category.id, vatDeductible: next });
+            if (!isSaving) setVatDeductible(next);
           }}
         />
       </div>

@@ -250,6 +250,12 @@ describe("지출·카테고리 쓰기", () => {
       body: { name: "원재료비" },
     });
     await parity.call({ method: "GET", path: "/expense-categories" });
+    // 뒤의 이름 중복·마지막 카테고리 시나리오가 "재료비"를 써서 되돌려요
+    await parity.call({
+      method: "PATCH",
+      path: "/expense-categories/{cat1}",
+      body: { name: "재료비" },
+    });
     await parity.call({ method: "GET", path: "/activities?limit=5" });
   });
 

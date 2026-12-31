@@ -49,17 +49,17 @@
 
 ## 3. 데이터
 
-| 항목             | 내용                                                                                                                                                                                                                  |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 매장 조회        | `GET /store` → `['store']` (`name`, `businessType`, `taxType`, `defaultStartingCash`)                                                                                                                                 |
-| 매장 수정        | `PATCH /store` `{ name, businessType, taxType, defaultStartingCash }` (보낸 필드만 바뀌어요) → invalidate `store`, `closings` (마감 미리보기의 시작 시재 기본값). 성공하면 헤더 매장 표시가 바로 바뀌어요 (FR-SET-01) |
-| 카테고리 조회    | `GET /expense-categories` → `['expense-categories']` (보관 제외, `sortOrder` 순)                                                                                                                                      |
-| 카테고리 추가    | `POST /expense-categories` `{ name }` → invalidate `expense-categories`, `expenses`, `dashboard`                                                                                                                      |
-| 이름 변경·순서   | `PATCH /expense-categories/:id` `{ name }` 또는 `{ sortOrder }` → 같은 invalidate                                                                                                                                     |
-| 부가세 공제 대상 | `PATCH /expense-categories/:id` `{ vatDeductible }` → invalidate `expense-categories`만 (대시보드는 아직 쓰지 않아요, 004 C3에서 연결). 전용 mutation 훅(`useSetCategoryVatDeductible`)이고 성공 토스트가 없어요      |
-| 삭제(보관)       | `DELETE /expense-categories/:id` → 같은 invalidate                                                                                                                                                                    |
-| 이메일           | `['auth', 'me']` (`SessionSchema.user.email`)                                                                                                                                                                         |
-| 로그아웃         | `POST /auth/logout` → 조회 취소·전체 캐시 초기화 → `/login` 전체 이동(replace, 남은 화면이 캐시를 다시 채우지 않게)                                                                                                   |
+| 항목             | 내용                                                                                                                                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 매장 조회        | `GET /store` → `['store']` (`name`, `businessType`, `taxType`, `defaultStartingCash`)                                                                                                                               |
+| 매장 수정        | `PATCH /store` `{ name, businessType, taxType, defaultStartingCash }` (바꾼 필드만 보내요) → invalidate `store`, `closings` (마감 미리보기의 시작 시재 기본값). 성공하면 헤더 매장 표시가 바로 바뀌어요 (FR-SET-01) |
+| 카테고리 조회    | `GET /expense-categories` → `['expense-categories']` (보관 제외, `sortOrder` 순)                                                                                                                                    |
+| 카테고리 추가    | `POST /expense-categories` `{ name }` → invalidate `expense-categories`, `expenses`, `dashboard`                                                                                                                    |
+| 이름 변경·순서   | `PATCH /expense-categories/:id` `{ name }` 또는 `{ sortOrder }` → 같은 invalidate                                                                                                                                   |
+| 삭제(보관)       | `DELETE /expense-categories/:id` → 같은 invalidate                                                                                                                                                                  |
+| 부가세 공제 대상 | `PATCH /expense-categories/:id` `{ vatDeductible }` → invalidate `expense-categories`만 (대시보드는 아직 쓰지 않아요, 004 C3에서 연결). 전용 mutation 훅(`useSetCategoryVatDeductible`)이고 성공 토스트가 없어요    |
+| 이메일           | `['auth', 'me']` (`SessionSchema.user.email`)                                                                                                                                                                       |
+| 로그아웃         | `POST /auth/logout` → 조회 취소·전체 캐시 초기화 → `/login` 전체 이동(replace, 남은 화면이 캐시를 다시 채우지 않게)                                                                                                 |
 
 ## 4. 상태
 
