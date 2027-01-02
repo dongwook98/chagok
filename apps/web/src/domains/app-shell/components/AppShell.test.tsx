@@ -15,10 +15,15 @@ function renderShell(ui: ReactElement) {
 }
 
 const pathname = vi.hoisted(() => ({ current: "/dashboard" }));
-vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({
+  usePathname: () => pathname.current,
+  useRouter: () => ({ push }),
+}));
 
 beforeEach(() => {
   pathname.current = "/dashboard";
+  push.mockClear();
   useQuickEntryStore.getState().close();
 });
 
@@ -56,6 +61,34 @@ describe("AppShell", () => {
     expect(tabs.getByRole("button", { name: "입력" })).toBeInTheDocument();
     expect(tabs.getByRole("link", { name: "기록" })).toHaveAttribute("aria-current", "page");
     expect(tabs.getByRole("link", { name: "홈" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("매출·지출 화면에만 매출|지출 전환을 보여주고, 현재 화면을 선택해 둬요", () => {
+    const { unmount } = renderShell(<AppShell>본문</AppShell>);
+    expect(screen.queryByRole("radiogroup", { name: "기록 종류" })).not.toBeInTheDocument();
+    unmount();
+
+    pathname.current = "/expenses";
+    renderShell(<AppShell>본문</AppShell>);
+    const group = within(screen.getByRole("radiogroup", { name: "기록 종류" }));
+    expect(group.getByRole("radio", { name: "지출" })).toBeChecked();
+    expect(group.getByRole("radio", { name: "매출" })).not.toBeChecked();
+  });
+
+  it("전환을 누르거나 화살표로 옮기면 그 화면으로 이동해요", () => {
+    pathname.current = "/sales";
+    renderShell(<AppShell>본문</AppShell>);
+    const group = within(screen.getByRole("radiogroup", { name: "기록 종류" }));
+    fireEvent.click(group.getByRole("radio", { name: "매출" }));
+    expect(push).not.toHaveBeenCalled(); // 이미 보고 있는 화면
+
+    fireEvent.click(group.getByRole("radio", { name: "지출" }));
+    expect(push).toHaveBeenLastCalledWith("/expenses");
+
+    push.mockClear();
+    fireEvent.keyDown(group.getByRole("radio", { name: "매출" }), { key: "ArrowRight" });
+    expect(push).toHaveBeenLastCalledWith("/expenses");
+    expect(group.getByRole("radio", { name: "지출" })).toHaveFocus();
   });
 
   it("입력 버튼은 입력 시트 열림 상태를 켜요 (사이드바·하단 탭 모두)", () => {

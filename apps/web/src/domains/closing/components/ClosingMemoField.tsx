@@ -32,7 +32,7 @@ export function ClosingMemoField({
         aria-labelledby={labelledBy}
         aria-invalid={error ? true : undefined}
         aria-describedby={`${id}-count${error ? ` ${id}-error` : ""}`}
-        className="resize-none rounded-control bg-surface-sunken px-4 py-3 text-body text-text placeholder:text-text-disabled read-only:cursor-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="resize-none rounded-control bg-surface-sunken px-4 py-3 text-body text-text placeholder:text-text-sub read-only:cursor-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         {...props}
       />
       <div className="flex justify-between gap-2 text-caption">

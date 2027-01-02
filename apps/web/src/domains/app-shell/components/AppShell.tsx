@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { BottomTabs } from "./BottomTabs";
 import { MobileHeader } from "./MobileHeader";
 import { QuickEntrySheet } from "./QuickEntrySheet";
+import { RecordsSwitch } from "./RecordsSwitch";
 import { ShellDate } from "./ShellDate";
 import { ShellStoreName } from "./ShellStoreName";
 import { Sidebar } from "./Sidebar";
@@ -30,6 +31,7 @@ export function AppShell({ children, banner }: { children: ReactNode; banner?: R
         </div>
       </header>
       <main className="mx-auto w-full max-w-300 px-4 pt-2 pb-tabbar md:px-8 lg:pb-8">
+        <RecordsSwitch />
         {children}
       </main>
       <BottomTabs />

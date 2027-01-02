@@ -30,7 +30,7 @@ export function SaleRow({ sale, onSelect }: SaleRowProps) {
           formatWon(sale.total),
           describeMethods(sale, " "),
         )}
-        className="duration-fast flex min-h-14 w-full items-center gap-3 rounded-control px-2 py-2 text-left transition-colors hover:bg-surface-sunken"
+        className="duration-fast -mx-2 flex min-h-14 w-[calc(100%+1rem)] items-center gap-3 rounded-control px-2 py-2 text-left transition-colors hover:bg-surface-sunken"
       >
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-tint text-primary">
           <TrendingUp className="size-5" aria-hidden="true" />

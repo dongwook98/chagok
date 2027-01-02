@@ -45,7 +45,7 @@ export function AuthTextField({
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}
           className={cn(
-            "duration-fast h-12 w-full scroll-mb-32 rounded-control bg-surface-sunken px-4 text-body text-text transition-colors ease-standard placeholder:text-text-disabled",
+            "duration-fast h-12 w-full scroll-mb-32 rounded-control bg-surface-sunken px-4 text-body text-text transition-colors ease-standard placeholder:text-text-sub",
             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
             "read-only:text-text-sub aria-invalid:outline-2 aria-invalid:outline-danger",
             trailing && "pr-14",
