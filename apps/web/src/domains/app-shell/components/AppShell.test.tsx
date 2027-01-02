@@ -15,15 +15,15 @@ function renderShell(ui: ReactElement) {
 }
 
 const pathname = vi.hoisted(() => ({ current: "/dashboard" }));
-const push = vi.hoisted(() => vi.fn());
+const replace = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
   usePathname: () => pathname.current,
-  useRouter: () => ({ push }),
+  useRouter: () => ({ replace }),
 }));
 
 beforeEach(() => {
   pathname.current = "/dashboard";
-  push.mockClear();
+  replace.mockClear();
   useQuickEntryStore.getState().close();
 });
 
@@ -80,14 +80,14 @@ describe("AppShell", () => {
     renderShell(<AppShell>본문</AppShell>);
     const group = within(screen.getByRole("radiogroup", { name: "기록 종류" }));
     fireEvent.click(group.getByRole("radio", { name: "매출" }));
-    expect(push).not.toHaveBeenCalled(); // 이미 보고 있는 화면
+    expect(replace).not.toHaveBeenCalled(); // 이미 보고 있는 화면
 
     fireEvent.click(group.getByRole("radio", { name: "지출" }));
-    expect(push).toHaveBeenLastCalledWith("/expenses");
+    expect(replace).toHaveBeenLastCalledWith("/expenses");
 
-    push.mockClear();
+    replace.mockClear();
     fireEvent.keyDown(group.getByRole("radio", { name: "매출" }), { key: "ArrowRight" });
-    expect(push).toHaveBeenLastCalledWith("/expenses");
+    expect(replace).toHaveBeenLastCalledWith("/expenses");
     expect(group.getByRole("radio", { name: "지출" })).toHaveFocus();
   });
 

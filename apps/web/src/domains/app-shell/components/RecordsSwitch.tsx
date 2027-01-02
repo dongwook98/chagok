@@ -25,24 +25,27 @@ export function RecordsSwitch() {
 
 function RecordsSwitchControl({ current }: { current: RecordsRoute }) {
   const router = useRouter();
-  // 다음 화면을 서버에서 받는 동안에도 누른 쪽이 바로 선택돼 보여요
+  // 다음 화면을 서버에서 받는 동안 누른 쪽을 바로 선택해 보여주고, `aria-busy`로 아래 이전 화면을 흐리게 해요 (AppShell의 `peer-aria-busy`)
   const [selected, setSelected] = useOptimistic(current);
 
   function handleChange(next: RecordsRoute) {
     if (next === selected) return;
     startTransition(() => {
       setSelected(next);
-      router.push(next);
+      // 같은 탭 안의 전환이라 방문 기록을 쌓지 않아요 (뒤로 가기는 기록 탭에 들어오기 전 화면으로)
+      router.replace(next);
     });
   }
 
   return (
-    <SegmentedControl
-      aria-label={NAV.recordsSwitch}
-      options={OPTIONS}
-      value={selected}
-      onChange={handleChange}
-      className="mb-4 flex lg:hidden [&>button]:flex-1"
-    />
+    <div className="peer mb-4 lg:hidden" aria-busy={selected !== current || undefined}>
+      <SegmentedControl
+        aria-label={NAV.recordsSwitch}
+        options={OPTIONS}
+        value={selected}
+        onChange={handleChange}
+        className="flex [&>button]:flex-1"
+      />
+    </div>
   );
 }
