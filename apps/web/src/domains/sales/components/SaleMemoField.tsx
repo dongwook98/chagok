@@ -50,7 +50,7 @@ export function SaleMemoField({
         autoFocus={!defaultOpen}
         aria-invalid={error ? true : undefined}
         aria-describedby={`${id}-count${error ? ` ${id}-error` : ""}`}
-        className="resize-none rounded-control bg-surface-sunken px-4 py-3 text-body text-text placeholder:text-text-disabled focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="resize-none rounded-control bg-surface-sunken px-4 py-3 text-body text-text placeholder:text-text-sub focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         {...props}
       />
       <div className="flex justify-between gap-2 text-caption">

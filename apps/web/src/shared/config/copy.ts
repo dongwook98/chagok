@@ -281,6 +281,8 @@ export const NAV = {
   home: "홈",
   dashboard: "대시보드",
   records: "기록",
+  /** 모바일 기록 탭의 매출|지출 전환 이름 (보조기술용) */
+  recordsSwitch: "기록 종류",
   sales: "매출",
   expenses: "지출",
   inventory: "재고",

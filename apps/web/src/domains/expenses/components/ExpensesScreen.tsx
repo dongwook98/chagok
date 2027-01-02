@@ -43,8 +43,9 @@ export function ExpensesScreen({ addAction }: ExpensesScreenProps) {
 
   return (
     <div className="flex flex-col gap-4 lg:gap-6">
-      <div className="flex items-center justify-between gap-3 pt-4">
-        <h1 className="text-title-1 text-text max-lg:text-title-3">지출</h1>
+      {/* 1024 미만에서는 위의 매출|지출 전환(app-shell)이 제목 자리를 대신해서, 제목은 보조기술에만 남겨요 */}
+      <div className="flex items-center justify-between gap-3 pt-4 max-lg:sr-only">
+        <h1 className="text-title-1 text-text">지출</h1>
         {addAction ? <div className="max-lg:hidden">{addAction}</div> : null}
       </div>
 

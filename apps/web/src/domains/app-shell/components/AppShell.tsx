@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { BottomTabs } from "./BottomTabs";
 import { MobileHeader } from "./MobileHeader";
 import { QuickEntrySheet } from "./QuickEntrySheet";
+import { RecordsSwitch } from "./RecordsSwitch";
 import { ShellDate } from "./ShellDate";
 import { ShellStoreName } from "./ShellStoreName";
 import { Sidebar } from "./Sidebar";
@@ -30,7 +31,9 @@ export function AppShell({ children, banner }: { children: ReactNode; banner?: R
         </div>
       </header>
       <main className="mx-auto w-full max-w-300 px-4 pt-2 pb-tabbar md:px-8 lg:pb-8">
-        {children}
+        <RecordsSwitch />
+        {/* 매출|지출을 바꾸는 동안 남아 있는 이전 화면의 금액을 새 화면 것으로 읽지 않게 흐리게 해요 */}
+        <div className="duration-fast transition-opacity peer-aria-busy:opacity-60">{children}</div>
       </main>
       <BottomTabs />
       <QuickEntrySheet />

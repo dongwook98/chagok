@@ -45,7 +45,7 @@ export function TextField({
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           className={cn(
-            "min-w-0 flex-1 bg-transparent text-body text-text outline-none placeholder:text-text-disabled",
+            "min-w-0 flex-1 bg-transparent text-body text-text outline-none placeholder:text-text-sub",
             numeric && "num",
           )}
           {...props}

@@ -79,7 +79,7 @@ export function QuantityField({
             onChange(rebuilt);
           }}
           onKeyDown={handleKeyDown}
-          className="num min-w-0 flex-1 bg-transparent text-right text-display-sm text-text outline-none placeholder:text-text-disabled read-only:cursor-default"
+          className="num min-w-0 flex-1 bg-transparent text-right text-display-sm text-text outline-none placeholder:text-text-sub read-only:cursor-default"
         />
         <span aria-hidden="true" className="shrink-0 text-title-2 text-text-sub">
           {unitLabel}

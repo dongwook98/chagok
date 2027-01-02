@@ -29,8 +29,9 @@ type ListItemProps = {
 };
 
 const ROW = "flex min-h-14 w-full items-center gap-3 py-2 text-left";
+/** 눌림 배경이 글자보다 좌우 8px 넓어요. 그만큼 너비도 늘려야 내용의 양 끝이 구분선과 맞아요 */
 const INTERACTIVE =
-  "duration-fast -mx-2 rounded-control px-2 transition-colors hover:bg-surface-sunken";
+  "duration-fast -mx-2 w-[calc(100%+1rem)] rounded-control px-2 transition-colors hover:bg-surface-sunken";
 
 /** `<ul>` 안에서 쓰는 목록 행. 구분은 헤어라인 `border`예요. */
 export function ListItem({
